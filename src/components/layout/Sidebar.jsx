@@ -1,5 +1,3 @@
-// src/components/layout/Sidebar.jsx
-
 import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { LayoutDashboard, ShoppingCart, Package, Wallet, DollarSign, Tractor, PieChart, Users, Truck, Database, Settings, LogOut, ChevronDown, Settings2 } from "lucide-react"
@@ -30,6 +28,13 @@ const navItems = [
     children: [
       { label: "POS", href: "/"},
       { label: "Sales Records", href: "/"},
+    ],
+  },
+  {
+    label: "Finance & Accounting",
+    icon: Wallet, 
+    children: [
+      { label: "Expense", href: "/expense" },
     ],
   },
   { label: "Inventory & Purchasing",
@@ -63,13 +68,6 @@ const navItems = [
     icon: Truck, 
     children: [
       { label: "Vendor Ledger", href: "/vendor_ledger" },
-    ],
-  },
-  {
-    label: "Finance & Accounting",
-    icon: Wallet, 
-    children: [
-      { label: "Expense", href: "/expense" },
     ],
   },
   {
@@ -107,7 +105,7 @@ export default function AppSidebar() {
       <SidebarHeader className="h-20 border-b bg-[#0f0f11] p-0">
         <div className="flex h-20 w-full flex-row items-center px-4 group-data-[collapsible=icon]:justify-center">
           
-          <SidebarTrigger className="h-10 w-10 border-zinc-700 bg-zinc-900 transition-colors hover:bg-zinc-800">
+          <SidebarTrigger className="h-10 w-10 bg-zinc-900 transition-colors hover:bg-zinc-800 border border-gray-50 hover:!border-borderHover">
             <img src={CompanyLogo} alt="Company Logo" className="h-8 w-8 shrink-0 object-contain" />
           </SidebarTrigger>
 
@@ -134,7 +132,8 @@ export default function AppSidebar() {
                 if (hasChildren) {
                   return (
                     <SidebarMenuItem key={item.label}>
-                      <SidebarMenuButton
+                      <SidebarMenuButton           
+                        className="hover:text-parentHover"             
                         isActive={isParentActive}
                         onClick={() => toggleSubmenu(item.label)}
                       >
@@ -152,6 +151,7 @@ export default function AppSidebar() {
                           {item.children.map((child) => (
                             <SidebarMenuSubItem key={child.href}>
                               <SidebarMenuSubButton
+                                className="hover:text-childHover hover:text-base"
                                 asChild
                                 isActive={location.pathname === child.href}
                               >
@@ -168,7 +168,7 @@ export default function AppSidebar() {
                 }
 
                 return (
-                  <SidebarMenuItem key={item.href}>
+                  <SidebarMenuItem key={item.href} className="hover:text-parentHover"> 
                     <SidebarMenuButton asChild isActive={isParentActive}>
                       <Link to={item.href}>
                         <Icon />
@@ -188,7 +188,7 @@ export default function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton 
               onClick={handleSignOut} 
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive hover:color:red"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive hover:text-warningText"
             >
               <LogOut />
               <span>Sign Out</span>

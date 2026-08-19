@@ -46,8 +46,8 @@ export default function Header() {
       <div className="flex items-center gap-4">
         <DropdownMenu>
           <DropdownMenuTrigger className="rounded-full focus:outline-none">
-            <Avatar className="h-10 w-8 cursor-pointer">
-              <AvatarImage src="https://github.com/shadcn.png" alt="User Avatar" />
+            <Avatar className="h-10 w-8 cursor-pointer border border-gray-50 hover:!border-borderHover">
+              <AvatarImage src="https://github.com/shadcn.png" alt="User Avatar" className="border border-gray-50 hover:!border-borderHover"/>
               <AvatarFallback>CN</AvatarFallback>
             </Avatar>
           </DropdownMenuTrigger>
@@ -72,7 +72,7 @@ export default function Header() {
             </DropdownMenuGroup>
             
             <DropdownMenuSeparator /> */}
-            <DropdownMenuItem className="text-destructive cursor-pointer" onClick={handleSignOut} >Log out</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive cursor-pointer hover:text-warningText" onClick={handleSignOut} >Log out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

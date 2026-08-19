@@ -8,6 +8,35 @@ export default {
   theme: {
     extend: {
       colors: {
+        parentHover: "var(--motherText)",
+        childHover: "var(--childText)",
+
+        warningText: "var(--warningText)",
+
+        okBtn: "var(--okBtn)",
+        okHoverBtn: "var(--okHoverBtn)",
+
+        cancelBtn: "var(--cancelBtn)",
+        cancelHoverBtn: "var(--cancelHoverBtn)",
+
+        openPopBtn: "var(--openPopBtn)",
+        OpenPopHoverBtn: "var(--openPopHoverBtn)",
+        
+        icnAddBtn: "var(--icnAddBtn)",
+        icnAddHoverBtn: "var(--icnHoverAddBtn)",
+
+        icnRemoveBtn: "var(--icnRemoveBtn)",
+        icnRemoveHoverBtn: "var(--icnRemoveHoverBtn)",
+
+        icnSyncBtn: "var(--icnSyncBtn)",
+        icnSyncHoverBtn: "var(--icnSyncHoverBtn)",
+
+        icnEditBtn: "var(--icnEditBtn)",
+        icnEditHoverBtn: "var(--icnEditHoverBtn)",
+
+        borderHover: "var(--borderHover)",
+
+
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -2,6 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
+/* @theme {
+  
+  --color-motherText: #3368A0;
+  --color-childText: ;
+  --color-warningText: ;
+
+  --color-okBtn: ;
+  --color-okHoverBtn: ;
+
+  --color-cancelBtn: ;
+  --color-cancelHoverBtn: ;
+
+  --color-openPopBtn: ;
+  --color-openPopHoverBtn: ;
+
+  --color-icnAddBtn: ;
+  --color-icnHoverAddBtn: ;
+
+  --color-icnRemoveBtn: ;
+  --color-icnRemoveHoverBtn: ;
+
+  --color-icnSyncBtn: ;
+  --color-icnSyncHoverBtn: ;
+
+  --color-icnEditBtn: ;
+  --color-icnEditHoverBtn: ;
+} */
+
+:root {
+  --motherText: #3A86FF;
+  --childText: #BDB2FF;
+  --warningText: #DF301C;
+
+  --borderHover: #70FFD2;
+
+  --okBtn: ;
+  --okHoverBtn: ;
+
+  --cancelBtn: ;
+  --cancelHoverBtn: ;
+
+  --openPopBtn: ;
+  --openPopHoverBtn: ;
+
+  --icnAddBtn: ;
+  --icnHoverAddBtn: ;
+
+  --icnRemoveBtn: ;
+  --icnRemoveHoverBtn: ;
+
+  --icnSyncBtn: ;
+  --icnSyncHoverBtn: ;
+
+  --icnEditBtn: ;
+  --icnEditHoverBtn: ;
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;
