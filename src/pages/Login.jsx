@@ -62,18 +62,21 @@ export default function Login() {
               <Input
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="your@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                className="placeholder:text-gray-400"
               />
             </div>
             <div className="space-y-2 text-left pb-2">
               <Label htmlFor="password">Password</Label>
               <Input
-                className="pb-1"
+                className="pb-1 placeholder:text-gray-400"
                 id="password"
                 type="password"
+                placeholder="●●●●●●●●"
+                minlength="4"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

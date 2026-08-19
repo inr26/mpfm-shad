@@ -11,9 +11,16 @@ import {
 } from "@/components/ui/dropdown-menu"
 // Adjust the path to your supabaseClient if it is located elsewhere in your directory
 import { supabase } from "@/lib/supabase"
+import { useNavigate } from "react-router-dom"
 
 export default function Header() {
   const [userEmail, setUserEmail] = useState("Loading...")
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    navigate("/login")
+  }
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -53,7 +60,7 @@ export default function Header() {
             
             {/* Wrapped the Label in a Group */}
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{userEmail}</DropdownMenuLabel>
+              <DropdownMenuLabel className="cursor-auto">{userEmail}</DropdownMenuLabel>
             </DropdownMenuGroup>
             
             {/* <DropdownMenuSeparator />
@@ -65,7 +72,7 @@ export default function Header() {
             </DropdownMenuGroup>
             
             <DropdownMenuSeparator /> */}
-            <DropdownMenuItem className="text-destructive">Log out</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive cursor-pointer" onClick={handleSignOut} >Log out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
