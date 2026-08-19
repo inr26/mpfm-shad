@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { LayoutDashboard, Database, Settings, LogOut, ChevronDown } from "lucide-react"
+import { LayoutDashboard, ShoppingCart, Package, Wallet, DollarSign, Tractor, PieChart, Users, Truck, Database, Settings, LogOut, ChevronDown, Settings2 } from "lucide-react"
 import { supabase } from "@/lib/supabase"
 import CompanyLogo from "../../assets/logo/logo.svg"
 
@@ -24,15 +24,54 @@ import {
 } from "@/components/ui/sidebar"
 
 const navItems = [
-  {
-    label: "Dashboard",
-    icon: LayoutDashboard,
+  { label: "Dashboard", icon: LayoutDashboard, href: "/" },
+  { label: "Sales & Transactions",
+    icon: ShoppingCart,
     children: [
-      { label: "Overview", href: "/" },
-      { label: "Analytics", href: "/dashboard/analytics" },
+      { label: "POS", href: "/"},
+      { label: "Sales Records", href: "/"},
     ],
   },
-  { label: "Database", icon: Database, href: "/database" },
+  { label: "Inventory & Purchasing",
+    icon: Package,
+  children: [
+      { label: "Inventory", href: "/inventory" },
+      { label: "Purchase Entry", href: "/purchase_entry" },
+      { label: "Vendor Purchase", href: "/vendor_purchase" },
+    ],
+  },
+  {
+    label: "Farmer Management",
+    icon: Tractor, 
+    children: [
+      { label: "Farmer Directory", href: "/farmers" },
+      { label: "Farmer Ledgers", href: "/farmer_ledger" },
+      { label: "Collection Log", href: "/farmer_collection" },
+    ],
+  },
+  // {
+  //   label: "Farmer Management",
+  //   icon: Tractor, 
+  //   children: [
+  //     { label: "Farmer Directory", href: "/farmers" },
+  //     { label: "Farmer Ledgers", href: "/farmer_ledger" },
+  //     { label: "Collection Log", href: "/farmer_collection" },
+  //   ],
+  // },
+  {
+    label: "Vendor Management",
+    icon: Truck, 
+    children: [
+      { label: "Vendor Ledger", href: "/vendor_ledger" },
+    ],
+  },
+  {
+    label: "Finance & Accounting",
+    icon: Wallet, 
+    children: [
+      { label: "Expense", href: "/expense" },
+    ],
+  },
   {
     label: "Settings",
     icon: Settings,
@@ -41,6 +80,7 @@ const navItems = [
       { label: "Security", href: "/settings/security" },
     ],
   },
+  { label: "Database", icon: Database, href: "/database" },
 ]
 
 export default function AppSidebar() {
@@ -62,19 +102,15 @@ export default function AppSidebar() {
     navigate("/login")
   }
 
-  // const [openSubmenus, setOpenSubmenus] = useState({})
-
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-20 border-b bg-[#0f0f11] p-0">
-        {/* Standard flex container (no justify-between needed) */}
         <div className="flex h-20 w-full flex-row items-center px-4 group-data-[collapsible=icon]:justify-center">
           
           <SidebarTrigger className="h-10 w-10 border-zinc-700 bg-zinc-900 transition-colors hover:bg-zinc-800">
-            <img src={CompanyLogo} alt="Company Logo" className="h-9 w-9 shrink-0 object-contain" />
+            <img src={CompanyLogo} alt="Company Logo" className="h-8 w-8 shrink-0 object-contain" />
           </SidebarTrigger>
 
-          {/* ml-auto forcefully pushes the text to the right side */}
           <span className="ml-auto text-lg font-bold text-white group-data-[collapsible=icon]:hidden">
             Menu
           </span>
@@ -82,9 +118,9 @@ export default function AppSidebar() {
         </div>
       </SidebarHeader>
       
-      <SidebarContent>
+      {/* ADDED overflow-y-auto right here to enable scrolling */}
+      <SidebarContent className="overflow-y-auto overflow-x-hidden">
         <SidebarGroup>
-          {/* <SidebarGroupLabel>Menu</SidebarGroupLabel> */}
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
