@@ -37,11 +37,14 @@
 
   --borderHover: #70FFD2;
 
-  --okBtn: ;
-  --okHoverBtn: ;
+  --okBtn: #66BB6A; /* Save Button */
+  --okHoverBtn: #063B00; 
 
-  --cancelBtn: ;
-  --cancelHoverBtn: ;
+  --cartBtn: #24B1B1; /* Add to Cart Button */
+  --cartHoverBtn: #007979; 
+
+  --cancelBtn: #E63946;
+  --cancelHoverBtn: #8B1E2D;
 
   --openPopBtn: ;
   --openPopHoverBtn: ;
@@ -58,6 +61,8 @@
   --icnEditBtn: ;
   --icnEditHoverBtn: ;
 }
+
+/* m  */
 
 @layer base {
   :root {
