@@ -188,7 +188,7 @@ export default function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton 
               onClick={handleSignOut} 
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive hover:text-warningText"
+              className="text-destructive hover:bg-destructive/10 hover:text-warningText"
             >
               <LogOut />
               <span>Sign Out</span>

@@ -13,6 +13,9 @@ export default {
 
         warningText: "var(--warningText)",
 
+        cartBtn: "var(--cartBtn)",
+        cartHoverBtn: "var(--cartHoverBtn)",
+
         okBtn: "var(--okBtn)",
         okHoverBtn: "var(--okHoverBtn)",
 

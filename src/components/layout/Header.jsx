@@ -72,7 +72,7 @@ export default function Header() {
             </DropdownMenuGroup>
             
             <DropdownMenuSeparator /> */}
-            <DropdownMenuItem className="text-destructive cursor-pointer hover:text-warningText" onClick={handleSignOut} >Log out</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive cursor-pointer hover:!text-warningText focus:text-warningText" onClick={handleSignOut} >Log out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
