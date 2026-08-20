@@ -117,7 +117,7 @@ export default function AppSidebar() {
 
   return (
     <>
-      {/* Trigger Button - Fixed at top left using a standard button instead of SidebarTrigger */}
+      {/* Trigger Button - Fixed at top left */}
       <div className="fixed top-5 left-4 z-50">
         <button 
           onClick={() => setIsOpen((prev) => !prev)}
@@ -137,7 +137,7 @@ export default function AppSidebar() {
 
       {/* Off-Canvas Overlay Sidebar */}
       <Sidebar 
-        collapsible="none" // Added this to prevent Shadcn from hiding span elements
+        collapsible="none"
         className={`fixed top-0 left-0 z-50 h-full w-64 bg-[#0f0f11] border-r border-zinc-800 shadow-2xl transition-all duration-300 ease-in-out flex flex-col ${
           isOpen 
             ? "translate-x-0 opacity-100 pointer-events-auto" 
@@ -145,8 +145,11 @@ export default function AppSidebar() {
         }`}
       >
         <SidebarHeader className="h-20 border-b border-zinc-800 bg-[#0f0f11] p-0 flex-shrink-0">
-          <div className="flex h-20 w-full items-center px-4 justify-between">
-            <div className="w-10" />
+          <div className="flex h-20 w-full items-center px-4 gap-3 justify-between">
+            {/* Logo image rendered inside the open sidebar header */}
+            <div className="h-10 w-10 bg-zinc-900 border border-gray-50 flex items-center justify-center rounded-md shrink-0">
+              <img src={CompanyLogo} alt="Company Logo" className="h-8 w-8 object-contain" />
+            </div>
             <span className="text-lg font-bold text-white">Menu</span>
           </div>
         </SidebarHeader>
