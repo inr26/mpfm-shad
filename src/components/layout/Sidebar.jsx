@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { LayoutDashboard, ShoppingCart, Package, Wallet, Tractor, Truck, Database, Settings, LogOut, ChevronDown } from "lucide-react"
 import { supabase } from "@/lib/supabase"
@@ -76,7 +76,7 @@ export default function AppSidebar() {
 
   const [isOpen, setIsOpen] = useState(false)
 
-  // Automatically open submenu of active parent
+  // Compute active submenus lazily on initial render to avoid useEffect side effects
   const [openSubmenus, setOpenSubmenus] = useState(() => {
     const initial = {}
     navItems.forEach(item => {
@@ -87,21 +87,6 @@ export default function AppSidebar() {
     })
     return initial
   })
-
-  useEffect(() => {
-    setOpenSubmenus(prev => {
-      const updated = { ...prev }
-      navItems.forEach(item => {
-        if (item.children) {
-          const isActive = item.children.some(child => location.pathname === child.href)
-          if (isActive && !updated[item.label]) {
-            updated[item.label] = true
-          }
-        }
-      })
-      return updated
-    })
-  }, [location.pathname])
 
   const toggleSubmenu = (label) => {
     setOpenSubmenus((prev) => ({
@@ -146,7 +131,6 @@ export default function AppSidebar() {
       >
         <SidebarHeader className="h-20 border-b border-zinc-800 bg-[#0f0f11] p-0 flex-shrink-0">
           <div className="flex h-20 w-full items-center px-4 gap-3 justify-between">
-            {/* Logo image rendered inside the open sidebar header */}
             <div className="h-10 w-10 bg-zinc-900 border border-gray-50 flex items-center justify-center rounded-md shrink-0">
               <img src={CompanyLogo} alt="Company Logo" className="h-8 w-8 object-contain" />
             </div>

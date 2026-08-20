@@ -5,10 +5,8 @@ import Login from "@/pages/Login"
 // 1. Import your newly separated page components
 import DashboardOverview from "@/pages/Dashboard"
 import POS from "@/pages/Pos"
-// import DashboardAnalytics from "@/pages/DashboardAnalytics"
-// import DatabasePage from "@/pages/DatabasePage"
-// import ProfileSettings from "@/pages/ProfileSettings"
-// import SecuritySettings from "@/pages/SecuritySettings"
+import Purchase_entry from "./pages/Purchase_entry"
+
 
 export default function App() {
   return (
@@ -20,10 +18,8 @@ export default function App() {
         <Route path="/" element={<AppLayout />}>
           <Route index element={<DashboardOverview />} />
           <Route path="pos" element={<POS />}></Route>
-          {/* <Route path="dashboard/analytics" element={<DashboardAnalytics />} />
-          <Route path="database" element={<DatabasePage />} />
-          <Route path="settings/profile" element={<ProfileSettings />} />
-          <Route path="settings/security" element={<SecuritySettings />} /> */}
+          <Route path="purchase_entry" element={<Purchase_entry/>}></Route>
+
         </Route>
       </Routes>
     </BrowserRouter>
