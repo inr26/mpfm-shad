@@ -76,7 +76,7 @@ export default function Login() {
                 id="password"
                 type="password"
                 placeholder="●●●●●●●●"
-                minlength="4"
+                minLength="4"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

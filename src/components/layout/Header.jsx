@@ -6,10 +6,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-// Adjust the path to your supabaseClient if it is located elsewhere in your directory
 import { supabase } from "@/lib/supabase"
 import { useNavigate } from "react-router-dom"
 
@@ -37,10 +35,15 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="flex h-20 items-center bg-zinc-900 justify-between border-b px-4">
+    // Added pl-20 to clear the fixed sidebar button
+    <header className="flex h-20 items-center bg-zinc-900 justify-between border-b px-4 pl-20">
       <div className="flex flex-col items-start gap-1 py-4">
-        <h2 className="font-semibold text-muted-foreground text-base sm:text-lg md:text-xl lg:text-2xl">মেহের পোল্ট্রি ফিড এন্ড মেডিসিন কর্নার</h2>
-        <p className="text-xs sm:text-sm md:text-base">হাসনাবাদ নতুন বাজার (শাওড়াতলী), রায়পুরা, নরসিংদী</p>
+        <h2 className="font-semibold text-muted-foreground text-base sm:text-lg md:text-xl lg:text-2xl truncate">
+          মেহের পোল্ট্রি ফিড এন্ড মেডিসিন কর্নার
+        </h2>
+        <p className="text-xs sm:text-sm md:text-base text-muted-foreground truncate">
+          হাসনাবাদ নতুন বাজার (শাওড়াতলী), রায়পুরা, নরসিংদী
+        </p>
       </div>
       
       <div className="flex items-center gap-4">
@@ -52,27 +55,20 @@ export default function Header() {
             </Avatar>
           </DropdownMenuTrigger>
           
-          {/* Added blur, background transparency, and a white border */}
           <DropdownMenuContent 
             align="end" 
             className="border border-white bg-background/80 backdrop-blur-md shadow-lg"
           >
-            
-            {/* Wrapped the Label in a Group */}
             <DropdownMenuGroup>
               <DropdownMenuLabel className="cursor-auto">{userEmail}</DropdownMenuLabel>
             </DropdownMenuGroup>
             
-            {/* <DropdownMenuSeparator />
-            
-            Wrapped the standard menu items in a Group
-            <DropdownMenuGroup>
-              <DropdownMenuItem>Profile</DropdownMenuItem>
-              <DropdownMenuItem>Settings</DropdownMenuItem>
-            </DropdownMenuGroup>
-            
-            <DropdownMenuSeparator /> */}
-            <DropdownMenuItem className="text-destructive cursor-pointer hover:!text-warningText focus:text-warningText" onClick={handleSignOut} >Log out</DropdownMenuItem>
+            <DropdownMenuItem 
+              className="text-destructive cursor-pointer hover:!text-warningText focus:text-warningText" 
+              onClick={handleSignOut} 
+            >
+              Log out
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

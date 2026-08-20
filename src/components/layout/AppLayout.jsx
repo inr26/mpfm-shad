@@ -5,19 +5,17 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 
 export default function AppLayout() {
   return (
-    // 1. Lock the outer container to exactly the screen height and hide page-level overflow
-    <SidebarProvider defaultOpen={false} className="flex h-screen w-full overflow-hidden">
+    // Changed defaultOpen to true. 
+    // Since AppSidebar handles the physical sliding manually via CSS, 
+    // we want the provider to always remain "open" so it doesn't hide text labels.
+    <SidebarProvider defaultOpen={true} className="flex h-screen w-full overflow-hidden relative">
       
-      {/* The Sidebar already has overflow-y-auto so it will scroll independently */}
       <AppSidebar />
       
-      {/* 2. Force the right-side layout to be a strict flex column restricted to screen height */}
-      <SidebarInset className="flex flex-1 flex-col h-screen overflow-hidden">
+      <SidebarInset className="flex flex-1 flex-col h-screen w-full overflow-hidden bg-background">
         
-        {/* Header stays locked at the top */}
         <Header />
         
-        {/* 3. Allow ONLY this specific main content area to scroll independently */}
         <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>
