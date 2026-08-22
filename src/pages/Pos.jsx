@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button"
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -11,14 +10,12 @@ import {
 } from "@/components/ui/table"
 import {
   Card,
-  CardAction,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { FileX, FileX2Icon } from "lucide-react"
+
 
 export default function POS() {
   return (
@@ -65,7 +62,7 @@ export default function POS() {
           <Button 
             type="button"
             variant="default"
-            className="w-full mt-2"
+            className="w-full mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
             >Select Products</Button>
         </CardFooter>
       </Card>
@@ -124,6 +121,11 @@ export default function POS() {
             </TableRow>
           </TableFooter>
         </Table>
+        <div className="flex w-full justify-between gap-2 mt-2">
+          <Button className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
+          <div className="w-1/3"></div>
+          <Button className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+        </div>
       </div>
     </div>
   )
