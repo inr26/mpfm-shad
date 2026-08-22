@@ -404,18 +404,6 @@ export default function POS() {
                   variant="default"
                   className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
                   >Cancel</Button>} />
-              {/* <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => {
-                  setIsModalOpen(false);
-                  setItemName('');
-                  setItemQuantity('');
-                  SetItemPrice('');
-                }}
-              >
-                Cancel
-              </Button> */}
               <Button type="submit" variant="default"
                 className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
                 >Add to Cart</Button>
