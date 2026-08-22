@@ -25,7 +25,6 @@ const navItems = [
     icon: ShoppingCart,
     children: [
       { label: "POS", href:"/pos"},
-      { label: "POS2", href:"/pos2"},
       { label: "Sales Records", href: "/"},
     ],
   },

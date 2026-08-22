@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         sabbir: [ 'LiSabbirAshalota', 'sans-serif'],
-        banla: [ 'CustomBangla' ,'sans-serif']
+        bangla: [ 'CustomBangla' ,'sans-serif']
       },
 
       colors: {

@@ -38,10 +38,10 @@ export default function Header() {
     // Added pl-20 to clear the fixed sidebar button
     <header className="flex h-20 items-center bg-zinc-900 justify-between border-b px-4 pl-20">
       <div className="flex flex-col items-start gap-1 py-4">
-        <h2 className="font-semibold text-muted-foreground text-base sm:text-lg md:text-xl lg:text-2xl truncate">
+        <h2 className="font-sabbir font-normal text-foreground text-[18px] sm:text-[22px] md:text-[26px] lg:text-[30px] truncate">
           মেহের পোল্ট্রি ফিড এন্ড মেডিসিন কর্নার
         </h2>
-        <p className="text-xs sm:text-sm md:text-base text-muted-foreground truncate">
+        <p className="font-bangla font-normal text-xs sm:text-sm md:text-base text-muted-foreground truncate">
           হাসনাবাদ নতুন বাজার (শাওড়াতলী), রায়পুরা, নরসিংদী
         </p>
       </div>
