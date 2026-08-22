@@ -6,6 +6,7 @@ import Login from "@/pages/Login"
 import DashboardOverview from "@/pages/Dashboard"
 import POS from "@/pages/Pos"
 import Purchase_entry from "./pages/Purchase_entry"
+import Inventory from "./pages/Inventory"
 
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
           <Route index element={<DashboardOverview />} />
           <Route path="pos" element={<POS />}></Route>
           <Route path="purchase_entry" element={<Purchase_entry/>}></Route>
+          <Route path="inventory" element={<Inventory/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>
