@@ -22,7 +22,7 @@ export default function POS() {
     <div className="space-y-6 max-w-4xl mx-auto">
       <Card className="p-2">
         <CardHeader>
-          <CardTitle className="text-xl">POS</CardTitle>
+          <CardTitle className="text-xl pb-2">POS</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
           <div className="flex justify-between w-full gap-2">
@@ -58,7 +58,7 @@ export default function POS() {
               className="w-full rounded-sm cursor-pointer border border-input" />
           </div>
         </CardContent>
-        <CardFooter className="my-2">
+        <CardFooter className="my-2 p-2">
           <Button 
             type="button"
             variant="default"
@@ -121,7 +121,7 @@ export default function POS() {
             </TableRow>
           </TableFooter>
         </Table>
-        <div className="flex w-full justify-between gap-2 mt-2">
+        <div className="flex w-full justify-between gap-2 mt-2 p-2">
           <Button className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
           <div className="w-1/3"></div>
           <Button className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
