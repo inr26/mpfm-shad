@@ -21,7 +21,7 @@ import {
 
 export default function Purchase_entry () {
     return (
-        <div className="space-y-6 max-w-4xl mx-auto">
+        <div className="space-y-4 max-w-4xl mx-auto">
             <Card className="p-2">
                 <CardHeader>
                     <CardTitle className="text-xl pb-2">Vendor Purchase Entry</CardTitle>
@@ -77,7 +77,7 @@ export default function Purchase_entry () {
                             <TableCell colspan={8} className="text-center">No items added yet...</TableCell>
                         </TableRow>
                     </TableBody>
-                    <TableFooter>
+                    <TableFooter className="py-2 px-4">
                         <TableRow>
                             <TableCell colspan={5}></TableCell>
                             <TableCell colspan={2}>Total VAT:</TableCell>

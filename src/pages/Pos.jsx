@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -16,10 +18,147 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog"
+
+const dummyCustomers = [
+  { id: '1', name: 'মোঃ রফিকুল ইসলাম', address: 'হাসনাবাদ, রায়পুরা', phone: '01711223344' },
+  { id: '2', name: 'আব্দুল করিম', address: 'মেহেরপুর, নরসিংদী', phone: '01899887766' },
+  { id: '3', name: 'সুমন আহমেদ', address: 'শাওড়াতলী বাজার', phone: '01900112233' },
+];
+
+const dummyItemList = [
+  { id: '1', name: 'Doxivet', available: '10' },
+  { id: '2', name: 'Biosol', available: '5' },
+  { id: '3', name: 'Hicomox', available: '3' }
+];
 
 export default function POS() {
+
+  const today = new Date().toISOString().split('T')[0];
+  const [posDate, setPosDate] = useState(today);
+  const [customerName, setCustomerName] = useState('');
+  const [customerAddress, setCustomerAddress] = useState('');
+  const [customerCellNo, setCustomerCellNo] = useState('');
+
+  // Cart & Calculation States
+  const [cart, setCart] = useState([]);
+  const [discount, setDiscount] = useState('');
+  const [advance, setAdvance] = useState('');
+  const [note, setNote] = useState('');
+
+  // Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [itemName, setItemName] = useState('');
+  const [itemQuantity, setItemQuantity] = useState('');
+  const [itemPrice, SetItemPrice] = useState(''); 
+
+  const handleCustomerChange = (e) => {
+    const selectName = e.target.value;
+    setCustomerName(selectName);
+
+    const foundCustomer = dummyCustomers.find(
+      (c) => c.name.toLocaleLowerCase() === selectName.toLocaleLowerCase()
+    );
+
+    if (foundCustomer) {
+      setCustomerAddress(foundCustomer.address);
+      setCustomerCellNo(foundCustomer.phone);
+    }
+  };
+
+  const handleAddToCart = (e) => {
+    e.preventDefault();
+    
+    const quantityToUse = itemQuantity ? Number(itemQuantity) : 1;
+
+    if (!itemName || !itemPrice) return;
+
+    const selectedProduct = dummyItemList.find(
+      (item) => item.name.toLowerCase() === itemName.toLowerCase()
+    );
+
+    if (selectedProduct && quantityToUse > Number(selectedProduct.available)) {
+      alert(`Warning: The entered quantity (${quantityToUse}) exceeds the available amount (${selectedProduct.available}).`);
+      return; 
+    }
+
+    const newItem = {
+      cartId: Date.now(),
+      name: itemName,
+      quantity: quantityToUse,
+      price: Number(itemPrice),
+      total: quantityToUse * Number(itemPrice),
+    };
+
+    setCart((prev) => [...prev, newItem]);
+
+    setIsModalOpen(false);
+    setItemName('');
+    setItemQuantity('');
+    SetItemPrice('');
+  };
+
+  const handleClearCart = () => {
+    setCustomerName('');
+    setCustomerAddress('');
+    setCustomerCellNo('');
+    setCart([]);
+    setDiscount('');
+    setAdvance('');
+    setNote('');
+    setPosDate(today);
+    setItemName('');
+    setItemQuantity('');
+    SetItemPrice('');
+    setIsModalOpen(false);
+  };
+
+  const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
+  const discountAmount = Number(discount) || 0;
+  const advanceAmount = Number(advance) || 0;
+  const dueAmount = totalAmount - discountAmount - advanceAmount;
+
+  const selectedProduct = dummyItemList.find(
+    (item) => item.name.toLowerCase() === itemName.toLowerCase()
+  );
+
+  const handleSaveSale = () => {
+    if (cart.length === 0) {
+      alert("Please add at least one product to the cart before saving.");
+      return;
+    }
+
+    const saleRecord = {
+      date: posDate,
+      customer: {
+        name: customerName,
+        address: customerAddress,
+        phone: customerCellNo
+      },
+      items: cart,
+      summary: {
+        total: totalAmount,
+        discount: discountAmount,
+        advance: advanceAmount,
+        due: dueAmount,
+        note: note
+      }
+    };
+
+    console.log("Sale Saved Successfully:", saleRecord);
+    alert("Sale saved successfully! Check the console for the data structure.");
+  };
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-4 max-w-4xl mx-auto">
       <Card className="p-2">
         <CardHeader>
           <CardTitle className="text-xl pb-2">POS</CardTitle>
@@ -30,32 +169,55 @@ export default function POS() {
               <label htmlFor="inv-no" className="font-bangla text-sm font-medium text-foreground">নংঃ</label>
               <input 
                 type="number" name="" id="inv-no"
-                className="w-full rounded p-1 cursor-pointer border border-input" />
+                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
             </div>
             <div className="flex flex-col w-1/2">
               <label htmlFor="pos-date" className="font-bangla text-sm font-medium text-foreground">তারিখঃ</label>
               <input 
                 type="date" name="" id="pos-date"
-                className="w-full rounded p-1 cursor-pointer border border-input" />
+                value={posDate}
+                onChange={(e) => setPosDate(e.target.value)}
+                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
             </div>
           </div>
           <div className="flex flex-col">
-            <label htmlFor="pos-name" className="font-bangla text-sm font-medium text-foreground">নামঃ</label>
+            <label htmlFor="pos-name" className="font-bangla text-sm font-medium text-foreground">
+              নামঃ
+            </label>
             <input 
               type="text" name="" id="pos-name"
-              className="w-full rounded-sm cursor-pointer border border-input" />
+              className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
+              list="customer-list"
+              placeholder="Search or type customer name..."
+              value={customerName}
+              onChange={handleCustomerChange} />
+              <datalist id="customer-list">
+                {dummyCustomers.map((customer) => (
+                  <option key={customer.id} value={customer.name}>
+                    {customer.phone} - {customer.address}
+                  </option>
+                ))}
+              </datalist>
           </div>
           <div className="flex flex-col">
             <label htmlFor="pos-address" className="font-bangla text-sm font-medium text-foreground">ঠিকানাঃ</label>
             <input 
               type="text" name="" id="pos-address"
-              className="w-full rounded-sm cursor-pointer border border-input" />
+              className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1" 
+              value={customerAddress}
+              onChange={(e) => setCustomerAddress(e.target.value)}
+              placeholder="ঠিকানা..."
+            />
           </div>
           <div className="flex flex-col w-full">
             <label htmlFor="pos-cell" className="font-bangla text-sm font-medium text-foreground">মোবাইলঃ</label>
             <input 
               type="number" name="" id="pos-cell" maxLength={11} minLength={11}
-              className="w-full rounded-sm cursor-pointer border border-input" />
+              className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
+              value={customerCellNo}
+              onChange={(e) => setCustomerCellNo(e.target.value)}
+              placeholder="017xxxxxxxx"
+              />
           </div>
         </CardContent>
         <CardFooter className="my-2 p-2">
@@ -63,28 +225,45 @@ export default function POS() {
             type="button"
             variant="default"
             className="w-full mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
+            onClick={() => setIsModalOpen(true)}
             >Select Products</Button>
         </CardFooter>
       </Card>
       
-      {/* Added w-full to the wrapper div to match the card width */}
       <div className="w-full overflow-x-auto">
         <Table className="w-full table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[10%]">#</TableHead>
-              <TableHead className="w-[40%] font-bangla text-sm font-medium text-foreground">পণ্যের বিবরণ</TableHead>
-              <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground">পরিমাণ</TableHead>
-              <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground">দর</TableHead>
-              <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-right">টাকা</TableHead>
+              <TableHead className="w-[10%] text-center">#</TableHead>
+              <TableHead className="w-[40%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>
+              <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">পরিমাণ</TableHead>
+              <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">দর</TableHead>
+              <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-right text-center">টাকা</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow>
-              <TableCell colSpan={5} className="text-center">No items added yet...</TableCell>
-            </TableRow>
+            {cart.map((item, index) => (
+              <TableRow key={item.cartId}>
+                <TableCell className="text-center">
+                  {String(index + 1).padStart(2, '0')}
+                </TableCell>
+                <TableCell>{item.name}</TableCell>
+                <TableCell className="text-center">{item.quantity}</TableCell>
+                <TableCell className="text-right">{item.price}</TableCell>
+                <TableCell className="text-right">{item.total.toFixed(2)}</TableCell>
+              </TableRow>
+            ))}
+            
+            {cart.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="empty-cart text-center py-4 text-muted-foreground">
+                  No items added yet...
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
-          <TableFooter className="p-0 m-0">
+
+          <TableFooter className="p-0 m-0 py-2">
             <TableRow>
               <TableCell colSpan={3}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">ছাড়ঃ</TableCell>
@@ -93,14 +272,17 @@ export default function POS() {
                   type="number" 
                   placeholder="Enter discount" 
                   id="pos-discount"
-                  className="cursor-pointer w-full p-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  min="0"
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                  className="cursor-pointer w-full p-1 text-sm border border-input bg-background text-foreground rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </TableCell>
             </TableRow>
             <TableRow>
               <TableCell colSpan={3}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">মোটঃ</TableCell>
-              <TableCell></TableCell>
+              <TableCell className="text-right text-foreground font-medium">৳{totalAmount.toFixed(2)}</TableCell>
             </TableRow>
             <TableRow>
               <TableCell colSpan={3}></TableCell>
@@ -110,23 +292,138 @@ export default function POS() {
                   type="number" 
                   placeholder="Enter advance" 
                   id="pos-advance"
-                  className="w-full cursor-pointer p-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  min="0"
+                  value={advance}
+                  onChange={(e) => setAdvance(e.target.value)}
+                  className="w-full cursor-pointer p-1 text-sm border border-input bg-background text-foreground rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </TableCell>
             </TableRow>
             <TableRow>
               <TableCell colSpan={3}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">বাকিঃ</TableCell>
-              <TableCell></TableCell>
+              <TableCell className="text-right text-foreground font-medium">৳{dueAmount.toFixed(2)}</TableCell>
+            </TableRow>
+            
+            {/* Corrected Note Layout */}
+            <TableRow>
+              <TableCell colSpan={5} className="p-2">
+                <div className="flex items-center gap-2 w-full">
+                  <span className="font-bangla text-sm font-medium text-foreground whitespace-nowrap">নোটঃ</span>
+                  <input
+                    type="text"
+                    placeholder="Enter note..."
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    className="w-full p-1.5 text-sm border border-input bg-background text-foreground rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </TableCell>
             </TableRow>
           </TableFooter>
         </Table>
-        <div className="flex w-full justify-between gap-2 mt-2 p-2">
-          <Button className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
-          <div className="w-1/3"></div>
-          <Button className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+
+        <div className="flex w-full justify-between gap-2 mt-4 p-2">
+          <div className="w-1/3"></div>          
+          <Button onClick={handleClearCart} className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
+          <Button onClick={() => {handleSaveSale(); handleClearCart();}} className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
         </div>
       </div>
+
+      {/* Controlled POS Modal */}
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <form onSubmit={handleAddToCart}>
+            <DialogHeader>
+              <DialogTitle>Select Product</DialogTitle>
+              <DialogDescription className="hidden">
+                Add products to your cart.
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="flex flex-col gap-4 py-4">
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pos-item-name" className="text-sm font-medium text-foreground">Product Name</label>
+                <input 
+                  type="text" 
+                  id="pos-item-name"
+                  list="product-datalist"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="Select product..."
+                  required
+                  className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+                <datalist id="product-datalist">
+                  {dummyItemList.map((item) => (
+                    <option key={item.id} value={item.name} />
+                  ))}
+                </datalist>
+              </div>
+              
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pos-quantity" className="text-sm font-medium text-foreground">Quantity (Units)</label>
+                <input 
+                  type="number" 
+                  id="pos-quantity" 
+                  min="1"
+                  value={itemQuantity}
+                  onChange={(e) => setItemQuantity(e.target.value)}
+                  placeholder={selectedProduct ? `Available: ${selectedProduct.available}` : 'Enter quantity...'}
+                  required
+                  className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+              
+              <div className="flex flex-col gap-1">
+                <label htmlFor="pos-u-price" className="text-sm font-medium text-foreground">Unit Price (৳)</label>
+                <input 
+                  type="number" 
+                  id="pos-u-price" 
+                  min="0"
+                  step="any"
+                  value={itemPrice}
+                  onChange={(e) => SetItemPrice(e.target.value)}
+                  placeholder="Enter unit price..."
+                  required
+                  className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap- sm:gap-0">
+              <DialogClose render={
+                <Button 
+                  type="button" 
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setItemName('');
+                    setItemQuantity('');
+                    SetItemPrice('');
+                  }}
+                  variant="default"
+                  className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
+                  >Cancel</Button>} />
+              {/* <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => {
+                  setIsModalOpen(false);
+                  setItemName('');
+                  setItemQuantity('');
+                  SetItemPrice('');
+                }}
+              >
+                Cancel
+              </Button> */}
+              <Button type="submit" variant="default"
+                className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
+                >Add to Cart</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
+
