@@ -25,6 +25,7 @@ const navItems = [
     icon: ShoppingCart,
     children: [
       { label: "POS", href:"/pos"},
+      { label: "POS2", href:"/pos2"},
       { label: "Sales Records", href: "/"},
     ],
   },
@@ -123,7 +124,7 @@ export default function AppSidebar() {
       {/* Off-Canvas Overlay Sidebar */}
       <Sidebar 
         collapsible="none"
-        className={`fixed top-0 left-0 z-50 h-full w-64 bg-[#0f0f11] border-r border-zinc-800 shadow-2xl transition-all duration-300 ease-in-out flex flex-col ${
+        className={`dark fixed top-0 left-0 z-50 h-full w-64 bg-[#0f0f11] border-r border-zinc-800 shadow-2xl transition-all duration-300 ease-in-out flex flex-col ${
           isOpen 
             ? "translate-x-0 opacity-100 pointer-events-auto" 
             : "-translate-x-full opacity-0 pointer-events-none"
@@ -154,8 +155,8 @@ export default function AppSidebar() {
                     return (
                       <SidebarMenuItem key={item.label}>
                         <SidebarMenuButton           
-                          className="hover:text-parentHover"             
-                          isActive={isParentActive}
+                          className="hover:!text-parentHover"             
+                          // REMOVED: isActive={isParentActive} 
                           onClick={() => toggleSubmenu(item.label)}
                         >
                           <Icon />
@@ -189,7 +190,7 @@ export default function AppSidebar() {
                   }
 
                   return (
-                    <SidebarMenuItem key={item.href} className="hover:text-parentHover"> 
+                    <SidebarMenuItem key={item.href} className="hover:!text-parentHover"> 
                       <SidebarMenuButton asChild isActive={isParentActive}>
                         <Link to={item.href} onClick={() => setIsOpen(false)}>
                           <Icon />

@@ -7,6 +7,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        liSabbir: [ 'LiSabbirAshalota', 'sans-serif'],
+        banlaFont: [ 'CustomBangla' ,'sans-serif']
+      },
+      
       colors: {
         parentHover: "var(--motherText)",
         childHover: "var(--childText)",
