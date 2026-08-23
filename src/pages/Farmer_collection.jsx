@@ -78,6 +78,62 @@ export default function FarmerCollectionLog() {
                         />
                 </div>
             </div>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                    {/* Conditional Action Column Header */}
+                    {!showSaveButton && <th style={{ width: '50px' }}>Action</th>}
+                    <TableHead>Cycle ID</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Farmer Name</TableHead>
+                    <TableHead>Amount Paid</TableHead>
+                    <TableHead>Payment MeTableHeadod / Notes</TableHead>
+                    <TableHead>Remarks</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {collectionLog.length === 0 ? (
+                    <TableRow>
+                        <TableCell colSpan={showSaveButton ? "6" : "7"} style={{ textAlign: 'center', padding: '20px' }}>
+                        No collection data found.
+                        </TableCell>
+                    </TableRow>
+                    ) : (
+                    collectionLog.map((row) => (
+                        <TableRow key={row.id}>
+                        {/* Conditional Delete Button */}
+                        {!showSaveButton && (
+                            <TableCell>
+                                <AnimatedIconButton
+                                    icon={RemoveIcon}
+                                    title="Remove Entry"
+                                    variant="secondary"
+                                    className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                                    size="icon"
+                                    animationClass="anim-shake"
+                                    animationDuration={300}
+                                    onClick={() => console.log("Opening Remove Modal...")}
+                                    aria-label="Remove Entry"
+                                    />
+                            </TableCell>
+                        )}
+                        <TableCell>{row.cycleId}</TableCell>
+                        <TableCell>{row.date}</TableCell>
+                        <TableCell>{row.farmerName}</TableCell>
+                        <TableCell>৳{parseFloat(row.amountPaid).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</TableCell>
+                        <TableCell>{row.paymentMethod}</TableCell>
+                        <TableCell>{row.remarks}</TableCell>
+                        </TableRow>
+                    ))
+                    )}
+                </TableBody>
+            </Table>
+
+            <Dialog>
+                <DialogHeader>
+                    <DialogTitle>Add New Collection Entry</DialogTitle>
+                </DialogHeader>
+            </Dialog>
         </div>
     )
 }
