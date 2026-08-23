@@ -32,6 +32,15 @@ export const AddIcon = (props) => (
     </BaseIcon>
 );
 
+// Added CreateIcon to resolve the syntax error
+export const CreateIcon = (props) => (
+    <BaseIcon {...props}>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="16" />
+        <line x1="8" y1="12" x2="16" y2="12" />
+    </BaseIcon>
+);
+
 export const EditIcon = (props) => (
     <BaseIcon {...props}>
         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -54,7 +63,6 @@ export const RemoveIcon = (props) => (
         <line x1="15" y1="9" x2="9" y2="15" />
     </BaseIcon>
 );
-
 
 export const UpdateIcon = (props) => (
     <BaseIcon {...props}>

@@ -64,10 +64,10 @@ export default function Header() {
             </DropdownMenuGroup>
             
             <DropdownMenuItem 
-              className="text-destructive cursor-pointer hover:!text-warningText focus:text-warningText" 
+              className="text-destructive cursor-pointer hover:!text-warningText focus:text-cancelBtn" 
               onClick={handleSignOut} 
             >
-              Log out
+              <strong>Log out</strong>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

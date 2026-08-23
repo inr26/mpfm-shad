@@ -238,7 +238,7 @@ export default function Inventory() {
                 <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
                 <select 
                     id="search-category" 
-                    className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                    className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                     value={searchCategory}
                     onChange={(e) => setSearchCategory(e.target.value)}
                 >
@@ -255,7 +255,7 @@ export default function Inventory() {
                 <input 
                     id="search-product"
                     list="product-options"
-                    className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                    className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                     value={searchProduct}
                     onChange={(e) => setSearchProduct(e.target.value)}
                     placeholder="Type or select..."
@@ -268,7 +268,7 @@ export default function Inventory() {
             </div>
             
             <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex">
-                <Button type="button" onClick={fetchInventoryData} className="w-full md:w-auto h-9 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
+                <Button type="button" onClick={fetchInventoryData} className="w-full md:w-auto h-7 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
                     Search
                 </Button>
             </div>

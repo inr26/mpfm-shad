@@ -10,6 +10,7 @@ import Inventory from "./pages/Inventory"
 import SalesRecords from "./pages/Sales_records"
 import Expense from "./pages/Expense"
 import VendorPurchase from "./pages/Vendor_purchase"
+import FarmerDirectory from "./pages/Farmer_list"
 
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="sales_records" element={<SalesRecords/>}></Route>
           <Route path="expense" element={<Expense/>}></Route>
           <Route path="vendor_purchase" element={<VendorPurchase/>}></Route>
+          <Route path="farmer_list" element={<FarmerDirectory/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>

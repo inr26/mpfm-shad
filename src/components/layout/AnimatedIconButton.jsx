@@ -28,10 +28,15 @@ export function AnimatedIconButton({
         <Button 
             title={title}
             onClick={handleClick}
-            className={`flex gap-2 transition-all duration-150 active:scale-95 ${className || ""}`}
+            className={`flex items-center gap-2 transition-all duration-150 active:scale-95 ${className || ""}`}
             {...props}
         >
-            <Icon className={`w-4 h-4 ${isAnimating ? animationClass : ""}`} aria-hidden="true" />
+            {Icon && (
+                <Icon 
+                    className={`w-4 h-4 ${isAnimating ? animationClass : ""}`} 
+                    aria-hidden="true" 
+                />
+            )}
             {children && <span>{children}</span>}
         </Button>
     );

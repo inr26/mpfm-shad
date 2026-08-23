@@ -198,7 +198,7 @@ export default function Purchase_entry () {
             
             <div className="w-full overflow-x-auto">
                 <Table className="w-full table-fixed">
-                    <TableHeader>
+                    <TableHeader className="bg-muted">
                         <TableRow>
                             <TableHead className="text-center w-[5%]">#</TableHead>
                             <TableHead className="w-[30%]">Item Description</TableHead>

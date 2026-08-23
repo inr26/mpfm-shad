@@ -40,14 +40,13 @@ const navItems = [
   children: [
       { label: "Inventory", href: "/inventory" },
       { label: "Purchase Entry", href: "/purchase_entry" },
-      { label: "Vendor Purchase", href: "/vendor_purchase" },
     ],
   },
   {
     label: "Farmer Management",
     icon: Tractor, 
     children: [
-      { label: "Farmer Directory", href: "/farmers" },
+      { label: "Farmer Directory", href: "/farmer_list" },
       { label: "Farmer Ledgers", href: "/farmer_ledger" },
       { label: "Collection Log", href: "/farmer_collection" },
     ],
@@ -56,6 +55,7 @@ const navItems = [
     label: "Vendor Management",
     icon: Truck, 
     children: [
+      { label: "Vendor Purchase", href: "/vendor_purchase" },
       { label: "Vendor Ledger", href: "/vendor_ledger" },
     ],
   },

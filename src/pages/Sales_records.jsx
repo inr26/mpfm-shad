@@ -223,7 +223,7 @@ export default function SalesRecords() {
                             <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
                             <select 
                                 id="search-category" 
-                                className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                                 value={searchCategory}
                                 onChange={(e) => setSearchCategory(e.target.value)}
                             >
@@ -238,7 +238,7 @@ export default function SalesRecords() {
                             <label htmlFor="search-farmer" className="text-sm font-medium text-gray-600 mb-1">Farmer</label>
                             <select 
                                 id="search-farmer" 
-                                className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                                 value={searchFarmer}
                                 onChange={(e) => setSearchFarmer(e.target.value)}
                             >
@@ -253,7 +253,7 @@ export default function SalesRecords() {
                             <label htmlFor="search-from" className="text-sm font-medium text-gray-600 mb-1">From</label>
                             <input 
                                 id="search-from"
-                                className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
                                 type="date" 
                                 value={searchFromDate} 
                                 onChange={(e) => setSearchFromDate(e.target.value)} 
@@ -264,7 +264,7 @@ export default function SalesRecords() {
                             <label htmlFor="search-to" className="text-sm font-medium text-gray-600 mb-1">To</label>
                             <input 
                                 id="search-to"
-                                className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
                                 type="date" 
                                 value={searchToDate} 
                                 onChange={(e) => setSearchToDate(e.target.value)} 
@@ -273,7 +273,7 @@ export default function SalesRecords() {
                         
                         <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex">
                             {/* Wired the fetchSalesData function directly to the Search button */}
-                            <Button type="button" onClick={fetchSalesData} className="w-full md:w-auto h-9 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
+                            <Button type="button" onClick={fetchSalesData} className="w-full md:w-auto h-7 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
                                 Search
                             </Button>
                         </div>
