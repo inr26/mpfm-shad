@@ -60,7 +60,7 @@ export default function Header() {
             className="border border-white bg-background/80 backdrop-blur-md shadow-lg"
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="cursor-auto">{userEmail}</DropdownMenuLabel>
+              <DropdownMenuLabel className="cursor-auto text-white">{userEmail}</DropdownMenuLabel>
             </DropdownMenuGroup>
             
             <DropdownMenuItem 
