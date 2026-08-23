@@ -98,6 +98,7 @@ const formatDateToDdMmmYyyy = (dateString) => {
 // ==========================================
 const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const [showActionColumn, setShowActionColumn] = useState(false);
   const [cycles, setCycles] = useState(farmer.cycles || []);
 
   const handleCreateCycle = () => {
@@ -117,6 +118,12 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
     };
 
     const updated = [...cycles, newCycle];
+    setCycles(updated);
+    onUpdateCycles(farmer.id, updated);
+  };
+
+  const handleDeleteCycle = (cycleId) => {
+    const updated = cycles.filter((c) => c.id !== cycleId);
     setCycles(updated);
     onUpdateCycles(farmer.id, updated);
   };
@@ -142,9 +149,9 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
   };
 
   return (
-    <div className="p-4 pl-12 bg-slate-50 border-t border-b border-slate-200">
+    <div className="p-4 pl-12 bg-muted border-t border-b border-slate-200">
       <div className="flex justify-between items-center mb-3">
-        <h4 className="text-sm font-bold text-slate-700">
+        <h4 className="text-sm text-white font-bold">
           Cycle Management for {farmer.name || "Farmer"}
         </h4>
         <div className="flex gap-2">
@@ -158,7 +165,7 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
             animationDuration={300}
             onClick={handleCreateCycle}
           >
-            Create
+            {/* Create */}
           </AnimatedIconButton>
 
           {/* Edit / Save Toggle Button */}
@@ -175,26 +182,61 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
             animationDuration={isEditing ? 300 : 400}
             onClick={() => setIsEditing(!isEditing)}
           >
-            {isEditing ? "Save Cycle" : "Edit Cycle"}
+            {/* {isEditing ? "Save Cycle" : "Edit Cycle"} */}
           </AnimatedIconButton>
+          
+          {/* Remove / Action Column Toggle Button */}
+          <AnimatedIconButton
+            icon={showActionColumn ? SaveIcon : RemoveIcon}
+            title={showActionColumn ? "Done Removing" : "Remove Mode"}
+            variant={showActionColumn ? "default" : "destructive"}
+            className={
+              showActionColumn
+                ? "bg-okBtn hover:bg-okHoverBtn hover:text-white"
+                : "!bg-cancelBtn hover:!bg-cancelHoverBtn text-black hover:text-white"
+            }
+            size="icon"
+            animationClass={showActionColumn ? "anim-bounce-click" : "anim-shake"}
+            animationDuration={400}
+            onClick={() => setShowActionColumn(!showActionColumn)}
+            aria-label="Toggle Remove Mode"
+          />
         </div>
       </div>
 
-      <Table className="bg-white border shadow-sm rounded-md">
+      <Table className="bg-transparent border shadow-sm rounded-md">
         <TableHeader className="bg-slate-100">
           <TableRow>
-            <TableHead className="text-xs">Cycle ID</TableHead>
-            <TableHead className="text-xs">Start Date</TableHead>
-            <TableHead className="text-xs">End Date</TableHead>
-            <TableHead className="text-xs">Duration (Days)</TableHead>
-            <TableHead className="text-xs">Opening Debt</TableHead>
-            <TableHead className="text-xs">Closing Balance</TableHead>
+            {showActionColumn && (
+              <TableHead className="w-12 text-center text-xs text-black">Action</TableHead>
+            )}
+            <TableHead className="text-xs text-black">Cycle ID</TableHead>
+            <TableHead className="text-xs text-black">Start Date</TableHead>
+            <TableHead className="text-xs text-black">End Date</TableHead>
+            <TableHead className="text-xs text-black">Duration (Days)</TableHead>
+            <TableHead className="text-xs text-black">Opening Debt</TableHead>
+            <TableHead className="text-xs text-black">Closing Balance</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {cycles.length > 0 ? (
             cycles.map((c) => (
               <TableRow key={c.id}>
+                {/* ACTION COLUMN FOR CYCLES */}
+                {showActionColumn && (
+                  <TableCell className="text-center">
+                    <AnimatedIconButton
+                      icon={RemoveIcon}
+                      title="Delete Cycle"
+                      variant="ghost"
+                      className="!bg-cancelBtn hover:!bg-cancelHoverBtn text-black hover:text-white"
+                      animationClass="anim-shake"
+                      animationDuration={300}
+                      onClick={() => handleDeleteCycle(c.id)}
+                    />
+                  </TableCell>
+                )}
+                
                 <TableCell className="text-xs font-medium">
                   {isEditing ? (
                     <input
@@ -260,7 +302,7 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="text-center text-xs text-muted-foreground py-4">
+              <TableCell colSpan={showActionColumn ? 7 : 6} className="text-center text-xs text-muted-foreground py-4">
                 No cycle records available. Click "Create" to add one.
               </TableCell>
             </TableRow>
@@ -434,7 +476,7 @@ export default function FarmerDirectory() {
                             icon={RemoveIcon}
                             title="Delete Farmer"
                             variant="ghost"
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50 h-8 w-8"
+                            className="!bg-cancelBtn hover:!bg-cancelHoverBtn text-black hover:text-white"
                             animationClass="anim-shake"
                             animationDuration={300}
                             onClick={() => handleDeleteFarmer(row.id)}
@@ -481,7 +523,7 @@ export default function FarmerDirectory() {
                     {/* EXPANDED CYCLE SECTION */}
                     {isExpanded && (
                       <TableRow className="hover:bg-transparent">
-                        <TableCell colSpan={showActionColumn ? 8 : 7} className="p-0">
+                        <TableCell colSpan={showActionColumn ? 8 : 7} className="p-0 border-0">
                           <FarmerCycleManager
                             farmer={row}
                             onUpdateCycles={handleUpdateCycles}

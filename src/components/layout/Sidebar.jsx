@@ -46,7 +46,7 @@ const navItems = [
     label: "Farmer Management",
     icon: Tractor, 
     children: [
-      { label: "Farmer Directory", href: "/farmer_list" },
+      { label: "Farmer Directory & Cycle", href: "/farmer_list" },
       { label: "Farmer Ledgers", href: "/farmer_ledger" },
       { label: "Collection Log", href: "/farmer_collection" },
     ],
