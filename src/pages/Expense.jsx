@@ -403,7 +403,7 @@ export default function Expense() {
                                         {isEditing ? (
                                             <input 
                                                 type="date" 
-                                                className="w-full bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors"
+                                                className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors"
                                                 value={formatDateToISO(row.date)} 
                                                 onChange={(e) => handleRowChange(row.id, 'date', e.target.value)} 
                                             />
@@ -412,19 +412,19 @@ export default function Expense() {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.category} onChange={(e) => handleRowChange(row.id, 'category', e.target.value)} /> : row.category}
+                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.category} onChange={(e) => handleRowChange(row.id, 'category', e.target.value)} /> : row.category}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.farmerName} onChange={(e) => handleRowChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}
+                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.farmerName} onChange={(e) => handleRowChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.description} onChange={(e) => handleRowChange(row.id, 'description', e.target.value)} /> : row.description}
+                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.description} onChange={(e) => handleRowChange(row.id, 'description', e.target.value)} /> : row.description}
                                     </TableCell>
                                     <TableCell className="text-right font-medium">
-                                        {isEditing ? <input type="number" className="w-full text-right bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.amount} onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)} /> : `৳${row.amount}`}
+                                        {isEditing ? <input type="number" className="w-full text-right bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.amount} onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)} /> : `৳${row.amount}`}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b border-transparent focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.remarks} onChange={(e) => handleRowChange(row.id, 'remarks', e.target.value)} /> : row.remarks}
+                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.remarks} onChange={(e) => handleRowChange(row.id, 'remarks', e.target.value)} /> : row.remarks}
                                     </TableCell>
                                 </TableRow>
                             ))
