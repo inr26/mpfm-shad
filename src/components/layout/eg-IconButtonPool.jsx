@@ -34,7 +34,7 @@ export default function IconButtonPool() {
         icon={AddIcon} 
         title="Add New Entry"
         variant="secondary"
-        className="bg-icnAddBtn hover:bg-icnAddHoverBtn text-black hover:text-white"
+        className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
         animationClass="anim-pop"
         animationDuration={300}
         onClick={() => console.log("Opening Add Modal...")}

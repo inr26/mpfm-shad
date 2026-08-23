@@ -205,7 +205,7 @@ const FarmerCycleManager = ({ farmer, onUpdateCycles }) => {
       </div>
 
       <Table className="bg-transparent border shadow-sm rounded-md">
-        <TableHeader className="bg-slate-100">
+        <TableHeader className="bg-slate-100 !rounded-md">
           <TableRow>
             {showActionColumn && (
               <TableHead className="w-12 text-center text-xs text-black">Action</TableHead>
