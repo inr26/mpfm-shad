@@ -232,7 +232,7 @@ export default function POS() {
       
       <div className="w-full overflow-x-auto">
         <Table className="w-full table-fixed">
-          <TableHeader>
+          <TableHeader className="bg-muted">
             <TableRow>
               <TableHead className="w-[10%] text-center">#</TableHead>
               <TableHead className="w-[40%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>

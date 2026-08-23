@@ -8,6 +8,7 @@ import POS from "@/pages/Pos"
 import Purchase_entry from "./pages/Purchase_entry"
 import Inventory from "./pages/Inventory"
 import SalesRecords from "./pages/Sales_records"
+import Expense from "./pages/Expense"
 
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="purchase_entry" element={<Purchase_entry/>}></Route>
           <Route path="inventory" element={<Inventory/>}></Route>
           <Route path="sales_records" element={<SalesRecords/>}></Route>
+          <Route path="expense" element={<Expense/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>

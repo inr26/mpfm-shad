@@ -184,7 +184,7 @@ export default function Inventory() {
 
       {/* Main Table */}
       <Table className="w-full">
-        <TableHeader>
+        <TableHeader className="bg-muted">
           <TableRow>
             <TableHead className="w-[10px] text-center">#</TableHead>
             <TableHead>Item Name</TableHead>
@@ -239,30 +239,23 @@ export default function Inventory() {
                   <TableCell className="text-center">{row.closeStock}</TableCell>
 
                   {/* Editable Field: Reorder Level */}
-                  <TableCell className="text-center">
-                    {isUpdating ? (
-                      <input
-                        type="number"
-                        value={row.reorderLvl}
-                        onChange={(e) => handleInputChange(row.id, 'reorderLvl', e.target.value)}
-                        className="w-16 px-1.5 py-0.5 text-center border rounded bg-background focus:ring-1 focus:ring-primary"
-                      />
-                    ) : (
-                      row.reorderLvl
-                    )}
+                  <TableCell>
+                    <div className="flex items-center justify-center h-full">
+                      <select
+                        value={currentStatus}
+                        onChange={(e) => handleStatusChange(row.id, e.target.value)}
+                        className={`text-center status-select border-none focus:ring-0 cursor-pointer px-2 py-1 rounded
+                                    ${currentStatus === "OK" ? "bg-okBtn text-black" : ""} 
+                                    ${currentStatus === "Low" ? "bg-yellow-300 text-black" : ""} 
+                                    ${currentStatus === "Out" ? "bg-cancelBtn text-white" : ""}`}
+                      >
+                        <option value="OK">OK</option>
+                        <option value="Low">Low</option>
+                        <option value="Out">Out</option>
+                      </select>
+                    </div>
                   </TableCell>
 
-                  <TableCell className={`status-cell ${currentStatus.toLowerCase()}`}>
-                    <select
-                      value={currentStatus}
-                      onChange={(e) => handleStatusChange(row.id, e.target.value)}
-                      className={`status-select ${currentStatus.toLowerCase()} bg-transparent border-none focus:ring-0 cursor-pointer`}
-                    >
-                      <option value="OK">OK</option>
-                      <option value="Low">Low</option>
-                      <option value="Out">Out</option>
-                    </select>
-                  </TableCell>
 
                   <TableCell className="text-left">{row.supplier}</TableCell>
 

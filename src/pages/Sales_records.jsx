@@ -103,6 +103,10 @@ export default function SalesRecords() {
         return <span className="sr-stock-low">⚠️ {status}</span>;
     };
 
+    // Common styling for the inline edit inputs
+    const baseInputStyle = "w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors";
+    const numInputStyle = `${baseInputStyle} text-right`;
+
     return (
         <div className="space-y-4 max-w-[98%] mx-auto">
             <div className="flex justify-between items-center w-full px-2">
@@ -180,24 +184,24 @@ export default function SalesRecords() {
                         {salesData.map((row) => (
                             <TableRow key={row.id}>
                                 {/* Editable fields */}
-                                <TableCell>{isEditing ? <input type="text" className="sr-edit-input" value={row.invoice} onChange={(e) => handleInputChange(row.id, 'invoice', e.target.value)} /> : row.invoice}</TableCell>
-                                <TableCell>{isEditing ? <input type="text" className="sr-edit-input" value={row.date} onChange={(e) => handleInputChange(row.id, 'date', e.target.value)} /> : row.date}</TableCell>
-                                <TableCell>{isEditing ? <input type="text" className="sr-edit-input" value={row.farmerName} onChange={(e) => handleInputChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}</TableCell>
-                                <TableCell>{isEditing ? <input type="text" className="sr-edit-input" value={row.itemName} onChange={(e) => handleInputChange(row.id, 'itemName', e.target.value)} /> : row.itemName}</TableCell>
-                                <TableCell className="text-right">{isEditing ? <input type="number" className="sr-edit-input text-right" value={row.quantity} onChange={(e) => handleInputChange(row.id, 'quantity', e.target.value)} /> : row.quantity}</TableCell>
-                                <TableCell className="text-right">{isEditing ? <input type="number" step="0.01" className="sr-edit-input text-right" value={row.rate} onChange={(e) => handleInputChange(row.id, 'rate', e.target.value)} /> : row.rate}</TableCell>
+                                <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.invoice} onChange={(e) => handleInputChange(row.id, 'invoice', e.target.value)} /> : row.invoice}</TableCell>
+                                <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.date} onChange={(e) => handleInputChange(row.id, 'date', e.target.value)} /> : row.date}</TableCell>
+                                <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.farmerName} onChange={(e) => handleInputChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}</TableCell>
+                                <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.itemName} onChange={(e) => handleInputChange(row.id, 'itemName', e.target.value)} /> : row.itemName}</TableCell>
+                                <TableCell className="text-right">{isEditing ? <input type="number" className={numInputStyle} value={row.quantity} onChange={(e) => handleInputChange(row.id, 'quantity', e.target.value)} /> : row.quantity}</TableCell>
+                                <TableCell className="text-right">{isEditing ? <input type="number" step="0.01" className={numInputStyle} value={row.rate} onChange={(e) => handleInputChange(row.id, 'rate', e.target.value)} /> : row.rate}</TableCell>
                                 
                                 {/* Non-editable fields calculated down the line */}
                                 <TableCell className="text-right sr-font-bold">{row.subTotal}</TableCell>
                                 
                                 {/* Editable fields */}
-                                <TableCell>{isEditing ? <input type="text" className="sr-edit-input text-right" value={row.discount} onChange={(e) => handleInputChange(row.id, 'discount', e.target.value)} /> : row.discount}</TableCell>
+                                <TableCell>{isEditing ? <input type="text" className={numInputStyle} value={row.discount} onChange={(e) => handleInputChange(row.id, 'discount', e.target.value)} /> : row.discount}</TableCell>
                                 
                                 {/* Non-editable fields */}
                                 <TableCell className="text-right">{row.total}</TableCell>
                                 
                                 {/* Editable fields */}
-                                <TableCell className="text-right sr-payment-text">{isEditing ? <input type="number" step="0.01" className="sr-edit-input text-right" value={row.payment} onChange={(e) => handleInputChange(row.id, 'payment', e.target.value)} /> : row.payment}</TableCell>
+                                <TableCell className="text-right sr-payment-text">{isEditing ? <input type="number" step="0.01" className={numInputStyle} value={row.payment} onChange={(e) => handleInputChange(row.id, 'payment', e.target.value)} /> : row.payment}</TableCell>
                                 
                                 {/* Non-editable fields */}
                                 <TableCell>{row.balance}</TableCell>
