@@ -31,7 +31,7 @@ export default {
         OpenPopHoverBtn: "var(--openPopHoverBtn)",
         
         icnAddBtn: "var(--icnAddBtn)",
-        icnAddHoverBtn: "var(--icnHoverAddBtn)",
+        icnAddHoverBtn: "var(--icnAddHoverBtn)",
 
         icnRemoveBtn: "var(--icnRemoveBtn)",
         icnRemoveHoverBtn: "var(--icnRemoveHoverBtn)",
@@ -41,6 +41,9 @@ export default {
 
         icnEditBtn: "var(--icnEditBtn)",
         icnEditHoverBtn: "var(--icnEditHoverBtn)",
+
+        icnUpdateBtn: "var(--icnUpdateBtn)",
+        icnUpdateHoverBtn: "var(--icnUpdateHoverBtn)",
 
         borderHover: "var(--borderHover)",
 

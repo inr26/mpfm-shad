@@ -16,6 +16,28 @@
 
   --cancelBtn: #E63946;
   --cancelHoverBtn: #8B1E2D;
+
+  --openPopBtn: ;
+  --openPopHoverBtn: ;
+
+  --icnAddBtn: #A8A492;
+  --icnAddHoverBtn: #524646;
+
+  --icnRemoveBtn: ;
+  --icnRemoveHoverBtn: ;
+
+  --icnSyncBtn: #2BBBD7;
+  --icnSyncHoverBtn: #218DAE;
+
+  --icnEditBtn: #DC95FF;
+  --icnEditHoverBtn: #4E1F6E;
+
+  --icnUpdateBtn: #BD5579;
+  --icnUpdateHoverBtn: #601D49;
+}
+
+.btn-gradient-edit {
+  @apply text-white bg-gradient-to-r from-[#450C3F] to-[#722F99] hover:from-[#722F99] hover:to-[#450C3F];
 }
 
 @layer base {

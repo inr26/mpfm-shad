@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { SyncIcon, AddIcon, EditIcon, SaveIcon, RemoveIcon } from "../components/layout/Icons";
+// 1. Added UpdateIcon to the imports
+import { SyncIcon, AddIcon, EditIcon, SaveIcon, RemoveIcon, UpdateIcon } from "../components/layout/Icons";
 
-export default function Inventory() {
+export default function IconButtonPool () {
     const [isEditing, setIsEditing] = useState(false);
     const [showSaveButton, setShowSaveButton] = useState(false);
+    // 2. Add state for the new Update toggle
+    const [isUpdating, setIsUpdating] = useState(false);
 
     return (
         <div className="flex gap-4 p-4 border rounded bg-background">
@@ -14,6 +17,7 @@ export default function Inventory() {
                 icon={SyncIcon} 
                 title="Sync Database"
                 animationClass="anim-spin-once"
+                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
                 onClick={() => console.log("Syncing...")}
             >
                 Sync Data
@@ -24,6 +28,7 @@ export default function Inventory() {
                 icon={AddIcon} 
                 title="Add New Entry"
                 variant="secondary"
+                className="bg-icnAddBtn hover:bg-icnAddHoverBtn text-black hover:text-white"
                 animationClass="anim-pop"
                 animationDuration={300}
                 onClick={() => console.log("Opening Add Modal...")}
@@ -38,7 +43,7 @@ export default function Inventory() {
                 variant="secondary"
                 animationClass="anim-shake"
                 animationDuration={300}
-                onClick={() => console.log("Opening Add Modal...")}
+                onClick={() => console.log("Opening Remove Modal...")}
                 >
             </AnimatedIconButton>
 
@@ -46,18 +51,17 @@ export default function Inventory() {
             <AnimatedIconButton 
                 icon={isEditing ? SaveIcon : EditIcon} 
                 title={isEditing ? 'Save Cycle Data' : 'Edit Cycle Data'}
-                variant={isEditing ? "default" : "outline"}
+                variant={isEditing ? "default" : "default"}
+                className={isEditing ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"}
                 animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
                 animationDuration={isEditing ? 300 : 400}
                 onClick={() => setIsEditing(!isEditing)}
             >
-                {/* FIXED: Swapped 'Edit Cycle' and 'Save Cycle' to match the icon logic */}
                 {isEditing ? 'Save Cycle' : 'Edit Cycle'}
             </AnimatedIconButton>
 
             {/* Toggle: Icon-Only (Remove / Save) */}
             <AnimatedIconButton 
-                // FIXED: Now shows RemoveIcon when false (initial), SaveIcon when true
                 icon={showSaveButton ? SaveIcon : RemoveIcon} 
                 title={showSaveButton ? 'Save Item' : 'Remove Item'}
                 variant={showSaveButton ? "default" : "destructive"}
@@ -66,6 +70,19 @@ export default function Inventory() {
                 animationDuration={400}
                 onClick={() => setShowSaveButton(!showSaveButton)}
                 aria-label={showSaveButton ? 'Save' : 'Remove'}
+            />
+
+            {/* 3. NEW Toggle: Icon-Only (Update / Save) */}
+            <AnimatedIconButton 
+                icon={isUpdating ? SaveIcon : UpdateIcon} 
+                title={isUpdating ? 'Save Update' : 'Update Item'}
+                variant={isUpdating ? "default" : "secondary"}
+                className={isUpdating ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnUpdateBtn hover:bg-icnUpdateHoverBtn hover:text-white"}
+                size="icon"
+                animationClass={isUpdating ? "anim-bounce-click" : "anim-pop"}
+                animationDuration={400}
+                onClick={() => setIsUpdating(!isUpdating)}
+                aria-label={isUpdating ? 'Save' : 'Update'}
             />
             
         </div>
