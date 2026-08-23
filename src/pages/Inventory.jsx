@@ -13,6 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import {
+  Card,
+} from "@/components/ui/card"
+
 const dummyInventoryData = [
   { id: '0001', itemName: 'Glucovet WSP 500gm', category: 'Medicine', openStock: '', purchases: 11, sales: 3, closeStock: 8, reorderLvl: '', status: 'OK', supplier: 'The Acme Labrotaries Ltd', wholesale: 120.00, retail: 100.00, profitUnit: -20.00, profitPercent: '-16.67%' },
   { id: '0002', itemName: 'Nephrocare Liquid 100ml', category: 'Medicine', openStock: '', purchases: 11, sales: 1, closeStock: 10, reorderLvl: '', status: 'OK', supplier: 'Square Pharmaceuticals PLC', wholesale: 250.00, retail: null, profitUnit: -250.00, profitPercent: '-100.00%' },
@@ -32,6 +36,14 @@ export default function Inventory() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Search and Filter States
+  const [searchCategory, setSearchCategory] = useState("");
+  const [searchProduct, setSearchProduct] = useState("");
+  
+  // Dropdown options
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+
   // Formats current date as dd-mmm-yyyy
   const handleUpdateDate = () => {
     const today = new Date();
@@ -41,25 +53,60 @@ export default function Inventory() {
     setLastUpdated(`${day}-${month}-${year}`);
   };
 
-  // Fetch initial data from Supabase (optional initial load)
+  // Initialize distinct options for dropdowns and fetch data
   useEffect(() => {
-    const fetchInventoryData = async () => {
-      try {
-        if (!supabase) return;
-        const { data, error } = await supabase
-          .from('inventory')
-          .select('*')
-          .order('id', { ascending: true });
-        
-        if (error) throw error;
-        if (data && data.length > 0) setInventoryItems(data);
-      } catch (error) {
-        console.error('Error fetching inventory from Supabase:', error.message);
-      }
-    };
+    const uniqueCategories = [...new Set(dummyInventoryData.map(item => item.category))].filter(Boolean);
+    const uniqueProducts = [...new Set(dummyInventoryData.map(item => item.itemName))].filter(Boolean);
     
+    setCategories(uniqueCategories);
+    setProducts(uniqueProducts);
+
     fetchInventoryData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Fetch data with dynamic filters applied
+  const fetchInventoryData = async () => {
+    try {
+      if (!supabase) return;
+      
+      let query = supabase
+        .from('inventory')
+        .select('*');
+
+      // Apply Filters
+      if (searchCategory) {
+        query = query.eq('category', searchCategory);
+      }
+      if (searchProduct) {
+        // Use ilike for case-insensitive matching allowing partial typing
+        query = query.ilike('itemName', `%${searchProduct}%`);
+      }
+
+      query = query.order('id', { ascending: true });
+      
+      const { data, error } = await query;
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        setInventoryItems(data);
+      } else {
+        setInventoryItems([]);
+      }
+    } catch (error) {
+      console.error('Error fetching inventory from Supabase:', error.message);
+      
+      // Fallback dummy data filtering
+      let filtered = [...dummyInventoryData];
+      if (searchCategory) {
+        filtered = filtered.filter(item => item.category === searchCategory);
+      }
+      if (searchProduct) {
+        filtered = filtered.filter(item => item.itemName.toLowerCase().includes(searchProduct.toLowerCase()));
+      }
+      setInventoryItems(filtered);
+    }
+  };
 
   // Update specific editable field values
   const handleInputChange = (id, field, value) => {
@@ -136,51 +183,97 @@ export default function Inventory() {
     const isNegative = val < 0;
     const absVal = Math.abs(val);
     const formattedString = absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return isNegative ? `-৳${formattedString}` : `৳${formattedString}`;
+    return isNegative ? `-เงณ${formattedString}` : `เงณ${formattedString}`;
   };
 
   return (
     <div className="space-y-4 max-w-[98%] mx-auto">
       
       {/* Header Controls */}
-      <div className="flex justify-between items-center w-full px-2">
-        <div className="flex flex-col text-xl font-bold text-foreground">
-          <span>Shop Inventory</span>
-          <span className="text-sm text-gray-500 select-none">
-            Updated: {lastUpdated}
-          </span>
-        </div>
+      <div className="inventory-header">
+        <div className="flex justify-between items-center w-full px-2">
+          <div className="flex flex-col text-xl font-bold text-foreground">
+            <span>Shop Inventory</span>
+            <span className="text-sm text-gray-500 select-none">
+              Updated: {lastUpdated}
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <AnimatedIconButton 
-            icon={SyncIcon} 
-            title="Sync Database"
-            animationClass="anim-spin-once"
+          <div className="flex items-center gap-2">
+            <AnimatedIconButton 
+              icon={SyncIcon} 
+              title="Sync Database"
+              animationClass="anim-spin-once"
+              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+              onClick={(e) => {
+                const btn = e.currentTarget;
+                btn.classList.add('running');
+                setTimeout(() => btn.classList.remove('running'), 1200);
+                console.log("Syncing...");
+                fetchInventoryData();
+                handleUpdateDate(); 
+              }}
+            />
 
-            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-            onClick={(e) => {
-              const btn = e.currentTarget;
-              btn.classList.add('running');
-              setTimeout(() => btn.classList.remove('running'), 1200);
-              console.log("Syncing...");
-              handleUpdateDate(); 
-            }}
-          />
-
-          <AnimatedIconButton 
-            icon={isUpdating ? SaveIcon : UpdateIcon} 
-            title={isUpdating ? 'Save Changes' : 'Update Items'}
-            variant={isUpdating ? "default" : "default"}
-            size="icon"
-            className={isUpdating ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnUpdateBtn hover:bg-icnUpdateHoverBtn hover:text-white"}
-            disabled={isSaving}
-            animationClass={isUpdating ? "anim-bounce-click" : "anim-pop"}
-            animationDuration={400}
-            onClick={handleToggleUpdate}
-            aria-label={isUpdating ? 'Save' : 'Update'}
-          />
+            <AnimatedIconButton 
+              icon={isUpdating ? SaveIcon : UpdateIcon} 
+              title={isUpdating ? 'Save Changes' : 'Update Items'}
+              variant={isUpdating ? "default" : "default"}
+              size="icon"
+              className={isUpdating ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnUpdateBtn hover:bg-icnUpdateHoverBtn hover:text-white"}
+              disabled={isSaving}
+              animationClass={isUpdating ? "anim-bounce-click" : "anim-pop"}
+              animationDuration={400}
+              onClick={handleToggleUpdate}
+              aria-label={isUpdating ? 'Save' : 'Update'}
+            />
+          </div>
         </div>
       </div>
+
+      {/* Modern Filter Card Layout */}
+      <Card className="w-full p-2 mt-2">
+        <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
+            <div className="flex flex-col col-span-1 flex-1 w-full">
+                <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
+                <select 
+                    id="search-category" 
+                    className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                    value={searchCategory}
+                    onChange={(e) => setSearchCategory(e.target.value)}
+                >
+                    <option value="">All Categories</option>
+                    {categories.map((cat, index) => (
+                        <option key={index} value={cat}>{cat}</option>
+                    ))}
+                </select>
+            </div>
+            
+            <div className="flex flex-col col-span-1 flex-1 w-full">
+                <label htmlFor="search-product" className="text-sm font-medium text-gray-600 mb-1">Product</label>
+                {/* Datalist approach gives user a dropdown but allows free text typing */}
+                <input 
+                    id="search-product"
+                    list="product-options"
+                    className="border rounded-md h-9 px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                    value={searchProduct}
+                    onChange={(e) => setSearchProduct(e.target.value)}
+                    placeholder="Type or select..."
+                />
+                <datalist id="product-options">
+                    {products.map((prod, index) => (
+                        <option key={index} value={prod} />
+                    ))}
+                </datalist>
+            </div>
+            
+            <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex">
+                <Button type="button" onClick={fetchInventoryData} className="w-full md:w-auto h-9 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
+                    Search
+                </Button>
+            </div>
+        </div>
+      </Card>
 
       {/* Main Table */}
       <Table className="w-full">
@@ -196,8 +289,8 @@ export default function Inventory() {
             <TableHead className="text-center">Reorder Level</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Supplier</TableHead>
-            <TableHead className="text-right">Wholesale ৳</TableHead>
-            <TableHead className="text-right">Retail ৳</TableHead>
+            <TableHead className="text-right">Wholesale เงณ</TableHead>
+            <TableHead className="text-right">Retail เงณ</TableHead>
             <TableHead className="text-right">Profit/Unit</TableHead>
             <TableHead className="text-right">Profit %</TableHead>
           </TableRow>
@@ -255,7 +348,6 @@ export default function Inventory() {
                       </select>
                     </div>
                   </TableCell>
-
 
                   <TableCell className="text-left">{row.supplier}</TableCell>
 
