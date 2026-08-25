@@ -26,7 +26,6 @@ import {
 
 // ==========================================
 // DUMMY INITIAL DATA 
-// Referenced from: "Accounts_Meher_Poultry_Feed_(2025-26) - Farmer Cycle P&L.csv"
 // ==========================================
 const initialDummyData = [
   {
@@ -116,12 +115,7 @@ const initialDummyData = [
 // ==========================================
 function SearchableFarmerSelect({ options, value, onChange }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState(value || "");
   const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    setSearchTerm(value || "");
-  }, [value]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -134,10 +128,11 @@ function SearchableFarmerSelect({ options, value, onChange }) {
   }, []);
 
   const filteredOptions = useMemo(() => {
+    const query = (value || "").toLowerCase();
     return options.filter((option) =>
-      option.toLowerCase().includes(searchTerm.toLowerCase())
+      option.toLowerCase().includes(query)
     );
-  }, [options, searchTerm]);
+  }, [options, value]);
 
   return (
     <div className="relative w-full md:w-64" ref={dropdownRef}>
@@ -146,20 +141,20 @@ function SearchableFarmerSelect({ options, value, onChange }) {
           type="text"
           placeholder="Select or search farmer..."
           className="w-full px-3 py-2 pr-8 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 transition-colors"
-          value={searchTerm}
+          value={value || ""}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
-            setSearchTerm(e.target.value);
             onChange(e.target.value);
             setIsOpen(true);
           }}
         />
-        {searchTerm && (
+        {value && (
           <button
             type="button"
             className="absolute right-2 text-gray-400 hover:text-white text-xs p-1"
-            onClick={() => {
-              setSearchTerm("");
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
               onChange("");
               setIsOpen(false);
             }}
@@ -174,7 +169,6 @@ function SearchableFarmerSelect({ options, value, onChange }) {
           <div
             className="px-3 py-1.5 text-xs text-blue-400 hover:bg-[#27272a] cursor-pointer font-medium"
             onClick={() => {
-              setSearchTerm("");
               onChange("");
               setIsOpen(false);
             }}
@@ -187,7 +181,6 @@ function SearchableFarmerSelect({ options, value, onChange }) {
                 key={idx}
                 className="px-3 py-1.5 text-sm text-gray-200 hover:bg-blue-600 hover:text-white cursor-pointer transition-colors"
                 onClick={() => {
-                  setSearchTerm(option);
                   onChange(option);
                   setIsOpen(false);
                 }}
@@ -349,7 +342,6 @@ export default function FarmerCycleP_L() {
             </span>
           </div>
 
-          {/* <div className="flex items-center gap-3 bg-[#18181b] p-2 rounded-lg border border-gray-800 shadow-md"> */}
           <div className="flex items-center gap-2">
             {/* Sync Button */}
             <AnimatedIconButton 
@@ -389,7 +381,7 @@ export default function FarmerCycleP_L() {
         </div>
 
         {/* Search Panel Card */}
-        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg">
+        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg overflow-visible">
           <div className="flex flex-col md:flex-row items-start md:items-end justify-between p-4 gap-4">
             <CardContent className="flex flex-wrap gap-6 p-0 items-end flex-grow w-full">
               
@@ -427,6 +419,7 @@ export default function FarmerCycleP_L() {
                 />
               </div>
 
+              {/* Search Submission Button */}
               <div className="p-0 flex-shrink-0 w-full md:w-auto flex justify-end">
                 <AnimatedIconButton 
                   icon={SearchIcon} 
@@ -440,18 +433,6 @@ export default function FarmerCycleP_L() {
               </div>
 
             </CardContent>
-
-            {/* <CardFooter className="p-0 flex-shrink-0 w-full md:w-auto flex justify-end">
-              <AnimatedIconButton 
-                icon={SearchIcon} 
-                title="Search Records"
-                variant="default"
-                className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
-                animationClass="anim-pop"
-                animationDuration={300}
-                onClick={handleSearchSubmit}
-              />
-            </CardFooter> */}
           </div>
         </Card>
 
