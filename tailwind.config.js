@@ -47,6 +47,9 @@ export default {
 
         borderHover: "var(--borderHover)",
 
+        searchBtn: "var(--searchBtn)",
+        searchHoverBtn: "var(--searchHoverBtn)", 
+
 
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

@@ -9,7 +9,7 @@ import {
   SaveIcon, 
   RemoveIcon, 
   UpdateIcon,
-  SearchIcon // Added for the search button
+  SearchIcon 
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
@@ -166,7 +166,7 @@ export default function IconButtonPool() {
         icon={SearchIcon} 
         title="Search"
         variant="default"
-        className="bg-primary hover:bg-primary/90 text-white"
+        className="bg-searchBtn hover:bg-searchHoverBtn text-black"
         size="icon"
         animationClass="anim-pop"
         animationDuration={300}

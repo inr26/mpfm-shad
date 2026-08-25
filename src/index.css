@@ -34,6 +34,9 @@
 
   --icnUpdateBtn: #BD5579;
   --icnUpdateHoverBtn: #601D49;
+
+  --searchBtn: #92EEFF;
+  --searchHoverBtn: #30AFFF;
 }
 
 .btn-gradient-edit {
