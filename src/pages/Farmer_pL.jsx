@@ -135,12 +135,12 @@ function SearchableFarmerSelect({ options, value, onChange }) {
   }, [options, value]);
 
   return (
-    <div className="relative w-full md:w-64" ref={dropdownRef}>
+    <div className="relative w-full" ref={dropdownRef}>
       <div className="relative flex items-center">
         <input
           type="text"
           placeholder="Select or search farmer..."
-          className="w-full px-3 py-2 pr-8 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 transition-colors"
+          className="w-full px-3 py-2 pr-8 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
           value={value || ""}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
@@ -380,14 +380,16 @@ export default function FarmerCycleP_L() {
           </div>
         </div>
 
-        {/* Search Panel Card */}
-        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg overflow-visible">
-          <div className="flex flex-col md:flex-row items-start md:items-end justify-between p-4 gap-4">
-            <CardContent className="flex flex-wrap gap-6 p-0 items-end flex-grow w-full">
+        {/* Enhanced Search Panel Card */}
+        <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
+          <CardContent className="p-6">
+            <div className="flex gap-2 items-center w-full">
               
               {/* Searchable Dropdown Name Field */}
-              <div className="flex flex-col w-full md:w-auto">
-                <label className="text-xs text-gray-400 mb-1.5 font-medium">Farmer Name</label>
+              <div className="flex flex-col w-full space-y-2">
+                <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                  Farmer Name
+                </label>
                 <SearchableFarmerSelect 
                   options={uniqueFarmers}
                   value={searchParams.name}
@@ -396,44 +398,51 @@ export default function FarmerCycleP_L() {
               </div>
 
               {/* From Date Filter */}
-              <div className="flex flex-col w-full md:w-auto">
-                <label htmlFor="pl-from" className="text-xs text-gray-400 mb-1.5 font-medium">From Date</label>
+              <div className="flex flex-col w-full space-y-2">
+                <label htmlFor="pl-from" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                  From Date
+                </label>
                 <input 
                   type="date" 
                   id="pl-from" 
-                  className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
                   value={searchParams.from}
                   onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))}
                 />
               </div>
 
               {/* To Date Filter */}
-              <div className="flex flex-col w-full md:w-auto">
-                <label htmlFor="pl-to" className="text-xs text-gray-400 mb-1.5 font-medium">To Date</label>
+              <div className="flex flex-col w-full space-y-2">
+                <label htmlFor="pl-to" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                  To Date
+                </label>
                 <input 
                   type="date" 
                   id="pl-to" 
-                  className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
                   value={searchParams.to}
                   onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))}
                 />
               </div>
 
               {/* Search Submission Button */}
-              <div className="p-0 flex-shrink-0 w-full md:w-auto flex justify-end">
+              <div className="w-full pt-2 sm:pt-0">
+                <label htmlFor="pl-to" className="text-xs text-transparent font-semibold tracking-wide uppercase">
+                  To Date
+                </label>
                 <AnimatedIconButton 
                   icon={SearchIcon} 
                   title="Search Records"
                   variant="default"
-                  className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
+                  className="w-full flex justify-center bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2 rounded-lg font-medium transition-all shadow-sm"
                   animationClass="anim-pop"
                   animationDuration={300}
                   onClick={handleSearchSubmit}
                 />
               </div>
 
-            </CardContent>
-          </div>
+            </div>
+          </CardContent>
         </Card>
 
         {/* Data Table Container */}
