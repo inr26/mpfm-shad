@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   SyncIcon, 
@@ -26,74 +26,213 @@ import {
 
 // ==========================================
 // DUMMY INITIAL DATA 
-// Data mapped strictly for future Supabase integration referencing:
-// "Accounts_Meher_Poultry_Feed_(2025-26) - Farmer Cycle P&L.csv"
+// Referenced from: "Accounts_Meher_Poultry_Feed_(2025-26) - Farmer Cycle P&L.csv"
 // ==========================================
 const initialDummyData = [
   {
-    id: "CYC-001",
-    farmerName: "Rahim Uddin",
-    startDate: "2025-01-10",
-    closingDate: "2025-02-28",
-    duration: 49,
-    chicks: 1000,
-    feed: 45000,
-    medicine: 3500,
-    supplies: 1200,
-    farmerSpecific: 500,
-    totalInvestment: 50200,
-    totalReceivable: 62000,
-    revenueCollected: 50000,
-    paidToFarmer: 10000,
-    netPL: 1800,
-    rolledOverRevenue: 12000,
-    closingMonthGroup: "Feb-2025",
-    remarks: "Cycle completed on time.",
+    id: "Saikat_Cy_25_15_09",
+    farmerName: "Saikat Mia",
+    startDate: "2025-09-15",
+    closingDate: "2025-10-13",
+    duration: 28,
+    chicks: 27000.00,
+    feed: 75375.00,
+    medicine: 7904.81,
+    supplies: 1100.00,
+    farmerSpecific: 1350.00,
+    totalInvestment: 112729.81,
+    totalReceivable: 127270.00,
+    revenueCollected: 0.00,
+    paidToFarmer: 0.00,
+    netPL: -112729.81,
+    rolledOverRevenue: 0.00,
+    closingMonthGroup: "October 2025",
+    remarks: "Cycle completed with pending receivables",
   },
   {
-    id: "CYC-002",
-    farmerName: "Karim Mia",
-    startDate: "2025-01-15",
-    closingDate: "2025-03-05",
-    duration: 49,
-    chicks: 800,
-    feed: 36000,
-    medicine: 2800,
-    supplies: 1000,
-    farmerSpecific: 0,
-    totalInvestment: 39800,
-    totalReceivable: 51000,
-    revenueCollected: 45000,
-    paidToFarmer: 9000,
-    netPL: 2200,
-    rolledOverRevenue: 6000,
-    closingMonthGroup: "Mar-2025",
-    remarks: "Minor feed shortage noted.",
+    id: "Jobayer_Cy_25_13_12",
+    farmerName: "Jobayer Ahmed Rana",
+    startDate: "2025-12-13",
+    closingDate: "2026-01-20",
+    duration: 38,
+    chicks: 32000.00,
+    feed: 81200.00,
+    medicine: 6400.00,
+    supplies: 1500.00,
+    farmerSpecific: 800.00,
+    totalInvestment: 121900.00,
+    totalReceivable: 145000.00,
+    revenueCollected: 110000.00,
+    paidToFarmer: 15000.00,
+    netPL: 3100.00,
+    rolledOverRevenue: 35000.00,
+    closingMonthGroup: "January 2026",
+    remarks: "Good feed efficiency ratio",
+  },
+  {
+    id: "Musa_Cy_25_14_10",
+    farmerName: "Musa",
+    startDate: "2025-10-14",
+    closingDate: "2025-11-22",
+    duration: 39,
+    chicks: 25000.00,
+    feed: 68000.00,
+    medicine: 5200.00,
+    supplies: 950.00,
+    farmerSpecific: 500.00,
+    totalInvestment: 99650.00,
+    totalReceivable: 118000.00,
+    revenueCollected: 118000.00,
+    paidToFarmer: 12000.00,
+    netPL: 6350.00,
+    rolledOverRevenue: 0.00,
+    closingMonthGroup: "November 2025",
+    remarks: "Full settlement received",
+  },
+  {
+    id: "Mojammel_Cy_25_02_12",
+    farmerName: "Mojammel",
+    startDate: "2025-12-02",
+    closingDate: "2026-01-10",
+    duration: 39,
+    chicks: 29000.00,
+    feed: 78000.00,
+    medicine: 6100.00,
+    supplies: 1300.00,
+    farmerSpecific: 700.00,
+    totalInvestment: 115100.00,
+    totalReceivable: 132000.00,
+    revenueCollected: 95000.00,
+    paidToFarmer: 10000.00,
+    netPL: -10100.00,
+    rolledOverRevenue: 37000.00,
+    closingMonthGroup: "January 2026",
+    remarks: "Partial payment collected",
   }
 ];
 
 // ==========================================
-// Farmer Cycle P&L Component
+// SEARCHABLE DROPDOWN COMPONENT (DARK THEME)
 // ==========================================
+function SearchableFarmerSelect({ options, value, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(value || "");
+  const dropdownRef = useRef(null);
 
+  useEffect(() => {
+    setSearchTerm(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = useMemo(() => {
+    return options.filter((option) =>
+      option.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [options, searchTerm]);
+
+  return (
+    <div className="relative w-full md:w-64" ref={dropdownRef}>
+      <div className="relative flex items-center">
+        <input
+          type="text"
+          placeholder="Select or search farmer..."
+          className="w-full px-3 py-2 pr-8 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 transition-colors"
+          value={searchTerm}
+          onFocus={() => setIsOpen(true)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            onChange(e.target.value);
+            setIsOpen(true);
+          }}
+        />
+        {searchTerm && (
+          <button
+            type="button"
+            className="absolute right-2 text-gray-400 hover:text-white text-xs p-1"
+            onClick={() => {
+              setSearchTerm("");
+              onChange("");
+              setIsOpen(false);
+            }}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-[#18181b] border border-gray-700 rounded-md shadow-xl py-1">
+          <div
+            className="px-3 py-1.5 text-xs text-blue-400 hover:bg-[#27272a] cursor-pointer font-medium"
+            onClick={() => {
+              setSearchTerm("");
+              onChange("");
+              setIsOpen(false);
+            }}
+          >
+            -- All Farmers --
+          </div>
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((option, idx) => (
+              <div
+                key={idx}
+                className="px-3 py-1.5 text-sm text-gray-200 hover:bg-blue-600 hover:text-white cursor-pointer transition-colors"
+                onClick={() => {
+                  setSearchTerm(option);
+                  onChange(option);
+                  setIsOpen(false);
+                }}
+              >
+                {option}
+              </div>
+            ))
+          ) : (
+            <div className="px-3 py-1.5 text-xs text-gray-500">No matching farmer</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// MAIN FARMER CYCLE P&L COMPONENT
+// ==========================================
 export default function FarmerCycleP_L() {
   const [data, setData] = useState([]);
-  const [draftData, setDraftData] = useState([]); // Holds mutable data during edit mode
+  const [draftData, setDraftData] = useState([]);
   const [lastUpdated, setLastUpdated] = useState("");
-  
-  // States for toggles and UI
   const [isEditing, setIsEditing] = useState(false);
+
+  // Search input state vs active filter state
   const [searchParams, setSearchParams] = useState({ name: "", from: "", to: "" });
   const [activeSearch, setActiveSearch] = useState({ name: "", from: "", to: "" });
 
-  // Simulate initial data fetch (To be replaced with Supabase GET request)
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    // SUPABASE INTEGRATION POINT: const { data, error } = await supabase.from('farmer_pl').select('*');
+    // SUPABASE INTEGRATION:
+    // const { data: supabaseData, error } = await supabase.from('farmer_pl').select('*');
+    // if (!error) setData(supabaseData);
     setData(initialDummyData);
+    handleUpdateDate();
+  };
+
+  const handleSyncSupabase = async () => {
+    console.log("Synchronizing data with Supabase backend...");
+    // SUPABASE INTEGRATION:
+    // await supabase.from('farmer_pl').upsert(data);
     handleUpdateDate();
   };
 
@@ -105,96 +244,123 @@ export default function FarmerCycleP_L() {
     setLastUpdated(`${day}-${month}-${year}`);
   };
 
-  // Triggered by the isolated Update button to refresh the database list
   const handleRefreshList = async () => {
-    console.log("Refreshing list from database...");
+    console.log("Refreshing data list...");
     await fetchData();
   };
 
-  // --- Search Handling ---
-  const handleSearchChange = (e, field) => {
-    setSearchParams({ ...searchParams, [field]: e.target.value });
-  };
+  // Unique list of farmers for searchable dropdown
+  const uniqueFarmers = useMemo(() => {
+    const names = data.map((d) => d.farmerName).filter(Boolean);
+    return Array.from(new Set(names));
+  }, [data]);
 
-  const applySearch = () => {
-    setActiveSearch(searchParams);
-  };
-
-  // --- CRUD & Edit Mode Operations ---
-  const toggleEditMode = async () => {
+  // Edit / Save Toggle Logic
+  const handleToggleEditSave = async () => {
     if (isEditing) {
-      // Save Mode: Commit draft data to main data state
-      // SUPABASE INTEGRATION POINT: await supabase.from('farmer_pl').upsert(draftData);
+      // Save state
       setData(draftData);
-      console.log("Data saved:", draftData);
+      console.log("Saving updated rows to state/Supabase...", draftData);
+      // SUPABASE INTEGRATION:
+      // await supabase.from('farmer_pl').upsert(draftData);
     } else {
-      // Edit Mode: Clone current data into draft state for safe mutation
-      setDraftData([...data]);
+      // Enter edit mode
+      setDraftData(JSON.parse(JSON.stringify(data)));
     }
     setIsEditing(!isEditing);
   };
 
-  const handleDraftChange = (id, field, value) => {
-    let parsedValue = value;
-    // Strict numeric formatting for specific fields
+  const handleDraftFieldChange = (id, field, value) => {
+    let formattedValue = value;
     if (field === "revenueCollected" || field === "paidToFarmer") {
-      parsedValue = value === "" ? "" : Number(value);
+      formattedValue = value === "" ? "" : Number(value);
     }
 
-    setDraftData((prev) => 
-      prev.map((row) => 
-        row.id === id ? { ...row, [field]: parsedValue } : row
-      )
+    setDraftData((prev) =>
+      prev.map((row) => {
+        if (row.id === id) {
+          const updatedRow = { ...row, [field]: formattedValue };
+          
+          // Auto recalculate duration if dates change
+          if ((field === "startDate" || field === "closingDate") && updatedRow.startDate && updatedRow.closingDate) {
+            const start = new Date(updatedRow.startDate);
+            const end = new Date(updatedRow.closingDate);
+            const diffTime = Math.abs(end - start);
+            updatedRow.duration = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          }
+
+          // Auto recalculate Net Profit / Loss
+          if (field === "revenueCollected" || field === "paidToFarmer") {
+            const rev = Number(updatedRow.revenueCollected) || 0;
+            const inv = Number(updatedRow.totalInvestment) || 0;
+            updatedRow.netPL = rev - inv;
+          }
+
+          return updatedRow;
+        }
+        return row;
+      })
     );
   };
 
-  const handleDeleteRow = async (id) => {
-    const confirmed = window.confirm("Are you sure you want to delete this row?");
+  const handleDeleteRow = (id) => {
+    const confirmed = window.confirm(`Remove cycle record ${id}?`);
     if (!confirmed) return;
-    
-    // Immediate removal from draft state during edit mode
-    // SUPABASE INTEGRATION POINT: await supabase.from('farmer_pl').delete().eq('id', id);
     setDraftData((prev) => prev.filter((row) => row.id !== id));
   };
 
-  // Derived state for table rendering
-  const activeData = isEditing ? draftData : data;
-  const filteredData = useMemo(() => {
-    return activeData.filter((row) => {
-      const matchName = row.farmerName.toLowerCase().includes(activeSearch.name.toLowerCase());
-      const matchFrom = activeSearch.from ? new Date(row.startDate) >= new Date(activeSearch.from) : true;
-      const matchTo = activeSearch.to ? new Date(row.startDate) <= new Date(activeSearch.to) : true;
-      return matchName && matchFrom && matchTo;
-    });
-  }, [activeData, activeSearch]);
+  const handleSearchSubmit = () => {
+    setActiveSearch(searchParams);
+  };
 
+  const activeDataList = isEditing ? draftData : data;
+
+  // Multi-criteria filtering engine
+  const filteredData = useMemo(() => {
+    return activeDataList.filter((row) => {
+      // Name Search (Searchable Dropdown or typed substring match)
+      const nameMatch = activeSearch.name
+        ? row.farmerName.toLowerCase().includes(activeSearch.name.toLowerCase())
+        : true;
+
+      // Date Range Search
+      const rowDate = new Date(row.startDate);
+      const fromMatch = activeSearch.from
+        ? rowDate >= new Date(activeSearch.from)
+        : true;
+      const toMatch = activeSearch.to
+        ? rowDate <= new Date(activeSearch.to)
+        : true;
+
+      return nameMatch && fromMatch && toMatch;
+    });
+  }, [activeDataList, activeSearch]);
 
   return (
-    // Strict Dark Theme Wrapper
-    <div className="min-h-screen bg-[#09090b] text-gray-100 p-6 font-sans">
+    <div className="min-h-screen text-gray-100 p-2 font-sans">
       <div className="space-y-6 max-w-[98%] mx-auto pb-10">
         
-        {/* Top Header & Actions */}
+        {/* Header Controls */}
         <div className="flex flex-col md:flex-row w-full items-start md:items-center justify-between gap-4">
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-bold text-white">Farmer Cycle P&L</h1>
-            <span className="text-sm font-normal text-gray-400 select-none mt-1">
-              Last Updated: {lastUpdated}
+          <div className="flex flex-col text-white">
+            <span className="text-2xl font-bold tracking-tight">Farmer Cycle P&L</span>
+            <span className="text-sm font-normal text-gray-400 select-none mt-0.5">
+              Updated: {lastUpdated}
             </span>
           </div>
-          
-          <div className="flex items-center gap-3 bg-[#18181b] p-2 rounded-lg border border-gray-800">
+
+          {/* <div className="flex items-center gap-3 bg-[#18181b] p-2 rounded-lg border border-gray-800 shadow-md"> */}
+          <div className="flex items-center gap-2">
+            {/* Sync Button */}
             <AnimatedIconButton 
               icon={SyncIcon} 
-              title="Sync Database"
+              title="Sync Database with Supabase"
               animationClass="anim-spin-once"
               className="bg-blue-600 hover:bg-blue-500 text-white"
-              onClick={() => console.log("Syncing to Supabase...")}
-            >
-              Sync
-            </AnimatedIconButton>
+              onClick={handleSyncSupabase}
+            />
 
-            {/* Isolated Update Button */}
+            {/* Refresh / Update Button */}
             <AnimatedIconButton 
               icon={UpdateIcon} 
               title="Refresh List"
@@ -203,14 +369,12 @@ export default function FarmerCycleP_L() {
               animationClass="anim-pop"
               animationDuration={400}
               onClick={handleRefreshList}
-            >
-              Update
-            </AnimatedIconButton>
+            />
 
-            {/* Global Save/Edit Toggle */}
+            {/* Save / Edit Toggle Button */}
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 
-              title={isEditing ? "Save Changes" : "Edit Records"}
+              title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
               variant="default"
               className={
                 isEditing 
@@ -219,100 +383,116 @@ export default function FarmerCycleP_L() {
               }
               animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
               animationDuration={isEditing ? 300 : 400}
-              onClick={toggleEditMode}
-            >
-              {isEditing ? "Save Data" : "Edit Data"}
-            </AnimatedIconButton>
+              onClick={handleToggleEditSave}
+            />
           </div>
         </div>
 
-        {/* Search Panel */}
-        <Card className="w-full bg-[#18181b] border-gray-800 shadow-md">
-          <div className="flex flex-col md:flex-row items-end justify-between p-4 gap-4">
-            <CardContent className="flex flex-wrap gap-6 p-0 items-end flex-grow">
+        {/* Search Panel Card */}
+        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg">
+          <div className="flex flex-col md:flex-row items-start md:items-end justify-between p-4 gap-4">
+            <CardContent className="flex flex-wrap gap-6 p-0 items-end flex-grow w-full">
+              
+              {/* Searchable Dropdown Name Field */}
               <div className="flex flex-col w-full md:w-auto">
-                <label htmlFor="pl-name" className="text-sm text-gray-400 mb-1">Farmer Name</label>
-                <input 
-                  type="text" 
-                  id="pl-name" 
-                  placeholder="Search by name..."
-                  className="px-3 py-2 rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 transition-colors"
+                <label className="text-xs text-gray-400 mb-1.5 font-medium">Farmer Name</label>
+                <SearchableFarmerSelect 
+                  options={uniqueFarmers}
                   value={searchParams.name}
-                  onChange={(e) => handleSearchChange(e, 'name')}
+                  onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))}
                 />
               </div>
+
+              {/* From Date Filter */}
               <div className="flex flex-col w-full md:w-auto">
-                <label htmlFor="pl-from" className="text-sm text-gray-400 mb-1">From Date</label>
+                <label htmlFor="pl-from" className="text-xs text-gray-400 mb-1.5 font-medium">From Date</label>
                 <input 
                   type="date" 
                   id="pl-from" 
-                  className="px-3 py-2 rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
                   value={searchParams.from}
-                  onChange={(e) => handleSearchChange(e, 'from')}
+                  onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))}
                 />
               </div>
+
+              {/* To Date Filter */}
               <div className="flex flex-col w-full md:w-auto">
-                <label htmlFor="pl-to" className="text-sm text-gray-400 mb-1">To Date</label>
+                <label htmlFor="pl-to" className="text-xs text-gray-400 mb-1.5 font-medium">To Date</label>
                 <input 
                   type="date" 
                   id="pl-to" 
-                  className="px-3 py-2 rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
+                  className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
                   value={searchParams.to}
-                  onChange={(e) => handleSearchChange(e, 'to')}
+                  onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))}
                 />
               </div>
-              <div className="p-0 flex-shrink-0">
+
+              <div className="p-0 flex-shrink-0 w-full md:w-auto flex justify-end">
                 <AnimatedIconButton 
                   icon={SearchIcon} 
-                  title="Apply Search"
+                  title="Search Records"
                   variant="default"
                   className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
-                  // className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2"
                   animationClass="anim-pop"
                   animationDuration={300}
-                  onClick={applySearch}
+                  onClick={handleSearchSubmit}
                 />
               </div>
-            </CardContent>       
+
+            </CardContent>
+
+            {/* <CardFooter className="p-0 flex-shrink-0 w-full md:w-auto flex justify-end">
+              <AnimatedIconButton 
+                icon={SearchIcon} 
+                title="Search Records"
+                variant="default"
+                className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={handleSearchSubmit}
+              />
+            </CardFooter> */}
           </div>
         </Card>
 
-        {/* Data Table */}
-        <div className="rounded-md border border-gray-800 overflow-x-auto bg-[#18181b]">
+        {/* Data Table Container */}
+        <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
           <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-[#27272a] hover:bg-[#27272a]">
-              {/* Category Groups Header */}
-              <TableRow className="border-b border-gray-700">
-                {isEditing && <TableHead className="w-[50px] border-r border-gray-700"></TableHead>}
-                <TableHead colSpan={2} className="border-r border-gray-700 text-gray-400"></TableHead>
-                <TableHead colSpan={3} className="text-center border-r border-gray-700 text-gray-300 font-semibold">Cycle Timeline</TableHead>
-                <TableHead colSpan={5} className="text-center border-r border-gray-700 text-gray-300 font-semibold">Costs by Category</TableHead>
-                <TableHead colSpan={6} className="text-center border-r border-gray-700 text-gray-300 font-semibold">Profit & Loss Calculation</TableHead>
-                <TableHead colSpan={2} className="text-gray-400"></TableHead>
-              </TableRow>
+            <TableHeader className="bg-[#27272a] border-b border-gray-800">
               
-              {/* Individual Column Header */}
-              <TableRow className="border-b border-gray-700">
-                {isEditing && <TableHead className="text-red-400 w-[50px]">Act</TableHead>}
-                <TableHead className="text-gray-300">Cycle ID</TableHead>
-                <TableHead className="text-gray-300">Farmer Name</TableHead>
-                <TableHead className="text-gray-300">Start Date</TableHead>
-                <TableHead className="text-gray-300">Closing Date</TableHead>
-                <TableHead className="text-gray-300">Duration (Days)</TableHead>
-                <TableHead className="text-gray-300">Chicks</TableHead>
-                <TableHead className="text-gray-300">Feed</TableHead>
-                <TableHead className="text-gray-300">Medicine</TableHead>
-                <TableHead className="text-gray-300">Supplies</TableHead>
-                <TableHead className="text-gray-300">Farmer-Specific</TableHead>
-                <TableHead className="text-gray-300">Total Investment</TableHead>
-                <TableHead className="text-gray-300">Total Receivable</TableHead>
-                <TableHead className="text-gray-300 bg-blue-900/20">Revenue Collected</TableHead>
-                <TableHead className="text-gray-300 bg-blue-900/20">Paid to Farmer</TableHead>
-                <TableHead className="text-gray-300">Net Profit/Loss</TableHead>
-                <TableHead className="text-gray-300">Rolled Over Rev.</TableHead>
-                <TableHead className="text-gray-300">Closing Mth Grp</TableHead>
-                <TableHead className="text-gray-300">Remarks</TableHead>
+              {/* Category Grouping Row */}
+              <TableRow className="border-b border-gray-800 hover:bg-transparent">
+                {isEditing && <TableHead className="w-[50px] border-r border-gray-700 text-center text-red-400">Remove</TableHead>}
+                <TableHead colSpan={2} className="border-r border-gray-700"></TableHead>
+                <TableHead colSpan={3} className="text-center border-r border-gray-700 text-gray-300 font-semibold uppercase text-xs tracking-wider">Cycle</TableHead>
+                <TableHead colSpan={5} className="text-center border-r border-gray-700 text-gray-300 font-semibold uppercase text-xs tracking-wider">Costs by Category</TableHead>
+                <TableHead colSpan={6} className="text-center border-r border-gray-700 text-gray-300 font-semibold uppercase text-xs tracking-wider">Profit & Loss Calculation</TableHead>
+                <TableHead colSpan={2}></TableHead>
               </TableRow>
+
+              {/* Column Names Row */}
+              <TableRow className="border-b border-gray-800 hover:bg-transparent">
+                {isEditing && <TableHead className="w-[50px] text-center">Action</TableHead>}
+                <TableHead className="text-gray-300 font-medium">Cycle ID</TableHead>
+                <TableHead className="text-gray-300 font-medium">Farmer Name</TableHead>
+                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Start Date</TableHead>
+                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Closing Date</TableHead>
+                <TableHead className="text-gray-300 font-medium text-center">Duration (Days)</TableHead>
+                <TableHead className="text-gray-300 font-medium">Chicks</TableHead>
+                <TableHead className="text-gray-300 font-medium">Feed</TableHead>
+                <TableHead className="text-gray-300 font-medium">Medicine</TableHead>
+                <TableHead className="text-gray-300 font-medium">Supplies</TableHead>
+                <TableHead className="text-gray-300 font-medium">Farmer-Specific</TableHead>
+                <TableHead className="text-gray-300 font-medium">Total Investment</TableHead>
+                <TableHead className="text-gray-300 font-medium">Total Receivable</TableHead>
+                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Revenue Collected</TableHead>
+                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Paid to Farmer</TableHead>
+                <TableHead className="text-gray-300 font-medium">Net Profit & Loss</TableHead>
+                <TableHead className="text-gray-300 font-medium">Rolled Over Revenue</TableHead>
+                <TableHead className="text-gray-300 font-medium">Closing Mth Grp</TableHead>
+                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Remarks</TableHead>
+              </TableRow>
+
             </TableHeader>
 
             <TableBody>
@@ -320,14 +500,14 @@ export default function FarmerCycleP_L() {
                 filteredData.map((row) => (
                   <TableRow key={row.id} className="border-b border-gray-800 hover:bg-[#27272a]/50 transition-colors">
                     
-                    {/* Delete Column (Edit Mode Only) */}
+                    {/* Delete Action Column */}
                     {isEditing && (
-                      <TableCell className="w-[50px]">
+                      <TableCell className="w-[50px] text-center">
                         <AnimatedIconButton
                           icon={RemoveIcon}
-                          title="Remove Row"
+                          title="Delete Record"
                           variant="destructive"
-                          className="!bg-red-600 hover:!bg-red-500 text-white w-8 h-8 p-0 flex items-center justify-center rounded-md"
+                          className="!bg-red-600 hover:!bg-red-500 text-white h-7 w-7 p-0 flex items-center justify-center rounded mx-auto"
                           size="icon"
                           animationClass="anim-shake"
                           animationDuration={300}
@@ -336,98 +516,109 @@ export default function FarmerCycleP_L() {
                       </TableCell>
                     )}
 
-                    {/* Standard Display Fields */}
-                    <TableCell className="font-medium text-gray-300">{row.id}</TableCell>
-                    <TableCell>{row.farmerName}</TableCell>
+                    <TableCell className="font-mono text-xs text-blue-400">{row.id}</TableCell>
+                    <TableCell className="font-medium text-gray-200">{row.farmerName}</TableCell>
 
-                    {/* Editable Fields */}
-                    <TableCell>
+                    {/* Editable Start Date */}
+                    <TableCell className="bg-blue-950/10">
                       {isEditing ? (
                         <input 
-                          type="date" 
+                          type="date"
                           value={row.startDate}
-                          onChange={(e) => handleDraftChange(row.id, 'startDate', e.target.value)}
-                          className="w-[130px] px-2 py-1 bg-[#09090b] border border-gray-600 rounded text-sm focus:border-blue-500 [color-scheme:dark]"
+                          onChange={(e) => handleDraftFieldChange(row.id, 'startDate', e.target.value)}
+                          className="px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
                         />
-                      ) : row.startDate}
+                      ) : (
+                        row.startDate
+                      )}
                     </TableCell>
 
-                    <TableCell>
+                    {/* Editable Closing Date */}
+                    <TableCell className="bg-blue-950/10">
                       {isEditing ? (
                         <input 
-                          type="date" 
+                          type="date"
                           value={row.closingDate}
-                          onChange={(e) => handleDraftChange(row.id, 'closingDate', e.target.value)}
-                          className="w-[130px] px-2 py-1 bg-[#09090b] border border-gray-600 rounded text-sm focus:border-blue-500 [color-scheme:dark]"
+                          onChange={(e) => handleDraftFieldChange(row.id, 'closingDate', e.target.value)}
+                          className="px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark]"
                         />
-                      ) : row.closingDate}
+                      ) : (
+                        row.closingDate
+                      )}
                     </TableCell>
 
-                    {/* Standard Display Fields */}
-                    <TableCell className="text-center">{row.duration}</TableCell>
-                    <TableCell>{row.chicks}</TableCell>
-                    <TableCell>{row.feed}</TableCell>
-                    <TableCell>{row.medicine}</TableCell>
-                    <TableCell>{row.supplies}</TableCell>
-                    <TableCell>{row.farmerSpecific}</TableCell>
-                    <TableCell>{row.totalInvestment}</TableCell>
-                    <TableCell>{row.totalReceivable}</TableCell>
+                    <TableCell className="text-center font-mono">{row.duration}</TableCell>
+                    <TableCell>৳ {Number(row.chicks).toLocaleString()}</TableCell>
+                    <TableCell>৳ {Number(row.feed).toLocaleString()}</TableCell>
+                    <TableCell>৳ {Number(row.medicine).toLocaleString()}</TableCell>
+                    <TableCell>৳ {Number(row.supplies).toLocaleString()}</TableCell>
+                    <TableCell>৳ {Number(row.farmerSpecific).toLocaleString()}</TableCell>
+                    <TableCell className="font-semibold">৳ {Number(row.totalInvestment).toLocaleString()}</TableCell>
+                    <TableCell>৳ {Number(row.totalReceivable).toLocaleString()}</TableCell>
 
-                    {/* Editable Numeric Fields */}
-                    <TableCell className={isEditing ? "" : "bg-blue-900/10 text-green-400 font-semibold"}>
+                    {/* Editable Revenue Collected */}
+                    <TableCell className="bg-blue-950/10">
                       {isEditing ? (
                         <input 
-                          type="number" 
+                          type="number"
                           value={row.revenueCollected}
-                          onChange={(e) => handleDraftChange(row.id, 'revenueCollected', e.target.value)}
-                          className="w-[110px] px-2 py-1 bg-[#09090b] border border-gray-600 rounded text-sm focus:border-blue-500"
+                          onChange={(e) => handleDraftFieldChange(row.id, 'revenueCollected', e.target.value)}
+                          className="w-28 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500"
                         />
-                      ) : row.revenueCollected}
+                      ) : (
+                        `৳ ${Number(row.revenueCollected).toLocaleString()}`
+                      )}
                     </TableCell>
 
-                    <TableCell className={isEditing ? "" : "bg-blue-900/10 text-orange-400 font-semibold"}>
+                    {/* Editable Paid to Farmer */}
+                    <TableCell className="bg-blue-950/10">
                       {isEditing ? (
                         <input 
-                          type="number" 
+                          type="number"
                           value={row.paidToFarmer}
-                          onChange={(e) => handleDraftChange(row.id, 'paidToFarmer', e.target.value)}
-                          className="w-[110px] px-2 py-1 bg-[#09090b] border border-gray-600 rounded text-sm focus:border-blue-500"
+                          onChange={(e) => handleDraftFieldChange(row.id, 'paidToFarmer', e.target.value)}
+                          className="w-28 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500"
                         />
-                      ) : row.paidToFarmer}
+                      ) : (
+                        `৳ ${Number(row.paidToFarmer).toLocaleString()}`
+                      )}
                     </TableCell>
 
-                    {/* Standard Display Fields */}
-                    <TableCell className={row.netPL >= 0 ? "text-green-500" : "text-red-500"}>
-                      {row.netPL}
+                    <TableCell className={`font-semibold ${row.netPL >= 0 ? "text-green-400" : "text-red-400"}`}>
+                      ৳ {Number(row.netPL).toLocaleString()}
                     </TableCell>
-                    <TableCell>{row.rolledOverRevenue}</TableCell>
+                    
+                    <TableCell>৳ {Number(row.rolledOverRevenue).toLocaleString()}</TableCell>
                     <TableCell>{row.closingMonthGroup}</TableCell>
 
-                    {/* Editable Text Field */}
-                    <TableCell>
+                    {/* Editable Remarks */}
+                    <TableCell className="bg-blue-950/10">
                       {isEditing ? (
                         <input 
-                          type="text" 
+                          type="text"
                           value={row.remarks || ""}
-                          placeholder="Add remark..."
-                          onChange={(e) => handleDraftChange(row.id, 'remarks', e.target.value)}
-                          className="w-[180px] px-2 py-1 bg-[#09090b] border border-gray-600 rounded text-sm focus:border-blue-500"
+                          placeholder="Enter remarks..."
+                          onChange={(e) => handleDraftFieldChange(row.id, 'remarks', e.target.value)}
+                          className="w-44 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500"
                         />
-                      ) : <span className="text-gray-400 italic">{row.remarks}</span>}
+                      ) : (
+                        <span className="text-gray-400 italic text-xs">{row.remarks || "--"}</span>
+                      )}
                     </TableCell>
 
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={isEditing ? 19 : 18} className="text-center py-8 text-gray-500">
-                    No cycle records found.
+                  <TableCell colSpan={isEditing ? 19 : 18} className="text-center py-10 text-gray-500">
+                    No matching farmer cycle records found.
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </div>
+
       </div>
     </div>
   );
