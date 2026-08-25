@@ -286,7 +286,7 @@ export default function SalesRecords() {
                                 icon={SearchIcon} 
                                 title="Search"
                                 variant="default"
-                                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                                className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
                                 size="icon"
                                 animationClass="anim-pop"
                                 animationDuration={300}

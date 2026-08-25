@@ -148,6 +148,19 @@
 }
 
 /* =========================================
+   Base Icon Button Styles
+   ========================================= */
+.icon-btn-base {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0; /* Prevents resizing inside flex containers */
+}
+
+/* =========================================
    Icon Button Animations
    ========================================= */
 
