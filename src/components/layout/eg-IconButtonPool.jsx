@@ -1,3 +1,4 @@
+// Button Pool 
 import React, { useState } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
@@ -7,7 +8,8 @@ import {
   EditIcon, 
   SaveIcon, 
   RemoveIcon, 
-  UpdateIcon 
+  UpdateIcon,
+  SearchIcon // Added for the search button
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
@@ -68,7 +70,47 @@ export default function IconButtonPool() {
         aria-label="Remove Entry"
       />
 
-      {/* 5. Toggle: Edit / Save Data */}
+      {/* 5. Single Edit Action */}
+      <AnimatedIconButton 
+        icon={EditIcon} 
+        title="Edit Entry"
+        variant="default"
+        className="bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
+        animationClass="anim-wiggle"
+        animationDuration={400}
+        onClick={() => console.log("Editing single item...")}
+      >
+        Edit
+      </AnimatedIconButton>
+
+      {/* 6. Single Save Action */}
+      <AnimatedIconButton 
+        icon={SaveIcon} 
+        title="Save Entry"
+        variant="default"
+        className="bg-okBtn hover:bg-okHoverBtn text-white"
+        animationClass="anim-bounce-click"
+        animationDuration={300}
+        onClick={() => console.log("Saving single item...")}
+      >
+        Save
+      </AnimatedIconButton>
+
+      {/* 7. Single Update Action */}
+      {/* Referenced the Update/Save toggle combo below for styling context */}
+      <AnimatedIconButton 
+        icon={UpdateIcon} 
+        title="Update Entry"
+        variant="secondary"
+        className="bg-icnUpdateBtn hover:bg-icnUpdateHoverBtn hover:text-white"
+        animationClass="anim-pop"
+        animationDuration={400}
+        onClick={() => console.log("Updating single item...")}
+      >
+        Update
+      </AnimatedIconButton>
+
+      {/* 8. Toggle: Edit / Save Data */}
       <AnimatedIconButton 
         icon={isEditing ? SaveIcon : EditIcon} 
         title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
@@ -85,7 +127,7 @@ export default function IconButtonPool() {
         {isEditing ? "Save Cycle" : "Edit Cycle"}
       </AnimatedIconButton>
 
-      {/* 6. Toggle: Icon-Only (Remove / Save) */}
+      {/* 9. Toggle: Icon-Only (Remove / Save) */}
       <AnimatedIconButton 
         icon={showSaveButton ? SaveIcon : RemoveIcon} 
         title={showSaveButton ? "Save Item" : "Remove Item"}
@@ -102,7 +144,7 @@ export default function IconButtonPool() {
         aria-label={showSaveButton ? "Save" : "Remove"}
       />
 
-      {/* 7. Toggle: Icon-Only (Update / Save) */}
+      {/* 10. Toggle: Icon-Only (Update / Save) */}
       <AnimatedIconButton 
         icon={isUpdating ? SaveIcon : UpdateIcon} 
         title={isUpdating ? "Save Update" : "Update Item"}
@@ -117,6 +159,19 @@ export default function IconButtonPool() {
         animationDuration={400}
         onClick={() => setIsUpdating(!isUpdating)}
         aria-label={isUpdating ? "Save" : "Update"}
+      />
+
+      {/* 11. Search Icon Button */}
+      <AnimatedIconButton 
+        icon={SearchIcon} 
+        title="Search"
+        variant="default"
+        className="bg-primary hover:bg-primary/90 text-white"
+        size="icon"
+        animationClass="anim-pop"
+        animationDuration={300}
+        onClick={() => console.log("Opening Search...")}
+        aria-label="Search"
       />
 
     </div>
