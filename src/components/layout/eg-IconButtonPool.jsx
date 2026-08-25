@@ -177,3 +177,15 @@ export default function IconButtonPool() {
     </div>
   );
 }
+
+
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon 
+} from "../components/layout/Icons";

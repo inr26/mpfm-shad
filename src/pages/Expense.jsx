@@ -2,8 +2,18 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { SyncIcon, AddIcon, EditIcon, SaveIcon, RemoveIcon } from "../components/layout/Icons";
 import { supabase } from "@/lib/supabase"; // Ensure path matches your Supabase client setup
+
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon 
+} from "../components/layout/Icons";
 
 import {
   Table,
@@ -354,9 +364,17 @@ export default function Expense() {
                         </div>
                         
                         <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex">
-                            <Button type="button" onClick={fetchExpenses} className="w-full md:w-auto h-7 px-8 bg-primary text-primary-foreground hover:bg-primary/90">
-                                Search
-                            </Button>
+                            <AnimatedIconButton 
+                                icon={SearchIcon} 
+                                title="Search"
+                                variant="default"
+                                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                                size="icon"
+                                animationClass="anim-pop"
+                                animationDuration={300}
+                                onClick={fetchExpenses}
+                                aria-label="Search"
+                                />                            
                         </div>
                     </div>
                 </Card>
