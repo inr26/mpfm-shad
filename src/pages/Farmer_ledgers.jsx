@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import { Button } from "@base-ui/react";
 import { 
   SyncIcon, 
   AddIcon, 
@@ -28,6 +29,15 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 // ==========================================
 // DUMMY INITIAL DATA (Derived from 4152.csv)
@@ -187,6 +197,102 @@ const initialDummyData = [
     totalInvestment: "৳27,000.00",
   }
 ];
+
+
+// ==========================================
+// Make Payment Modal
+// ==========================================
+
+function PaymentFarmer () {
+  return (
+    <div>
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent>
+            <form onSubmit={handleSaveNewExpense}>
+                <DialogHeader>
+                    <DialogTitle>Make Payment to Farmer</DialogTitle>
+                </DialogHeader>
+                <DialogDescription className="flex flex-col gap-4 py-4 text-foreground">
+                    <input 
+                        type="date" 
+                        name="date" 
+                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        value={newExpense.date} 
+                        onChange={handleModalInputChange} 
+                    />
+                    
+                    <input 
+                        type="text" 
+                        name="farmerName" 
+                        list="farmer-options" 
+                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        placeholder="Farmer's Name" 
+                        value={newExpense.farmerName} 
+                        onChange={handleModalInputChange} 
+                        autoComplete="off"
+                    />
+                    <datalist id="farmer-options">
+                        {farmers.map((farmer, index) => (
+                            <option key={index} value={farmer} />
+                        ))}
+                    </datalist>
+
+                    <input 
+                        type="text" 
+                        name="category" 
+                        list="category-options" 
+                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        placeholder="Cycle ID" 
+                        value={newExpense.category} 
+                        onChange={handleModalInputChange} 
+                        autoComplete="off"
+                    />
+                    <datalist id="category-options">
+                        {categories.map((category, index) => (
+                            <option key={index} value={category} />
+                        ))}
+                    </datalist>
+
+                    <input 
+                        type="number" 
+                        name="amount" 
+                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        placeholder="Expense Amount (৳)" 
+                        value={newExpense.amount} 
+                        onChange={handleModalInputChange} 
+                        required
+                    />
+                    <input 
+                        type="text" 
+                        name="remarks" 
+                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        placeholder="Remarks" 
+                        value={newExpense.remarks} 
+                        onChange={handleModalInputChange} 
+                    />
+                </DialogDescription>
+                <DialogFooter>
+                    <Button 
+                        type="button" 
+                        onClick={() => setIsModalOpen(false)}
+                        variant="default"
+                        className="bg-cancelBtn hover:bg-cancelHoverBtn text-white border-0"
+                    >
+                        Cancel
+                    </Button>
+                    <Button 
+                        type="submit" 
+                        className="bg-okBtn hover:bg-okHoverBtn text-white"
+                    >
+                        Save
+                    </Button>
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
+    </div>
+  )
+}
 
 
 // ==========================================
@@ -446,6 +552,19 @@ export default function FarmerLedgers() {
               />
             </div>
 
+            {/* Cycle ID Searchable Name Field */}
+            <div className="flex flex-col w-full space-y-1 md:flex-1">
+              <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                Cycle ID
+              </label>
+              <SearchableSelect 
+                options={uniqueFarmers}
+                value={searchParams.name}
+                onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))}
+                placeholder="Select or search Cycle ID..."
+              />
+            </div>
+
             {/* From Date Filter */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label htmlFor="pl-from" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
@@ -499,17 +618,10 @@ export default function FarmerLedgers() {
               <TableHead>Invoice #</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Farmer Name</TableHead>
-              <TableHead>Item Name</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead className="min-w-[5rem]">Rate</TableHead>
-              <TableHead>Subtotal</TableHead>
-              <TableHead>Discount %</TableHead>
               <TableHead>Total</TableHead>
-              <TableHead>Payment</TableHead>
+              <TableHead>Payment Received</TableHead>
               <TableHead>Balance</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Wholesale ৳</TableHead>
-              <TableHead>Total Investment</TableHead>
+              <TableHead>Payment Made</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

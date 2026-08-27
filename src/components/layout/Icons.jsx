@@ -49,7 +49,7 @@ export const EditIcon = (props) => (
 
 export const SaveIcon = (props) => (
     <BaseIcon {...props}>
-        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1-2-2h11l5 5v11a2 2 0 0 1-2 2z" />
         <polyline points="17 21 17 13 7 13 7 21" />
         <polyline points="7 3 7 8 15 8" />
     </BaseIcon>
@@ -86,7 +86,6 @@ export const GoToIcon = (props) => (
     </BaseIcon>
 );
 
-/* New: Expand/Collapse Icons */
 export const ChevronRightIcon = (props) => (
     <BaseIcon {...props}>
         <polyline points="9 18 15 12 9 6" />
@@ -96,5 +95,13 @@ export const ChevronRightIcon = (props) => (
 export const ChevronDownIcon = (props) => (
     <BaseIcon {...props}>
         <polyline points="6 9 12 15 18 9" />
+    </BaseIcon>
+);
+
+/* New: Make Payment Icon */
+export const PaymentIcon = (props) => (
+    <BaseIcon {...props}>
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <line x1="2" y1="10" x2="22" y2="10" />
     </BaseIcon>
 );

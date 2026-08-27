@@ -1,9 +1,4 @@
-
-// import { useNavigate } from "react-router-dom";
-
-  // const navigate = useNavigate();
-
-  import React, { useState } from "react";
+import React, { useState } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   SyncIcon, 
@@ -16,7 +11,8 @@ import {
   SearchIcon,
   GoToIcon,
   ChevronRightIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  PaymentIcon
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
@@ -196,7 +192,7 @@ export default function IconButtonPool() {
         Go to
       </AnimatedIconButton>
 
-      {/* 13. Expand/Collapse Row Toggle (Replacement Code) */}
+      {/* 13. Expand/Collapse Row Toggle */}
       <AnimatedIconButton 
         icon={isExpanded ? ChevronDownIcon : ChevronRightIcon} 
         title={isExpanded ? "Collapse Row" : "Expand Row"}
@@ -205,10 +201,22 @@ export default function IconButtonPool() {
         className="h-8 w-8 p-0"
         animationClass="anim-pop"
         animationDuration={300}
-        // In your real table row, this onClick would be: () => toggleRow(row.id)
         onClick={() => setIsExpanded(!isExpanded)}
         aria-label={isExpanded ? "Collapse" : "Expand"}
       />
+      
+      {/* 14. Make Payment Action */}
+      <AnimatedIconButton 
+        icon={PaymentIcon} 
+        title="Make Payment"
+        variant="default"
+        className="bg-okBtn hover:bg-okHoverBtn text-white"
+        animationClass="anim-pop"
+        animationDuration={300}
+        onClick={() => console.log("Processing payment...")}
+      >
+        Make Payment
+      </AnimatedIconButton>
 
     </div>
   );

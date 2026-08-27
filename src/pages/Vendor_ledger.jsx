@@ -281,7 +281,7 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
 // MAIN COMPONENT
 // ==========================================
 export default function VendorLedgers() {
-  const [lastUpdated, setLastUpdated] = useState("");
+    const [lastUpdated, setLastUpdated] = useState("");
   const [data, setData] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -392,5 +392,9 @@ export default function VendorLedgers() {
       return matchName && matchFrom && matchTo;
     });
   }, [data, activeSearch]);
-
-  return (
+    return (
+        <div>
+            
+        </div>
+    )
+}

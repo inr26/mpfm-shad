@@ -57,7 +57,7 @@ const navItems = [
     icon: Truck, 
     children: [
       { label: "Vendor Purchase", href: "/vendor_purchase" },
-      { label: "Vendor Ledger", href: "/vendor_ledger" },
+      { label: "Vendor Ledgers", href: "/vendor_ledgers" },
     ],
   },
   {
