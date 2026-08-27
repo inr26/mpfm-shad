@@ -382,11 +382,11 @@ export default function FarmerCycleP_L() {
 
         {/* Enhanced Search Panel Card */}
         <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
-          <CardContent className="p-6">
-            <div className="flex gap-2 items-center w-full">
+          <CardContent className="p-2 items-center">
+            <div className="grid grid-cols-2 md:flex md:flex-row gap-2 items-end w-full">
               
               {/* Searchable Dropdown Name Field */}
-              <div className="flex flex-col w-full space-y-2">
+              <div className="flex flex-col w-full space-y-2 md:flex-1">
                 <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                   Farmer Name
                 </label>
@@ -398,7 +398,7 @@ export default function FarmerCycleP_L() {
               </div>
 
               {/* From Date Filter */}
-              <div className="flex flex-col w-full space-y-2">
+              <div className="flex flex-col w-full space-y-2 md:flex-1">
                 <label htmlFor="pl-from" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                   From Date
                 </label>
@@ -412,7 +412,7 @@ export default function FarmerCycleP_L() {
               </div>
 
               {/* To Date Filter */}
-              <div className="flex flex-col w-full space-y-2">
+              <div className="flex flex-col w-full space-y-2 md:flex-1">
                 <label htmlFor="pl-to" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                   To Date
                 </label>
@@ -426,20 +426,18 @@ export default function FarmerCycleP_L() {
               </div>
 
               {/* Search Submission Button */}
-              <div className="w-full pt-2 sm:pt-0">
-                <label htmlFor="pl-to" className="text-xs text-transparent font-semibold tracking-wide uppercase">
-                  To Date
-                </label>
                 <AnimatedIconButton 
                   icon={SearchIcon} 
-                  title="Search Records"
+                  title="Search"
                   variant="default"
-                  className="w-full flex justify-center bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2 rounded-lg font-medium transition-all shadow-sm"
+                  className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                  size="icon"
                   animationClass="anim-pop"
                   animationDuration={300}
                   onClick={handleSearchSubmit}
+                  aria-label="Search"
                 />
-              </div>
+              
 
             </div>
           </CardContent>

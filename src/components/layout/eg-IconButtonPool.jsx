@@ -166,7 +166,7 @@ export default function IconButtonPool() {
         icon={SearchIcon} 
         title="Search"
         variant="default"
-        className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2"
+        className="bg-searchBtn hover:bg-searchHoverBtn text-black"
         size="icon"
         animationClass="anim-pop"
         animationDuration={300}
