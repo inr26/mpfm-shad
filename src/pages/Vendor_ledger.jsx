@@ -394,13 +394,13 @@ export default function VendorLedgers() {
         </div>
 
         {/* Search / Filter Card */}
-        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg p-4">
+        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg p-2">
           <CardContent className="flex flex-col md:flex-row gap-6 p-0 items-end w-full">
             <div className="flex flex-col flex-1 w-full">
               <label htmlFor="search-category" className="text-xs text-gray-400 mb-1.5 font-medium">Supplier</label>
               <select 
                 id="search-category" 
-                className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 transition-colors w-full"
+                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 transition-colors w-full"
                 value={searchParams.supplier}
                 onChange={(e) => setSearchParams(prev => ({...prev, supplier: e.target.value}))}
               >
@@ -415,7 +415,7 @@ export default function VendorLedgers() {
               <label htmlFor="search-from" className="text-xs text-gray-400 mb-1.5 font-medium">From</label>
               <input 
                 id="search-from"
-                className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
+                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
                 type="date" 
                 value={searchParams.from}
                 onChange={(e) => setSearchParams(prev => ({...prev, from: e.target.value}))}
@@ -426,7 +426,7 @@ export default function VendorLedgers() {
               <label htmlFor="search-to" className="text-xs text-gray-400 mb-1.5 font-medium">To</label>
               <input 
                 id="search-to"
-                className="px-3 py-2 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
+                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
                 type="date" 
                 value={searchParams.to}
                 onChange={(e) => setSearchParams(prev => ({...prev, to: e.target.value}))}
@@ -434,17 +434,18 @@ export default function VendorLedgers() {
             </div>
           
             <div className="flex w-full md:w-auto justify-end">
+              
               <AnimatedIconButton 
                 icon={SearchIcon} 
                 title="Search"
                 variant="default"
-                className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 w-full md:w-auto"
+                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                size="icon"
                 animationClass="anim-pop"
                 animationDuration={300}
                 onClick={handleSearchSubmit}
-              >
-                Search
-              </AnimatedIconButton>
+                aria-label="Search"
+              />
             </div>
           </CardContent>
         </Card>
@@ -452,7 +453,7 @@ export default function VendorLedgers() {
         {/* Data Table */}
         <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
           <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-[#27272a] hover:bg-[#27272a] border-b border-gray-800">
+            <TableHeader className="bg-muted rounded-md">
               <TableRow>
                 {isEditing && <TableHead className="w-[50px] text-center text-red-400">Action</TableHead>}
                 <TableHead className="text-gray-300 font-medium">Date</TableHead>
