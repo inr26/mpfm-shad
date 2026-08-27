@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button"; // Adjusted to standard shadcn ui import
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import { createPortal } from "react-dom";
 import { 
   SyncIcon, 
   EditIcon, 
@@ -66,21 +67,55 @@ const initialDummyData = [
 ];
 
 // ==========================================
-// SEARCHABLE DROPDOWN COMPONENT (DARK THEME)
+// SEARCHABLE DROPDOWN COMPONENT (PORTAL VERSION)
 // ==========================================
 function SearchableSelect({ options, value, onChange, placeholder = "Select or search..." }) {
   const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const [dropdownStyles, setDropdownStyles] = useState({});
+  const inputRef = useRef(null);
 
+  // 1. Close on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
+      // Ignore clicks inside the input box
+      if (inputRef.current && inputRef.current.contains(event.target)) return;
+      // Ignore clicks inside the floating portal menu
+      if (event.target.closest('.searchable-dropdown-portal')) return;
+      
+      setIsOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // 2. Close on scroll (Keeps the menu from detaching if the user scrolls the table/page)
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleScroll = (e) => {
+      // Do not close if they are scrolling the dropdown menu itself
+      if (e.target.closest('.searchable-dropdown-portal')) return;
+      setIsOpen(false);
+    };
+    
+    // capture: true ensures we catch scroll events from the table wrapper, not just the window
+    window.addEventListener('scroll', handleScroll, true);
+    return () => window.removeEventListener('scroll', handleScroll, true);
+  }, [isOpen]);
+
+  // 3. Calculate exact screen coordinates to position the Portal
+  const openDropdown = () => {
+    if (inputRef.current) {
+      const rect = inputRef.current.getBoundingClientRect();
+      setDropdownStyles({
+        position: 'fixed',
+        top: `${rect.bottom + 4}px`, // 4px padding below the input
+        left: `${rect.left}px`,
+        width: `${rect.width}px`,
+        zIndex: 99999, // Guarantees it floats over absolutely everything
+      });
+      setIsOpen(true);
+    }
+  };
 
   const filteredOptions = useMemo(() => {
     const query = (value || "").toLowerCase();
@@ -90,17 +125,18 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
   }, [options, value]);
 
   return (
-    <div className="relative w-full min-w-[140px]" ref={dropdownRef}>
-      <div className="relative flex items-center">
+    <div className="relative w-full min-w-[140px]">
+      <div className="relative flex items-center" ref={inputRef}>
         <input
           type="text"
           placeholder={placeholder}
           className="w-full px-2 py-1 pr-6 text-sm rounded bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
           value={value || ""}
-          onFocus={() => setIsOpen(true)}
+          onFocus={openDropdown}
+          onClick={openDropdown}
           onChange={(e) => {
             onChange(e.target.value);
-            setIsOpen(true);
+            openDropdown(); // Re-calculate position if typing alters layout
           }}
         />
         {value && (
@@ -119,8 +155,12 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
         )}
       </div>
 
-      {isOpen && (
-        <div className="absolute z-50 w-full mt-1 max-h-40 overflow-y-auto bg-[#18181b] border border-gray-700 rounded-md shadow-xl py-1">
+      {/* 4. Render the dropdown menu via Portal directly into the document body */}
+      {isOpen && typeof document !== 'undefined' && createPortal(
+        <div 
+          className="searchable-dropdown-portal max-h-40 overflow-y-auto bg-[#18181b] border border-gray-700 rounded-md shadow-xl py-1"
+          style={dropdownStyles}
+        >
           <div
             className="px-3 py-1.5 text-xs text-blue-400 hover:bg-[#27272a] cursor-pointer font-medium"
             onClick={() => {
@@ -146,7 +186,8 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
           ) : (
             <div className="px-3 py-1.5 text-xs text-gray-500">No matching record</div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
