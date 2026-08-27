@@ -311,41 +311,47 @@ export default function Expense() {
                 <Card className="w-full p-2">
                     {/* The responsive layout here specifically stacks pairs nicely on mobile and strings them inline on desktop */}
                     <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
+                        {/* Searchable Category Dropdown using Datalist */}
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
-                            <select 
-                                id="search-category" 
-                                className="border rounded-md px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                            <input 
+                                id="search-category"
+                                list="filter-category-options"
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                                 value={searchCategory}
                                 onChange={(e) => setSearchCategory(e.target.value)}
-                            >
-                                <option value="">All Categories</option>
+                                placeholder="All Categories"
+                            />
+                            <datalist id="filter-category-options">
                                 {categories.map((cat, index) => (
-                                    <option key={index} value={cat}>{cat}</option>
+                                    <option key={index} value={cat} />
                                 ))}
-                            </select>
+                            </datalist>
                         </div>
                         
+                        {/* Searchable Farmer Dropdown using Datalist */}
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-farmer" className="text-sm font-medium text-gray-600 mb-1">Farmer</label>
-                            <select 
-                                id="search-farmer" 
-                                className="border rounded-md px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
+                            <input 
+                                id="search-farmer"
+                                list="filter-farmer-options"
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                                 value={searchFarmer}
                                 onChange={(e) => setSearchFarmer(e.target.value)}
-                            >
-                                <option value="">All Farmers</option>
+                                placeholder="All Farmers"
+                            />
+                            <datalist id="filter-farmer-options">
                                 {farmers.map((farmer, index) => (
-                                    <option key={index} value={farmer}>{farmer}</option>
+                                    <option key={index} value={farmer} />
                                 ))}
-                            </select>
+                            </datalist>
                         </div>
                         
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-from" className="text-sm font-medium text-gray-600 mb-1">From</label>
                             <input 
                                 id="search-from"
-                                className="border rounded-md px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
                                 type="date" 
                                 value={searchFromDate} 
                                 onChange={(e) => setSearchFromDate(e.target.value)} 
@@ -356,7 +362,7 @@ export default function Expense() {
                             <label htmlFor="search-to" className="text-sm font-medium text-gray-600 mb-1">To</label>
                             <input 
                                 id="search-to"
-                                className="border rounded-md px-3 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
+                                className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full" 
                                 type="date" 
                                 value={searchToDate} 
                                 onChange={(e) => setSearchToDate(e.target.value)} 
@@ -529,7 +535,7 @@ export default function Expense() {
                             <Button 
                                 type="button" 
                                 onClick={() => setIsModalOpen(false)}
-                                variant="outline"
+                                variant="default"
                                 className="bg-cancelBtn hover:bg-cancelHoverBtn text-white border-0"
                             >
                                 Cancel
