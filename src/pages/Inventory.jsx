@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { supabase } from "@/lib/supabase"; // Ensure path matches your Supabase client setup
+import { useNavigate } from "react-router-dom";
+
 
 import { 
   SyncIcon, 
@@ -11,7 +13,8 @@ import {
   SaveIcon, 
   RemoveIcon, 
   UpdateIcon,
-  SearchIcon 
+  SearchIcon,
+  GoToIcon 
 } from "../components/layout/Icons";
 
 import {
@@ -45,6 +48,8 @@ export default function Inventory() {
   const [lastUpdated, setLastUpdated] = useState("dd-mmm-yyyy");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const navigate = useNavigate();
+
 
   // Search and Filter States
   const [searchCategory, setSearchCategory] = useState("");
@@ -237,6 +242,18 @@ export default function Inventory() {
               onClick={handleToggleUpdate}
               aria-label={isUpdating ? 'Save' : 'Update'}
             />
+
+            <AnimatedIconButton 
+              icon={GoToIcon} 
+              title="Go to Page"
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => navigate("/vendor_purchase")}
+            >
+              Vendor Purchase
+            </AnimatedIconButton>
           </div>
         </div>
       </div>
