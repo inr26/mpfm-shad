@@ -1,4 +1,9 @@
-import React, { useState } from "react";
+
+// import { useNavigate } from "react-router-dom";
+
+  // const navigate = useNavigate();
+
+  import React, { useState } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   SyncIcon, 
@@ -9,16 +14,18 @@ import {
   RemoveIcon, 
   UpdateIcon,
   SearchIcon,
-  GoToIcon 
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
   const [isEditing, setIsEditing] = useState(false);
   const [showSaveButton, setShowSaveButton] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
-// import { useNavigate } from "react-router-dom";
-
-  // const navigate = useNavigate();
+  
+  // State to simulate row expansion in the component pool
+  const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <div className="flex gap-4 p-4 border rounded bg-background flex-wrap items-center">
@@ -188,6 +195,20 @@ export default function IconButtonPool() {
       >
         Go to
       </AnimatedIconButton>
+
+      {/* 13. Expand/Collapse Row Toggle (Replacement Code) */}
+      <AnimatedIconButton 
+        icon={isExpanded ? ChevronDownIcon : ChevronRightIcon} 
+        title={isExpanded ? "Collapse Row" : "Expand Row"}
+        variant="ghost"
+        size="sm"
+        className="h-8 w-8 p-0"
+        animationClass="anim-pop"
+        animationDuration={300}
+        // In your real table row, this onClick would be: () => toggleRow(row.id)
+        onClick={() => setIsExpanded(!isExpanded)}
+        aria-label={isExpanded ? "Collapse" : "Expand"}
+      />
 
     </div>
   );

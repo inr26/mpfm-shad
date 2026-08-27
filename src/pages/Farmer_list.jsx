@@ -4,10 +4,15 @@ import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   SyncIcon, 
   AddIcon, 
+  CreateIcon, 
   EditIcon, 
   SaveIcon, 
   RemoveIcon, 
-  CreateIcon 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon
 } from "../components/layout/Icons";
 
 import {
@@ -411,7 +416,7 @@ export default function FarmerDirectory() {
             icon={AddIcon}
             title="Add New Farmer"
             variant="secondary"
-            className="bg-icnAddBtn hover:bg-icnAddHoverBtn text-black hover:text-white"
+                    className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
             animationClass="anim-pop"
             animationDuration={300}
             onClick={() => setIsModalOpen(true)}
@@ -486,14 +491,27 @@ export default function FarmerDirectory() {
 
                       {/* EXPAND TOGGLE */}
                       <TableCell className="text-center">
-                        <Button
+                        {/* <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => toggleRow(row.id)}
                           className="h-8 w-8 p-0"
                         >
                           {isExpanded ? "▼" : "▶"}
-                        </Button>
+                        </Button> */}
+                        <AnimatedIconButton 
+                          icon={isExpanded ? ChevronDownIcon : ChevronRightIcon} 
+                          title={isExpanded ? "Collapse Row" : "Expand Row"}
+                          variant="defult"
+                          size="sm"
+                          className="h-8 w-8 p-0 rounded-lg border-white hover:bg-[#7692FF] bg-[#7692FF]"
+                            // className="h-8 w-8 p-0 border border-gray-400 rounded-full flex items-center justify-center"
+                          animationClass="anim-pop"
+                          animationDuration={300}
+                          // In your real table row, this onClick would be: () => toggleRow(row.id)
+                          onClick={() => toggleRow(row.id)}
+                          aria-label={isExpanded ? "Collapse" : "Expand"}
+                        />
                       </TableCell>
 
                       <TableCell className="font-medium">{row.id}</TableCell>
@@ -589,7 +607,7 @@ export default function FarmerDirectory() {
               <Button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                variant="outline"
+                variant="default"
                 className="bg-cancelBtn hover:bg-cancelHoverBtn text-white border-0"
               >
                 Cancel

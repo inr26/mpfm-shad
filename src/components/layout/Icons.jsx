@@ -85,3 +85,16 @@ export const GoToIcon = (props) => (
         <line x1="10" y1="14" x2="21" y2="3" />
     </BaseIcon>
 );
+
+/* New: Expand/Collapse Icons */
+export const ChevronRightIcon = (props) => (
+    <BaseIcon {...props}>
+        <polyline points="9 18 15 12 9 6" />
+    </BaseIcon>
+);
+
+export const ChevronDownIcon = (props) => (
+    <BaseIcon {...props}>
+        <polyline points="6 9 12 15 18 9" />
+    </BaseIcon>
+);
