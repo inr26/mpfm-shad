@@ -224,7 +224,7 @@ export default function VendorPurchase() {
                             icon={AddIcon} 
                             title="Add Purchase"
                             variant="secondary"
-                            className="bg-icnAddBtn hover:bg-icnAddHoverBtn text-black hover:text-white"
+                            className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/purchase_entry")}
