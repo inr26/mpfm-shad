@@ -329,7 +329,7 @@ export default function SalesRecords() {
                                 <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.farmerName} onChange={(e) => handleInputChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}</TableCell>
                                 <TableCell>{isEditing ? <input type="text" className={baseInputStyle} value={row.itemName} onChange={(e) => handleInputChange(row.id, 'itemName', e.target.value)} /> : row.itemName}</TableCell>
                                 <TableCell className="text-right">{isEditing ? <input type="number" className={numInputStyle} value={row.quantity} onChange={(e) => handleInputChange(row.id, 'quantity', e.target.value)} /> : row.quantity}</TableCell>
-                                <TableCell className="text-right">{isEditing ? <input type="number" step="0.01" className={numInputStyle} value={row.rate} onChange={(e) => handleInputChange(row.id, 'rate', e.target.value)} /> : row.rate}</TableCell>
+                                <TableCell className="text-right mi">{isEditing ? <input type="number" step="0.01" className={numInputStyle} value={row.rate} onChange={(e) => handleInputChange(row.id, 'rate', e.target.value)} /> : row.rate}</TableCell>
                                 
                                 {/* Non-editable fields calculated down the line */}
                                 <TableCell className="text-right sr-font-bold">{row.subTotal}</TableCell>

@@ -1,5 +1,8 @@
 import { useState } from 'react';
 
+import { useNavigate } from "react-router-dom";
+
+import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -28,6 +31,18 @@ import {
   DialogClose,
 } from "@/components/ui/dialog"
 
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon 
+} from "../components/layout/Icons";
+
 const dummyCustomers = [
   { id: '1', name: 'মোঃ রফিকুল ইসলাম', address: 'হাসনাবাদ, রায়পুরা', phone: '01711223344' },
   { id: '2', name: 'আব্দুল করিম', address: 'মেহেরপুর, নরসিংদী', phone: '01899887766' },
@@ -48,6 +63,7 @@ export default function POS() {
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerCellNo, setCustomerCellNo] = useState('');
 
+  const navigate = useNavigate();
   // Cart & Calculation States
   const [cart, setCart] = useState([]);
   const [discount, setDiscount] = useState('');
@@ -160,8 +176,19 @@ export default function POS() {
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       <Card className="p-2">
-        <CardHeader>
+        <CardHeader className="flex justify-between">
           <CardTitle className="text-xl pb-2">POS</CardTitle>
+          <AnimatedIconButton 
+                  icon={GoToIcon} 
+                  title="Go to Page"
+                  variant="default"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  animationClass="anim-pop"
+                  animationDuration={300}
+                  onClick={() => navigate("/sales_records")}
+                >
+                  Sales Records
+                </AnimatedIconButton>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
           <div className="flex justify-between w-full gap-2">
@@ -220,11 +247,11 @@ export default function POS() {
               />
           </div>
         </CardContent>
-        <CardFooter className="my-2 p-2">
+        <CardFooter className="my-2 p-2 items-center justify-center">
           <Button 
             type="button"
             variant="default"
-            className="w-full mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
+            className="mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
             onClick={() => setIsModalOpen(true)}
             >Select Products</Button>
         </CardFooter>
@@ -323,10 +350,10 @@ export default function POS() {
           </TableFooter>
         </Table>
 
-        <div className="flex w-full justify-between gap-2 mt-4 p-2">
-          <div className="w-1/3"></div>          
-          <Button onClick={handleClearCart} className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
-          <Button onClick={() => {handleSaveSale(); handleClearCart();}} className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+        <div className="flex w-full justify-center gap-2 mt-4 p-2">
+          {/* <div className="w-2/4"></div>           */}
+          <Button onClick={handleClearCart} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
+          <Button onClick={() => {handleSaveSale(); handleClearCart();}} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
         </div>
       </div>
 

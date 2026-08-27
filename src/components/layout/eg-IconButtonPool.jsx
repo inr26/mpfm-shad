@@ -1,4 +1,3 @@
-// Button Pool 
 import React, { useState } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
@@ -9,13 +8,16 @@ import {
   SaveIcon, 
   RemoveIcon, 
   UpdateIcon,
-  SearchIcon 
+  SearchIcon,
+  GoToIcon 
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
   const [isEditing, setIsEditing] = useState(false);
   const [showSaveButton, setShowSaveButton] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+
+  // const navigate = useNavigate();
 
   return (
     <div className="flex gap-4 p-4 border rounded bg-background flex-wrap items-center">
@@ -97,7 +99,6 @@ export default function IconButtonPool() {
       </AnimatedIconButton>
 
       {/* 7. Single Update Action */}
-      {/* Referenced the Update/Save toggle combo below for styling context */}
       <AnimatedIconButton 
         icon={UpdateIcon} 
         title="Update Entry"
@@ -174,18 +175,19 @@ export default function IconButtonPool() {
         aria-label="Search"
       />
 
+      {/* 12. Go To Action */}
+      <AnimatedIconButton 
+        icon={GoToIcon} 
+        title="Go to Page"
+        variant="default"
+        className="bg-blue-600 hover:bg-blue-700 text-white"
+        animationClass="anim-pop"
+        animationDuration={300}
+        onClick={() => console.log("Navigating...")}
+      >
+        Go to
+      </AnimatedIconButton>
+
     </div>
   );
 }
-
-
-import { 
-  SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
-  EditIcon, 
-  SaveIcon, 
-  RemoveIcon, 
-  UpdateIcon,
-  SearchIcon 
-} from "../components/layout/Icons";

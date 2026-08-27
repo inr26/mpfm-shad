@@ -71,10 +71,17 @@ export const UpdateIcon = (props) => (
     </BaseIcon>
 );
 
-// Added SearchIcon to support the search functionality
 export const SearchIcon = (props) => (
     <BaseIcon {...props}>
         <circle cx="11" cy="11" r="8" />
         <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </BaseIcon>
+);
+
+export const GoToIcon = (props) => (
+    <BaseIcon {...props}>
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        <polyline points="15 3 21 3 21 9" />
+        <line x1="10" y1="14" x2="21" y2="3" />
     </BaseIcon>
 );
