@@ -531,7 +531,7 @@ export default function Expense() {
                                 onChange={handleModalInputChange} 
                             />
                         </DialogDescription>
-                        <DialogFooter>
+                        <DialogFooter className="flex flex-row justify-end">
                             <Button 
                                 type="button" 
                                 onClick={() => setIsModalOpen(false)}
@@ -544,7 +544,7 @@ export default function Expense() {
                                 type="submit" 
                                 className="bg-okBtn hover:bg-okHoverBtn text-white"
                             >
-                                Save
+                                Save Expense
                             </Button>
                         </DialogFooter>
                     </form>

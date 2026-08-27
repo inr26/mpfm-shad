@@ -12,7 +12,8 @@ import {
   SearchIcon,
   GoToIcon,
   ChevronRightIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  PaymentIcon
 } from "../components/layout/Icons";
 
 import {
@@ -37,10 +38,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog"
+} from "@/components/ui/dialog";
 
 // ==========================================
-// DUMMY INITIAL DATA (Derived from 4152.csv)
+// DUMMY INITIAL DATA 
 // ==========================================
 const initialDummyData = [
   {
@@ -48,255 +49,262 @@ const initialDummyData = [
     invoice: "1101",
     date: "2025-09-12",
     farmerName: "Tarek",
-    itemName: "Pulmocare 100ml Sol.",
-    quantity: 1,
-    rate: 450.00,
-    subtotal: 450.00,
-    discount: 0,
     total: 450.00,
-    payment: 450.00,
+    paymentReceived: 450.00,
     balance: 0.00,
-    category: "Medicine",
-    wholesaleRate: "৳399.60",
-    totalInvestment: "৳399.60",
+    cycleId: "CYC-001",
+    paymentMade: 0,
+    note: "Paid in full",
   },
   {
     id: "2",
     invoice: "1001",
     date: "2025-11-06",
     farmerName: "Jobayer Ahmed Rana",
-    itemName: "Nephrocare Liquid 500ml",
-    quantity: 1,
-    rate: 1220.00,
-    subtotal: 1220.00,
-    discount: 0,
     total: 1220.00,
-    payment: 0,
+    paymentReceived: 0,
     balance: 1220.00,
-    category: "Medicine",
-    wholesaleRate: "৳1,170.00",
-    totalInvestment: "৳1,170.00",
+    cycleId: "CYC-001",
+    paymentMade: 0,
+    note: "Pending clearance",
   },
   {
     id: "3",
     invoice: "1002",
     date: "2025-11-06",
     farmerName: "Jobayer Ahmed Rana",
-    itemName: "Renamox 30% Powder 100gm",
-    quantity: 1,
-    rate: 230.00,
-    subtotal: 230.00,
-    discount: 0,
     total: 230.00,
-    payment: 0,
+    paymentReceived: 0,
     balance: 230.00,
-    category: "Medicine",
-    wholesaleRate: "৳198.65",
-    totalInvestment: "৳198.65",
+    cycleId: "CYC-002",
+    paymentMade: 0,
+    note: "",
   },
   {
     id: "4",
     invoice: "1004",
     date: "2025-11-09",
     farmerName: "Jobayer Ahmed Rana",
-    itemName: "Doxivet Pow 100gm",
-    quantity: 4,
-    rate: 180.00,
-    subtotal: 720.00,
-    discount: 0,
     total: 1270.00,
-    payment: 0,
+    paymentReceived: 0,
     balance: 1270.00,
-    category: "Medicine",
-    wholesaleRate: "৳149.93",
-    totalInvestment: "৳599.72",
+    cycleId: "CYC-002",
+    paymentMade: 0,
+    note: "Partial discount applied",
   },
   {
     id: "5",
-    invoice: "1004",
+    invoice: "1005",
     date: "2025-11-09",
     farmerName: "Jobayer Ahmed Rana",
-    itemName: "Restoliv 500ml",
-    quantity: 1,
-    rate: 550.00,
-    subtotal: 550.00,
-    discount: 0,
-    total: 550.00, // Derived based on standard calculation
-    payment: 0,
+    total: 550.00,
+    paymentReceived: 0,
     balance: 550.00,
-    category: "Medicine",
-    wholesaleRate: "৳500.00",
-    totalInvestment: "৳500.00",
+    cycleId: "CYC-003",
+    paymentMade: 0,
+    note: "",
   },
   {
     id: "6",
-    invoice: "1003",
-    date: "2025-11-09",
-    farmerName: "Jobayer Ahmed Rana",
-    itemName: "Vaccine",
-    quantity: 1,
-    rate: 400.00,
-    subtotal: 400.00,
-    discount: 0,
-    total: 400.00,
-    payment: 0,
-    balance: 400.00,
-    category: "Medicine",
-    wholesaleRate: "৳1,000.00",
-    totalInvestment: "৳1,000.00",
-  },
-  {
-    id: "7",
     invoice: "1102",
     date: "2025-09-13",
     farmerName: "Shahjahan",
-    itemName: "Doxivet Pow 100gm",
-    quantity: 4,
-    rate: 180.00,
-    subtotal: 720.00,
-    discount: 0,
     total: 720.00,
-    payment: 0,
+    paymentReceived: 0,
     balance: 720.00,
-    category: "Medicine",
-    wholesaleRate: "৳149.93",
-    totalInvestment: "৳599.72",
+    cycleId: "CYC-001",
+    paymentMade: 0,
+    note: "Medicine batch purchase",
   },
   {
-    id: "8",
+    id: "7",
     invoice: "1104",
     date: "2025-09-13",
     farmerName: "Tarek",
-    itemName: "Urinex 500ml Sol.",
-    quantity: 1,
-    rate: 1250.00,
-    subtotal: 1250.00,
-    discount: 0,
     total: 1250.00,
-    payment: 1250.00,
+    paymentReceived: 1250.00,
     balance: 0.00,
-    category: "Medicine",
-    wholesaleRate: "৳1,100.00",
-    totalInvestment: "৳1,100.00",
+    cycleId: "CYC-002",
+    paymentMade: 0,
+    note: "Cleared",
   },
   {
-    id: "9",
+    id: "8",
     invoice: "1105",
     date: "2025-09-15",
     farmerName: "Saikat Mia",
-    itemName: "Broiler Chicks",
-    quantity: 600,
-    rate: 57.00,
-    subtotal: 34200.00,
-    discount: 0,
     total: 37110.00,
-    payment: 0,
+    paymentReceived: 0,
     balance: 37110.00,
-    category: "Chicks",
-    wholesaleRate: "৳45.00",
-    totalInvestment: "৳27,000.00",
+    cycleId: "CYC-004",
+    paymentMade: 0,
+    note: "Chicks shipment",
   }
 ];
 
-
 // ==========================================
-// Make Payment Modal
+// REUSABLE PAYMENT MODAL COMPONENT
+// (Exported for sharing across multiple pages)
 // ==========================================
+export function PaymentFarmerModal({ 
+  isOpen, 
+  onClose, 
+  onSavePayment, 
+  farmers = [], 
+  cycleIds = [] 
+}) {
+  const getTodayDate = () => new Date().toISOString().split("T")[0];
 
-function PaymentFarmer () {
+  const [paymentData, setPaymentData] = useState({
+    date: getTodayDate(),
+    farmerName: "",
+    cycleId: "",
+    amount: "",
+    remarks: "",
+  });
+
+  // Automatically set current date whenever the modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setPaymentData({
+        date: getTodayDate(),
+        farmerName: "",
+        cycleId: "",
+        amount: "",
+        remarks: "",
+      });
+    }
+  }, [isOpen]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setPaymentData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (onSavePayment) {
+      onSavePayment(paymentData);
+    }
+    onClose();
+  };
+
   return (
-    <div>
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent>
-            <form onSubmit={handleSaveNewExpense}>
-                <DialogHeader>
-                    <DialogTitle>Make Payment to Farmer</DialogTitle>
-                </DialogHeader>
-                <DialogDescription className="flex flex-col gap-4 py-4 text-foreground">
-                    <input 
-                        type="date" 
-                        name="date" 
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                        value={newExpense.date} 
-                        onChange={handleModalInputChange} 
-                    />
-                    
-                    <input 
-                        type="text" 
-                        name="farmerName" 
-                        list="farmer-options" 
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                        placeholder="Farmer's Name" 
-                        value={newExpense.farmerName} 
-                        onChange={handleModalInputChange} 
-                        autoComplete="off"
-                    />
-                    <datalist id="farmer-options">
-                        {farmers.map((farmer, index) => (
-                            <option key={index} value={farmer} />
-                        ))}
-                    </datalist>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="bg-[#18181b] border border-gray-800 text-white">
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Make Payment to Farmer</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Record a new outgoing payment and assign it to a cycle.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 py-4">
+            {/* Auto-populated date input (Editable) */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-400 font-semibold uppercase">Payment Date</label>
+              <input 
+                type="date" 
+                name="date" 
+                className="w-full p-2 bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white [color-scheme:dark]"
+                value={paymentData.date} 
+                onChange={handleChange} 
+                required
+              />
+            </div>
+            
+            {/* Farmer Name Select */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-400 font-semibold uppercase">Farmer Name</label>
+              <input 
+                type="text" 
+                name="farmerName" 
+                list="modal-farmer-options" 
+                className="w-full p-2 bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                placeholder="Farmer's Name" 
+                value={paymentData.farmerName} 
+                onChange={handleChange} 
+                autoComplete="off"
+                required
+              />
+              <datalist id="modal-farmer-options">
+                {farmers.map((farmer, index) => (
+                  <option key={index} value={farmer} />
+                ))}
+              </datalist>
+            </div>
 
-                    <input 
-                        type="text" 
-                        name="category" 
-                        list="category-options" 
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                        placeholder="Cycle ID" 
-                        value={newExpense.category} 
-                        onChange={handleModalInputChange} 
-                        autoComplete="off"
-                    />
-                    <datalist id="category-options">
-                        {categories.map((category, index) => (
-                            <option key={index} value={category} />
-                        ))}
-                    </datalist>
+            {/* Cycle ID Select */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-400 font-semibold uppercase">Cycle ID</label>
+              <input 
+                type="text" 
+                name="cycleId" 
+                list="modal-cycle-options" 
+                className="w-full p-2 bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                placeholder="Cycle ID" 
+                value={paymentData.cycleId} 
+                onChange={handleChange} 
+                autoComplete="off"
+              />
+              <datalist id="modal-cycle-options">
+                {cycleIds.map((cycle, index) => (
+                  <option key={index} value={cycle} />
+                ))}
+              </datalist>
+            </div>
 
-                    <input 
-                        type="number" 
-                        name="amount" 
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                        placeholder="Expense Amount (৳)" 
-                        value={newExpense.amount} 
-                        onChange={handleModalInputChange} 
-                        required
-                    />
-                    <input 
-                        type="text" 
-                        name="remarks" 
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                        placeholder="Remarks" 
-                        value={newExpense.remarks} 
-                        onChange={handleModalInputChange} 
-                    />
-                </DialogDescription>
-                <DialogFooter>
-                    <Button 
-                        type="button" 
-                        onClick={() => setIsModalOpen(false)}
-                        variant="default"
-                        className="bg-cancelBtn hover:bg-cancelHoverBtn text-white border-0"
-                    >
-                        Cancel
-                    </Button>
-                    <Button 
-                        type="submit" 
-                        className="bg-okBtn hover:bg-okHoverBtn text-white"
-                    >
-                        Save
-                    </Button>
-                </DialogFooter>
-            </form>
-        </DialogContent>
+            {/* Payment Amount */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)</label>
+              <input 
+                type="number" 
+                name="amount" 
+                className="w-full p-2 bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                placeholder="Expense Amount (৳)" 
+                value={paymentData.amount} 
+                onChange={handleChange} 
+                required
+              />
+            </div>
+
+            {/* Note / Remarks */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-gray-400 font-semibold uppercase">Note / Remarks</label>
+              <input 
+                type="text" 
+                name="remarks" 
+                className="w-full p-2 bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500/50 text-white"
+                placeholder="Remarks / Notes" 
+                value={paymentData.remarks} 
+                onChange={handleChange} 
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex flex-row justify-end">
+            <Button 
+              type="button" 
+              onClick={onClose}
+              className="bg-cancelBtn hover:bg-cancelHoverBtn text-white px-4 py-2 rounded-md transition-colors"
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              variant="default"
+              className="bg-okBtn hover:bg-okHoverBtn text-white px-4 py-2 rounded-md transition-colors"
+            >
+              Save Payment
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
     </Dialog>
-    </div>
-  )
+  );
 }
 
-
 // ==========================================
-// SEARCHABLE DROPDOWN COMPONENT (DARK THEME)
+// SEARCHABLE DROPDOWN COMPONENT
 // ==========================================
 function SearchableSelect({ options, value, onChange, placeholder = "Select or search..." }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -382,7 +390,6 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
   );
 }
 
-
 // ==========================================
 // MAIN COMPONENT
 // ==========================================
@@ -391,22 +398,22 @@ export default function FarmerLedgers() {
   const [data, setData] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
 
-  // Search input state vs active filter state
-  const [searchParams, setSearchParams] = useState({ name: "", from: "", to: "" });
-  const [activeSearch, setActiveSearch] = useState({ name: "", from: "", to: "" });
+  // Reusable Payment Modal visibility state
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // 1. Fetch & Initialize Data
+  // Search input state vs active filter state
+  const [searchParams, setSearchParams] = useState({ name: "", cycleId: "", from: "", to: "" });
+  const [activeSearch, setActiveSearch] = useState({ name: "", cycleId: "", from: "", to: "" });
+
   const fetchData = async () => {
-    // TODO: Replace with Supabase GET request later
     setData(initialDummyData);
     handleUpdateDate();
   };
 
   useEffect(() => {
-    fetchData(); // Load data initially on mount
+    fetchData();
   }, []);
 
-  // 2. Format Sync Date & Time
   const handleUpdateDate = () => {
     const today = new Date();
     const day = String(today.getDate()).padStart(2, '0');
@@ -418,43 +425,33 @@ export default function FarmerLedgers() {
 
   const handleSync = async () => {
     console.log("Syncing database...");
-    // TODO: Await Supabase refetch
     await fetchData(); 
   };
 
-  // 3. Extrapolate dynamic searchable dropdown data
+  // Extrapolate dynamic searchable dropdown data
   const uniqueFarmers = useMemo(() => {
     const names = data.map((d) => d.farmerName).filter(Boolean);
     return Array.from(new Set(names));
   }, [data]);
 
-  const uniqueItems = useMemo(() => {
-    const items = data.map((d) => d.itemName).filter(Boolean);
-    return Array.from(new Set(items));
+  const uniqueCycleIds = useMemo(() => {
+    const cycles = data.map((d) => d.cycleId).filter(Boolean);
+    return Array.from(new Set(cycles));
   }, [data]);
 
-  // 4. Handle Edit mode calculations and state tracking
+  // Handle Edit Mode Calculations
   const handleRowChange = (id, field, value) => {
     setData((prevData) =>
       prevData.map((row) => {
         if (row.id === id) {
           const updatedRow = { ...row, [field]: value };
           
-          // Auto-calculate Subtotal, Total, Balance in real-time
-          if (["quantity", "rate", "discount", "payment"].includes(field)) {
-            const qty = parseFloat(updatedRow.quantity) || 0;
-            const rate = parseFloat(updatedRow.rate) || 0;
-            const discountPct = parseFloat(updatedRow.discount) || 0; 
-            const payment = parseFloat(updatedRow.payment) || 0;
-
-            const sub = qty * rate;
-            const discAmt = sub * (discountPct / 100);
-            const tot = sub - discAmt;
-            const bal = tot - payment;
-
-            updatedRow.subtotal = sub;
-            updatedRow.total = tot;
-            updatedRow.balance = bal;
+          if (["total", "paymentReceived", "paymentMade"].includes(field)) {
+            const tot = parseFloat(updatedRow.total) || 0;
+            const payRec = parseFloat(updatedRow.paymentReceived) || 0;
+            const payMade = parseFloat(updatedRow.paymentMade) || 0;
+            
+            updatedRow.balance = tot - payRec + payMade; 
           }
           return updatedRow;
         }
@@ -464,12 +461,10 @@ export default function FarmerLedgers() {
   };
 
   const handleRemoveRow = (id) => {
-    // TODO: Connect mapped Supabase row deletion logic 
     setData((prev) => prev.filter((row) => row.id !== id));
   };
 
   const handleSave = () => {
-    // TODO: Add Supabase bulkUpsert request here
     console.log("Saving records to DB...", data);
     setIsEditing(false);
   };
@@ -478,29 +473,47 @@ export default function FarmerLedgers() {
     setActiveSearch(searchParams);
   };
 
-  // 5. Active Filtering
+  // Callback for saving modal data into the main table state
+  const handleSaveNewPayment = (paymentData) => {
+    const amountNum = parseFloat(paymentData.amount) || 0;
+
+    const newLedgerEntry = {
+      id: Date.now().toString(),
+      invoice: `PAY-${Math.floor(Math.random() * 10000)}`,
+      date: paymentData.date,
+      farmerName: paymentData.farmerName,
+      total: 0,
+      paymentReceived: 0,
+      balance: amountNum, 
+      cycleId: paymentData.cycleId,
+      paymentMade: amountNum,
+      note: paymentData.remarks,
+    };
+
+    setData((prev) => [...prev, newLedgerEntry]);
+  };
+
+  // Active Filtering
   const filteredData = useMemo(() => {
     return data.filter((item) => {
       let matchName = true;
+      let matchCycle = true;
       let matchFrom = true;
       let matchTo = true;
 
-      if (activeSearch.name) {
-        matchName = item.farmerName === activeSearch.name;
-      }
-      if (activeSearch.from) {
-        matchFrom = new Date(item.date) >= new Date(activeSearch.from);
-      }
-      if (activeSearch.to) {
-        matchTo = new Date(item.date) <= new Date(activeSearch.to);
-      }
+      if (activeSearch.name) matchName = item.farmerName === activeSearch.name;
+      if (activeSearch.cycleId) matchCycle = item.cycleId === activeSearch.cycleId;
+      if (activeSearch.from) matchFrom = new Date(item.date) >= new Date(activeSearch.from);
+      if (activeSearch.to) matchTo = new Date(item.date) <= new Date(activeSearch.to);
 
-      return matchName && matchFrom && matchTo;
+      return matchName && matchCycle && matchFrom && matchTo;
     });
   }, [data, activeSearch]);
 
   return (
     <div className="space-y-4 max-w-[98%] mx-auto pb-10">
+      
+      {/* HEADER & ACTIONS */}
       <div className="flex items-center justify-between max-w-[98%] mx-auto">
         <div className="flex flex-col text-white">
           <span className="text-xl font-bold">Farmer Ledgers</span>
@@ -515,6 +528,15 @@ export default function FarmerLedgers() {
             animationClass="anim-spin-once"
             className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
             onClick={handleSync}
+          />
+          <AnimatedIconButton 
+            icon={PaymentIcon} 
+            title="Make Payment"
+            variant="default"
+            className="bg-okBtn hover:bg-okHoverBtn text-white"
+            animationClass="anim-pop"
+            animationDuration={300}
+            onClick={() => setIsModalOpen(true)}
           />
           <AnimatedIconButton 
             icon={isEditing ? SaveIcon : EditIcon} 
@@ -535,11 +557,12 @@ export default function FarmerLedgers() {
         </div>
       </div>
       
+      {/* SEARCH CARD */}
       <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
         <CardContent className="p-2 items-center">
           <div className="grid grid-cols-2 md:flex md:flex-row gap-2 items-end w-full">
             
-            {/* Searchable Dropdown Name Field */}
+            {/* Farmer Name Field */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 Farmer Name
@@ -548,20 +571,20 @@ export default function FarmerLedgers() {
                 options={uniqueFarmers}
                 value={searchParams.name}
                 onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))}
-                placeholder="Select or search farmer..."
+                placeholder="Search farmer..."
               />
             </div>
 
-            {/* Cycle ID Searchable Name Field */}
+            {/* Cycle ID Field */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 Cycle ID
               </label>
               <SearchableSelect 
-                options={uniqueFarmers}
-                value={searchParams.name}
-                onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))}
-                placeholder="Select or search Cycle ID..."
+                options={uniqueCycleIds}
+                value={searchParams.cycleId}
+                onChange={(val) => setSearchParams((prev) => ({ ...prev, cycleId: val }))}
+                placeholder="Search Cycle ID..."
               />
             </div>
 
@@ -593,7 +616,7 @@ export default function FarmerLedgers() {
               />
             </div>
 
-            {/* Search Submission Button */}
+            {/* Search Submission */}
             <AnimatedIconButton 
               icon={SearchIcon} 
               title="Search"
@@ -605,11 +628,11 @@ export default function FarmerLedgers() {
               onClick={handleSearchSubmit}
               aria-label="Search"
             />
-
           </div>
         </CardContent>
       </Card>
       
+      {/* DATA TABLE */}
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -621,7 +644,9 @@ export default function FarmerLedgers() {
               <TableHead>Total</TableHead>
               <TableHead>Payment Received</TableHead>
               <TableHead>Balance</TableHead>
+              <TableHead>Cycle ID</TableHead>
               <TableHead>Payment Made</TableHead>
+              <TableHead>Note</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -681,14 +706,14 @@ export default function FarmerLedgers() {
                   </TableCell>
                   <TableCell>
                     {isEditing ? (
-                      <SearchableSelect 
-                        options={uniqueItems} 
-                        value={row.itemName} 
-                        onChange={(val) => handleRowChange(row.id, "itemName", val)} 
-                        placeholder="Item Name" 
+                      <input 
+                        type="number" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        value={row.total} 
+                        onChange={(e) => handleRowChange(row.id, "total", e.target.value)} 
                       />
                     ) : (
-                      row.itemName
+                      Number(row.total).toFixed(2)
                     )}
                   </TableCell>
                   <TableCell>
@@ -696,61 +721,56 @@ export default function FarmerLedgers() {
                       <input 
                         type="number" 
                         className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
-                        value={row.quantity} 
-                        onChange={(e) => handleRowChange(row.id, "quantity", e.target.value)} 
+                        value={row.paymentReceived} 
+                        onChange={(e) => handleRowChange(row.id, "paymentReceived", e.target.value)} 
                       />
                     ) : (
-                      row.quantity
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {isEditing ? (
-                      <input 
-                        type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
-                        value={row.rate} 
-                        onChange={(e) => handleRowChange(row.id, "rate", e.target.value)} 
-                      />
-                    ) : (
-                      row.rate
-                    )}
-                  </TableCell>
-                  <TableCell>{Number(row.subtotal).toFixed(2)}</TableCell>
-                  <TableCell>
-                    {isEditing ? (
-                      <input 
-                        type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
-                        value={row.discount} 
-                        onChange={(e) => handleRowChange(row.id, "discount", e.target.value)}
-                        placeholder="%"
-                      />
-                    ) : (
-                      row.discount
-                    )}
-                  </TableCell>
-                  <TableCell>{Number(row.total).toFixed(2)}</TableCell>
-                  <TableCell>
-                    {isEditing ? (
-                      <input 
-                        type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
-                        value={row.payment} 
-                        onChange={(e) => handleRowChange(row.id, "payment", e.target.value)} 
-                      />
-                    ) : (
-                      row.payment
+                      Number(row.paymentReceived).toFixed(2)
                     )}
                   </TableCell>
                   <TableCell>{Number(row.balance).toFixed(2)}</TableCell>
-                  <TableCell>{row.category}</TableCell>
-                  <TableCell>{row.wholesaleRate}</TableCell>
-                  <TableCell>{row.totalInvestment}</TableCell>
+                  <TableCell>
+                    {isEditing ? (
+                      <SearchableSelect 
+                        options={uniqueCycleIds} 
+                        value={row.cycleId} 
+                        onChange={(val) => handleRowChange(row.id, "cycleId", val)} 
+                        placeholder="Cycle ID" 
+                      />
+                    ) : (
+                      row.cycleId
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {isEditing ? (
+                      <input 
+                        type="number" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        value={row.paymentMade} 
+                        onChange={(e) => handleRowChange(row.id, "paymentMade", e.target.value)} 
+                      />
+                    ) : (
+                      Number(row.paymentMade).toFixed(2)
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {isEditing ? (
+                      <input 
+                        type="text" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        value={row.note || ""} 
+                        onChange={(e) => handleRowChange(row.id, "note", e.target.value)} 
+                        placeholder="Add note..."
+                      />
+                    ) : (
+                      row.note || "-"
+                    )}
+                  </TableCell>
                 </TableRow>
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={isEditing ? 15 : 14} className="text-center py-6 text-gray-500 font-medium">
+                <TableCell colSpan={isEditing ? 10 : 9} className="text-center py-6 text-gray-500 font-medium">
                   No matching ledger records found.
                 </TableCell>
               </TableRow>
@@ -758,6 +778,15 @@ export default function FarmerLedgers() {
           </TableBody>
         </Table>
       </div>
+
+      {/* REUSABLE PAYMENT MODAL INSTANCE */}
+      <PaymentFarmerModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSavePayment={handleSaveNewPayment}
+        farmers={uniqueFarmers}
+        cycleIds={uniqueCycleIds}
+      />
     </div>
   );
 }

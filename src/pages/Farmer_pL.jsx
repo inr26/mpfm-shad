@@ -1,12 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import PaymentFarmerModal from "./Farmer_ledgers"
 import { 
   SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
   EditIcon, 
   SaveIcon, 
   RemoveIcon, 
   UpdateIcon,
-  SearchIcon 
+  SearchIcon,
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+  PaymentIcon
 } from "../components/layout/Icons";
 
 import {
@@ -205,6 +212,7 @@ export default function FarmerCycleP_L() {
   const [draftData, setDraftData] = useState([]);
   const [lastUpdated, setLastUpdated] = useState("");
   const [isEditing, setIsEditing] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Search input state vs active filter state
   const [searchParams, setSearchParams] = useState({ name: "", from: "", to: "" });
@@ -361,6 +369,16 @@ export default function FarmerCycleP_L() {
               animationClass="anim-pop"
               animationDuration={400}
               onClick={handleRefreshList}
+            />
+
+            <AnimatedIconButton 
+              icon={PaymentIcon} 
+              title="Make Payment"
+              variant="default"
+              className="bg-okBtn hover:bg-okHoverBtn text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => setIsModalOpen(true)}
             />
 
             {/* Save / Edit Toggle Button */}
@@ -608,6 +626,14 @@ export default function FarmerCycleP_L() {
         </div>
 
       </div>
+
+      <PaymentFarmerModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSavePayment={handleSaveNewPayment}
+        farmers={uniqueFarmers}
+        cycleIds={uniqueCycleIds}
+      />
     </div>
   );
 }
