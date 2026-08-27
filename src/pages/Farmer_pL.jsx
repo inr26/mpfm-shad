@@ -140,7 +140,7 @@ function SearchableFarmerSelect({ options, value, onChange }) {
         <input
           type="text"
           placeholder="Select or search farmer..."
-          className="w-full px-3 py-2 pr-8 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+          className="w-full px-3 py-1.5 pr-8 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
           value={value || ""}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
@@ -405,7 +405,7 @@ export default function FarmerCycleP_L() {
                 <input 
                   type="date" 
                   id="pl-from" 
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
+                  className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
                   value={searchParams.from}
                   onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))}
                 />
@@ -419,7 +419,7 @@ export default function FarmerCycleP_L() {
                 <input 
                   type="date" 
                   id="pl-to" 
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
+                  className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
                   value={searchParams.to}
                   onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))}
                 />

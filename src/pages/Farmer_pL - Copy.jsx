@@ -188,12 +188,12 @@ export default function FarmerCycleP_L() {
           <Card className="w-full md:w-auto border-none shadow-none bg-transparent">
             <CardContent className="flex items-end gap-2 p-0">
               <div className="flex flex-col">
-                <label htmlFor="pl-farmer" className="text-sm mb-1 font-medium">Search Farmer</label>
+                <label htmlFor="pl-farmer" className="text-sm font-medium">Search Farmer</label>
                 <input 
                   type="text" 
                   id="pl-farmer" 
                   placeholder="Enter name..."
-                  className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                  className="h-7 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
                 />
               </div>
               <Button type="button" className="h-9 px-6 bg-primary text-primary-foreground hover:bg-primary/90">
