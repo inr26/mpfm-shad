@@ -1,5 +1,7 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button"
+
 import {
   Table,
   TableBody,
@@ -9,6 +11,7 @@ import {
   TableRow,
   TableFooter
 } from "@/components/ui/table"
+
 import {
   Card,
   CardContent,
@@ -16,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+
 import {
   Dialog,
   DialogContent,
@@ -23,6 +27,20 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
+
+import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon 
+} from "../components/layout/Icons";
 
 const DUMMY_SUPPLIERS = [
     { id: 1, name: "AgroVet Ltd." },
@@ -49,6 +67,8 @@ export default function Purchase_entry () {
         const dd = String(today.getDate()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}`;
     };
+
+    const navigate = useNavigate();
     
     // Main form state
     const [purchaseData, setPurchaseData] = useState({
@@ -144,8 +164,32 @@ export default function Purchase_entry () {
     return (
         <div className="space-y-4 max-w-4xl mx-auto">
             <Card className="p-2">
-                <CardHeader>
-                    <CardTitle className="text-xl pb-2">Vendor Purchase Entry</CardTitle>
+                <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
+                    <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
+                    <div className="flex gap-1 justify-center sm:justify-end">
+                        <AnimatedIconButton 
+                            icon={GoToIcon} 
+                            title="Go to Page"
+                            variant="default"
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            animationClass="anim-pop"
+                            animationDuration={300}
+                            onClick={() => navigate("/inventory")}
+                            >
+                            Inventory
+                        </AnimatedIconButton>
+                        <AnimatedIconButton 
+                            icon={GoToIcon} 
+                            title="Go to Page"
+                            variant="default"
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            animationClass="anim-pop"
+                            animationDuration={300}
+                            onClick={() => navigate("/vendor_purchase")}
+                            >
+                            Vendor Purchase
+                        </AnimatedIconButton>
+                    </div>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1">
                     <div className="flex justify-between w-full gap-2">
@@ -187,11 +231,11 @@ export default function Purchase_entry () {
                             </datalist>
                     </div>
                 </CardContent>
-                <CardFooter className="my-2 p-2">
+                <CardFooter className="my-2 p-2 align-center justify-center">
                     <Button 
                         type="button"
                         onClick={() => setIsModalOpen(true)}
-                        className="w-full mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
+                        className="mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
                         >Add product...</Button>
                 </CardFooter>
             </Card>
@@ -295,10 +339,9 @@ export default function Purchase_entry () {
                     </TableFooter>
                 </Table>
                 
-                <div className="flex w-full justify-between gap-2 mt-4 p-2">
-                    <div className="w-1/3"></div>
-                    <Button onClick={handleClearList} className="w-1/3 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
-                    <Button onClick={handleSavePurchase} className="w-1/3 bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+                <div className="flex w-full justify-end gap-2 mt-4 p-2">
+                    <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
+                    <Button onClick={handleSavePurchase} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
                 </div>
             </div>
 
@@ -391,10 +434,10 @@ export default function Purchase_entry () {
                         
                         <DialogFooter className="gap-2 sm:gap-0 mt-2">
                             <Button 
-                                className="mr-2 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
+                                className="mr-1 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
                                 type="button" variant="default" onClick={() => setIsModalOpen(false)}>Cancel</Button>
                             <Button 
-                                className="mr-2 bg-okBtn hover:bg-okHoverBtn hover:text-white"
+                                className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
                                 type="submit" variant="default">Add</Button>
                         </DialogFooter>
                     </form>

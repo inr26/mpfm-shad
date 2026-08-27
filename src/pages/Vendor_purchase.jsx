@@ -299,7 +299,7 @@ export default function VendorPurchase() {
                             />
                         </div>
                         
-                        <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex">
+                        <div className="col-span-2 md:col-span-1 md:w-auto mt-2 md:mt-0 flex ">
                             <AnimatedIconButton 
                                 icon={SearchIcon} 
                                 title="Search"
