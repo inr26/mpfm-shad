@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import PaymentFarmerModal from "./Farmer_ledgers"
+import { PaymentFarmerModal } from "@/components/layout/Payment_farmer_modal";
 import { 
   SyncIcon, 
   AddIcon, 
@@ -256,6 +256,12 @@ export default function FarmerCycleP_L() {
     return Array.from(new Set(names));
   }, [data]);
 
+  // Unique list of cycle IDs for the modal
+  const uniqueCycleIds = useMemo(() => {
+    const cycles = data.map((d) => d.id).filter(Boolean);
+    return Array.from(new Set(cycles));
+  }, [data]);
+
   // Edit / Save Toggle Logic
   const handleToggleEditSave = async () => {
     if (isEditing) {
@@ -312,6 +318,30 @@ export default function FarmerCycleP_L() {
 
   const handleSearchSubmit = () => {
     setActiveSearch(searchParams);
+  };
+
+  // Add the paid amount to the specific cycle in the active data set
+  const handleSaveNewPayment = (paymentData) => {
+    const amountNum = parseFloat(paymentData.amount) || 0;
+    
+    if (!paymentData.cycleId) {
+      alert("Please select a valid Cycle ID to apply this payment.");
+      return;
+    }
+
+    const applyPayment = (prevData) => 
+      prevData.map((row) => {
+        if (row.id === paymentData.cycleId) {
+          const currentPaid = parseFloat(row.paidToFarmer) || 0;
+          return { ...row, paidToFarmer: currentPaid + amountNum };
+        }
+        return row;
+      });
+
+    setData(applyPayment);
+    if (isEditing) {
+      setDraftData(applyPayment);
+    }
   };
 
   const activeDataList = isEditing ? draftData : data;
