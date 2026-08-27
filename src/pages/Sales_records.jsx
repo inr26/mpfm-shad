@@ -306,7 +306,7 @@ export default function SalesRecords() {
                             <TableHead>Farmer Name</TableHead>
                             <TableHead>Item Name</TableHead>
                             <TableHead>Quantity</TableHead>
-                            <TableHead>Rate</TableHead>
+                            <TableHead className="min-w-[5rem]">Rate</TableHead>
                             <TableHead>Sub-Total</TableHead>
                             <TableHead>Discount %</TableHead>
                             <TableHead>Total</TableHead>

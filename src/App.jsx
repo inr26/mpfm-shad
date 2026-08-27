@@ -13,6 +13,8 @@ import VendorPurchase from "./pages/Vendor_purchase"
 import FarmerDirectory from "./pages/Farmer_list"
 import FarmerCollectionLog from "./pages/Farmer_collection"
 import FarmerCycleP_L from "./pages/Farmer_pL"
+import FarmerLedgers from "./pages/Farmer_ledgers"
+import VendorLedgers from "./pages/Vendor_ledger"
 
 
 export default function App() {
@@ -33,6 +35,8 @@ export default function App() {
           <Route path="farmer_list" element={<FarmerDirectory/>}></Route>
           <Route path="farmer_collection" element={<FarmerCollectionLog/>}></Route>
           <Route path="farmer_pl" element={<FarmerCycleP_L/>}></Route>
+          <Route path="farmer_ledgers" element={<FarmerLedgers/>}></Route>
+          <Route path="vendor_ledgers" element={<VendorLedgers/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>
