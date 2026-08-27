@@ -475,7 +475,7 @@ export default function FarmerLedgers() {
       {/* DATA TABLE */}
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
               {isEditing && <TableHead className="w-[50px] text-center">Act</TableHead>}
               <TableHead>Invoice #</TableHead>

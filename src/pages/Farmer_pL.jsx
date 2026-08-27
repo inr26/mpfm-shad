@@ -494,7 +494,7 @@ export default function FarmerCycleP_L() {
         {/* Data Table Container */}
         <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
           <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-[#27272a] border-b border-gray-800">
+            <TableHeader className="bg-[#27272a] border-b border-gray-800 bg-muted/50">
               
               {/* Category Grouping Row */}
               <TableRow className="border-b border-gray-800 hover:bg-transparent">
