@@ -178,7 +178,8 @@ export default function POS() {
       <Card className="p-2">
         <CardHeader className="flex justify-between">
           <CardTitle className="text-xl pb-2">POS</CardTitle>
-          <AnimatedIconButton 
+          <div className='flex gap-1'>
+            <AnimatedIconButton 
                   icon={GoToIcon} 
                   title="Go to Page"
                   variant="default"
@@ -188,7 +189,19 @@ export default function POS() {
                   onClick={() => navigate("/sales_records")}
                 >
                   Sales Records
-                </AnimatedIconButton>
+            </AnimatedIconButton>
+            <AnimatedIconButton 
+                    icon={GoToIcon} 
+                    title="Process Product Return"
+                    variant="default"
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    animationClass="anim-pop"
+                    animationDuration={300}
+                    onClick={() => navigate("/returns_refunds")}
+                  >
+                    Process Return
+            </AnimatedIconButton>
+          </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
           <div className="flex justify-between w-full gap-2">

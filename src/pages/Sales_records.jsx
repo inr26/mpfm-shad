@@ -11,7 +11,8 @@ import {
   SaveIcon, 
   RemoveIcon, 
   UpdateIcon,
-  SearchIcon 
+  SearchIcon,
+  GoToIcon 
 } from "../components/layout/Icons";
 
 import {
@@ -198,13 +199,25 @@ export default function SalesRecords() {
                         {/* Add - Routes to POS */}
                         <AnimatedIconButton 
                             icon={AddIcon} 
-                            title="Open POS"
+                            title="Go to POS"
                             variant="secondary"
                             className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/pos")}
                         />
+
+                        <AnimatedIconButton 
+                                icon={GoToIcon} 
+                                title="Process Product Return"
+                                variant="default"
+                                className="bg-blue-600 hover:bg-blue-700 text-white"
+                                animationClass="anim-pop"
+                                animationDuration={300}
+                                onClick={() => navigate("/returns_refunds")}
+                                >
+                                Process Return
+                        </AnimatedIconButton>
 
                         {/* Edit/Save Cycle */}
                         <AnimatedIconButton 

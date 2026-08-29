@@ -334,6 +334,7 @@ export default function VendorPurchase() {
                             <TableHead className="text-right">Total Amount</TableHead>
                             <TableHead className="text-right">Amount Paid</TableHead>
                             <TableHead className="text-right">Balance Owed</TableHead>
+                            <TableHead>Cost/Unit</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Payment Method</TableHead>
                         </TableRow>
