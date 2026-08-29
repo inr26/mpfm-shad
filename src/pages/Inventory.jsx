@@ -198,7 +198,7 @@ export default function Inventory() {
     const isNegative = val < 0;
     const absVal = Math.abs(val);
     const formattedString = absVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return isNegative ? `-เงณ${formattedString}` : `เงณ${formattedString}`;
+    return isNegative ? `-৳${formattedString}` : `৳${formattedString}`;
   };
 
   return (
@@ -214,8 +214,9 @@ export default function Inventory() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <AnimatedIconButton 
+          <div className="flex flex-col sm:flex-row justify-end items-end sm:items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-row items-center gap-1">
+              <AnimatedIconButton 
               icon={SyncIcon} 
               title="Sync Database"
               animationClass="anim-spin-once"
@@ -242,17 +243,18 @@ export default function Inventory() {
               onClick={handleToggleUpdate}
               aria-label={isUpdating ? 'Save' : 'Update'}
             />
+            </div>
 
             <AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Go to Page"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/vendor_purchase")}
-            >
-              Vendor Purchase
+                icon={GoToIcon} 
+                title="Go to Page"
+                variant="default"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => navigate("/vendor_purchase")}
+              >
+                Vendor Purchase
             </AnimatedIconButton>
           </div>
         </div>
@@ -324,8 +326,8 @@ export default function Inventory() {
             <TableHead className="text-center">Reorder Level</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Supplier</TableHead>
-            <TableHead className="text-right">Wholesale เงณ</TableHead>
-            <TableHead className="text-right">Retail เงณ</TableHead>
+            <TableHead className="text-right">Wholesale ৳</TableHead>
+            <TableHead className="text-right">Retail ৳</TableHead>
             <TableHead className="text-right">Profit/Unit</TableHead>
             <TableHead className="text-right">Profit %</TableHead>
           </TableRow>

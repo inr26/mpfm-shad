@@ -348,7 +348,7 @@ export default function VendorLedgers() {
       <div className="space-y-6 max-w-[98%] mx-auto pb-10">
         
         {/* Header Controls */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
+        <div className="flex items-center justify-between">
           <div className="flex flex-col text-xl font-bold text-white">
             <span className="text-2xl tracking-tight">Vendor Ledgers</span>
             <span className="text-sm font-normal text-gray-400 select-none mt-0.5">
@@ -356,26 +356,27 @@ export default function VendorLedgers() {
             </span>
           </div>
           
-          <div className="flex gap-1">
-            <AnimatedIconButton 
-              icon={SyncIcon} 
-              title="Sync Database"
-              animationClass="anim-spin-once"
-              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-              onClick={handleSync}
-            />
-            
-            <AnimatedIconButton 
-              icon={PaymentIcon} 
-              title="Make Payment"
-              variant="default"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => setIsPaymentModalOpen(true)}
-            />
-
-            
+          <div className="flex flex-col sm:flex-row items-center gap-1">
+            <div className="flex flex-row sm:flex-row gap-1">
+                            {/* Sync */}
+              <AnimatedIconButton 
+                icon={SyncIcon} 
+                title="Sync Database"
+                animationClass="anim-spin-once"
+                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                onClick={handleSync}
+              />
+              
+              <AnimatedIconButton 
+                icon={PaymentIcon} 
+                title="Make Payment"
+                variant="default"
+                className="bg-indigo-600 hover:bg-indigo-500 text-white p-"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => setIsPaymentModalOpen(true)}
+              />
+            </div>            
 
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 

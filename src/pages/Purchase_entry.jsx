@@ -166,7 +166,7 @@ export default function Purchase_entry () {
             <Card className="p-2">
                 <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
                     <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
-                    <div className="flex gap-1 justify-center sm:justify-end">
+                    <div className="flex flex-col gap-1 w-full sm:flex-row sm:justify-end">
                         <AnimatedIconButton 
                             icon={GoToIcon} 
                             title="Go to Page"
@@ -188,6 +188,17 @@ export default function Purchase_entry () {
                             onClick={() => navigate("/vendor_purchase")}
                             >
                             Vendor Purchase
+                        </AnimatedIconButton>
+                        <AnimatedIconButton 
+                            icon={GoToIcon} 
+                            title="Go to Return Page"
+                            variant="default"
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            animationClass="anim-pop"
+                            animationDuration={300}
+                            onClick={() => navigate("/vendor_returns")}
+                            >
+                            Process Return
                         </AnimatedIconButton>
                     </div>
                 </CardHeader>

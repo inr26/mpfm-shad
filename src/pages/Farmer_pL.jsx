@@ -372,60 +372,68 @@ export default function FarmerCycleP_L() {
       <div className="space-y-6 max-w-[98%] mx-auto pb-10">
         
         {/* Header Controls */}
-        <div className="flex flex-col md:flex-row w-full items-start md:items-center justify-between gap-4">
+        <div className="flex justify-between items-center">
+  
+          {/* Title & Date Metadata */}
           <div className="flex flex-col text-white">
-            <span className="text-2xl font-bold tracking-tight">Farmer Cycle P&L</span>
-            <span className="text-sm font-normal text-gray-400 select-none mt-0.5">
+            <span className="text-xl sm:text-2xl font-bold tracking-tight">Farmer Cycle P&L</span>
+            <span className="text-xs sm:text-sm font-normal text-gray-400 select-none mt-0.5">
               Updated: {lastUpdated}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Sync Button */}
-            <AnimatedIconButton 
-              icon={SyncIcon} 
-              title="Sync Database with Supabase"
-              animationClass="anim-spin-once"
-              className="bg-blue-600 hover:bg-blue-500 text-white"
-              onClick={handleSyncSupabase}
-            />
+          {/* Button Group (Placed side-by-side on sm+ screens) */}
+          <div className="flex flex-col sm:flex-row gap-1">
+            <div className="flex items-end gap-1">
+              {/* Sync Button */}
+              <AnimatedIconButton 
+                icon={SyncIcon} 
+                title="Sync Database with Supabase"
+                animationClass="anim-spin-once"
+                className="bg-blue-600 hover:bg-blue-500 text-white"
+                onClick={handleSyncSupabase}
+              />
 
-            {/* Refresh / Update Button */}
-            <AnimatedIconButton 
-              icon={UpdateIcon} 
-              title="Refresh List"
-              variant="secondary"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white"
-              animationClass="anim-pop"
-              animationDuration={400}
-              onClick={handleRefreshList}
-            />
+              {/* Refresh / Update Button */}
+              <AnimatedIconButton 
+                icon={UpdateIcon} 
+                title="Refresh List"
+                variant="secondary"
+                className="bg-indigo-600 hover:bg-indigo-500 text-white"
+                animationClass="anim-pop"
+                animationDuration={400}
+                onClick={handleRefreshList}
+              />            
+            </div>
+            <div className="flex items-center gap-1">
+              {/* Make Payment Button */}
+              <AnimatedIconButton 
+                icon={PaymentIcon} 
+                title="Make Payment"
+                variant="default"
+                className="bg-okBtn hover:bg-okHoverBtn text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => setIsModalOpen(true)}
+              />
 
-            <AnimatedIconButton 
-              icon={PaymentIcon} 
-              title="Make Payment"
-              variant="default"
-              className="bg-okBtn hover:bg-okHoverBtn text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => setIsModalOpen(true)}
-            />
-
-            {/* Save / Edit Toggle Button */}
-            <AnimatedIconButton 
-              icon={isEditing ? SaveIcon : EditIcon} 
-              title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
-              variant="default"
-              className={
-                isEditing 
-                  ? "bg-green-600 hover:bg-green-500 text-white" 
-                  : "bg-amber-600 hover:bg-amber-500 text-white"
-              }
-              animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
-              animationDuration={isEditing ? 300 : 400}
-              onClick={handleToggleEditSave}
-            />
+              {/* Save / Edit Toggle Button */}
+              <AnimatedIconButton 
+                icon={isEditing ? SaveIcon : EditIcon} 
+                title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+                variant="default"
+                className={
+                  isEditing 
+                    ? "bg-green-600 hover:bg-green-500 text-white" 
+                    : "bg-amber-600 hover:bg-amber-500 text-white"
+                }
+                animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+                animationDuration={isEditing ? 300 : 400}
+                onClick={handleToggleEditSave}
+              />
+            </div>
           </div>
+
         </div>
 
         {/* Enhanced Search Panel Card */}

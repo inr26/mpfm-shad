@@ -203,32 +203,34 @@ export default function VendorPurchase() {
                             Updated: {lastUpdated}
                         </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {/* Sync */}
-                        <AnimatedIconButton 
-                            icon={SyncIcon} 
-                            title="Sync Database"
-                            animationClass="anim-spin-once"
-                            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                            onClick={(e) => {
-                                const btn = e.currentTarget;
-                                btn.classList.add('running');
-                                setTimeout(() => btn.classList.remove('running'), 1200);
-                                fetchPurchasesData();
-                                handleUpdateDate();
-                            }}
-                        />
+                    <div className="flex flex-col sm:flex-row items-center gap-1">
+                        <div className="flex flex-row sm:flex-row gap-1">
+                            {/* Sync */}
+                            <AnimatedIconButton 
+                                icon={SyncIcon} 
+                                title="Sync Database"
+                                animationClass="anim-spin-once"
+                                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                                onClick={(e) => {
+                                    const btn = e.currentTarget;
+                                    btn.classList.add('running');
+                                    setTimeout(() => btn.classList.remove('running'), 1200);
+                                    fetchPurchasesData();
+                                    handleUpdateDate();
+                                }}
+                            />
 
-                        {/* Add Purchase */}
-                        <AnimatedIconButton 
-                            icon={AddIcon} 
-                            title="Add Purchase"
-                            variant="secondary"
-                            className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
-                            animationClass="anim-pop"
-                            animationDuration={300}
-                            onClick={() => navigate("/purchase_entry")}
-                        />
+                            {/* Add Purchase */}
+                            <AnimatedIconButton 
+                                icon={AddIcon} 
+                                title="Add Purchase"
+                                variant="secondary"
+                                className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+                                animationClass="anim-pop"
+                                animationDuration={300}
+                                onClick={() => navigate("/purchase_entry")}
+                            />
+                        </div>
 
                         {/* Edit/Save Cycle */}
                         <AnimatedIconButton 

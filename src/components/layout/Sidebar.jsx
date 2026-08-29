@@ -41,6 +41,7 @@ const navItems = [
   children: [
       { label: "Inventory", href: "/inventory" },
       { label: "Purchase Entry", href: "/purchase_entry" },
+      { label: "Vendor/Purchase Return", href: "/vendor_returns" },
     ],
   },
   {

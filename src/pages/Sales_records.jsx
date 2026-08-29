@@ -179,34 +179,47 @@ export default function SalesRecords() {
                             Updated: {lastUpdated}
                         </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {/* Sync */}
-                        <AnimatedIconButton 
-                            icon={SyncIcon} 
-                            title="Sync Database"
-                            animationClass="anim-spin-once"
-                            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                            onClick={(e) => {
-                                const btn = e.currentTarget;
-                                btn.classList.add('running');
-                                setTimeout(() => btn.classList.remove('running'), 1200);
-                                console.log("Syncing Data...");
-                                fetchSalesData();
-                                handleUpdateDate();
-                            }}
-                        />
+                    <div className="flex flex-col justify-end gap-1 w-[130px] sm:flex-row sm:justify-end">
+                        <div className="flex gap-1 justify-end sm:justify-center">
+                            {/* Sync */}
+                            <AnimatedIconButton 
+                                icon={SyncIcon} 
+                                title="Sync Database"
+                                animationClass="anim-spin-once"
+                                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                                onClick={(e) => {
+                                    const btn = e.currentTarget;
+                                    btn.classList.add('running');
+                                    setTimeout(() => btn.classList.remove('running'), 1200);
+                                    console.log("Syncing Data...");
+                                    fetchSalesData();
+                                    handleUpdateDate();
+                                }}
+                            />
 
-                        {/* Add - Routes to POS */}
-                        <AnimatedIconButton 
-                            icon={AddIcon} 
-                            title="Go to POS"
-                            variant="secondary"
-                            className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
-                            animationClass="anim-pop"
-                            animationDuration={300}
-                            onClick={() => navigate("/pos")}
-                        />
+                            {/* Add - Routes to POS */}
+                            <AnimatedIconButton 
+                                icon={AddIcon} 
+                                title="Go to POS"
+                                variant="secondary"
+                                className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+                                animationClass="anim-pop"
+                                animationDuration={300}
+                                onClick={() => navigate("/pos")}
+                            />
 
+                            {/* Edit/Save Cycle */}
+                            <AnimatedIconButton 
+                                icon={isEditing ? SaveIcon : EditIcon} 
+                                title={isEditing ? 'Save' : 'Edit'}
+                                variant={isEditing ? "default" : "default"}
+                                disabled={isSaving}
+                                className={isEditing ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"}
+                                animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+                                animationDuration={isEditing ? 300 : 400}
+                                onClick={toggleEditMode}
+                            />
+                        </div>
                         <AnimatedIconButton 
                                 icon={GoToIcon} 
                                 title="Process Product Return"
@@ -218,18 +231,6 @@ export default function SalesRecords() {
                                 >
                                 Process Return
                         </AnimatedIconButton>
-
-                        {/* Edit/Save Cycle */}
-                        <AnimatedIconButton 
-                            icon={isEditing ? SaveIcon : EditIcon} 
-                            title={isEditing ? 'Save' : 'Edit'}
-                            variant={isEditing ? "default" : "default"}
-                            disabled={isSaving}
-                            className={isEditing ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"}
-                            animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
-                            animationDuration={isEditing ? 300 : 400}
-                            onClick={toggleEditMode}
-                        />
                     </div>
                 </div>
 
