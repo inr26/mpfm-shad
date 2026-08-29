@@ -26,7 +26,7 @@ const navItems = [
     children: [
       { label: "POS", href:"/pos"},
       { label: "Sales Records", href: "/sales_records"},
-      { label: "Returns & Refunds", href: "/returns_refunds"},
+      { label: "Farmer Returns & Refunds", href: "/returns_refunds"},
     ],
   },
   {
