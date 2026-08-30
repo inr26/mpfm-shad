@@ -459,7 +459,6 @@ export default function Purchase_entry () {
                             <TableHead className="w-[8%] text-right">VAT/u</TableHead>
                             <TableHead className="w-[8%] text-right">Disc/u</TableHead>
                             <TableHead className="w-[12%] text-right">Sub-Total</TableHead>
-                            <TableHead className="w-[16%] text-right font-bold text-blue-600 dark:text-blue-400">Landed Cost/u</TableHead>
                             <TableHead className="text-wrap w-[16%] text-right font-bold text-blue-600 dark:text-blue-400">
                                 Purchase Cost/Unit
                             </TableHead>
@@ -468,7 +467,7 @@ export default function Purchase_entry () {
                     <TableBody>
                         {calculatedCart.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={11} className="empty-purchase text-center py-8 text-muted-foreground">
+                                <TableCell colSpan={10} className="empty-purchase text-center py-8 text-muted-foreground">
                                     No items added yet. Click "Add product..." to begin.
                                 </TableCell>
                             </TableRow>
@@ -497,9 +496,6 @@ export default function Purchase_entry () {
                                     <TableCell className="text-right">{item.discount || 0}</TableCell>
                                     <TableCell className="text-right font-medium">{item.productTotal.toFixed(2)}</TableCell>
                                     <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
-                                        {(item.landedCostPerUnit || 0).toFixed(2)}
-                                    </TableCell>
-                                    <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
                                         {(item.purchaseCostPerUnit || 0).toFixed(2)}
                                     </TableCell>
                                 </TableRow>
@@ -508,7 +504,7 @@ export default function Purchase_entry () {
                     </TableBody>
                     <TableFooter className="py-2 px-4 border-t-2">
                         <TableRow>
-                            <TableCell colSpan={8}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
                             <TableCell className="py-0">
                                 <input 
@@ -521,7 +517,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={8}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
                             <TableCell className="py-0">
                                 <input 
@@ -534,7 +530,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={8}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
                             <TableCell className="py-0">
                                 <input 
@@ -545,7 +541,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={8}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
                             <TableCell className="py-0">
                                 <input 
@@ -558,7 +554,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={8}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
                             <TableCell className="py-0">
                                 <input 
