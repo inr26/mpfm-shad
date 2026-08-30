@@ -206,26 +206,26 @@ export default function POS() {
         <CardContent className="flex flex-col gap-1">
           <div className="flex justify-between w-full gap-2">
             <div className="flex flex-col w-1/2">
-              <label htmlFor="inv-no" className="font-bangla text-sm font-medium text-foreground">নংঃ</label>
+              <label htmlFor="inv-no" className="flex gap-1 font-bangla text-sm font-medium text-foreground">নংঃ<p className="text-cancelBtn">*</p></label>
               <input 
-                type="number" name="" id="inv-no"
+                type="number" name="" id="inv-no" required
                 className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
             </div>
             <div className="flex flex-col w-1/2">
-              <label htmlFor="pos-date" className="font-bangla text-sm font-medium text-foreground">তারিখঃ</label>
+              <label htmlFor="pos-date" className="flex gap-1 font-bangla text-sm font-medium text-foreground">তারিখঃ<p className="text-cancelBtn">*</p></label>
               <input 
-                type="date" name="" id="pos-date"
+                type="date" name="" id="pos-date" required
                 value={posDate}
                 onChange={(e) => setPosDate(e.target.value)}
                 className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
             </div>
           </div>
           <div className="flex flex-col">
-            <label htmlFor="pos-name" className="font-bangla text-sm font-medium text-foreground">
-              নামঃ
+            <label htmlFor="pos-name" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+              নামঃ<p className="text-cancelBtn">*</p>
             </label>
             <input 
-              type="text" name="" id="pos-name"
+              type="text" name="" id="pos-name" required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
               list="customer-list"
               placeholder="Search or type customer name..."
@@ -240,9 +240,9 @@ export default function POS() {
               </datalist>
           </div>
           <div className="flex flex-col">
-            <label htmlFor="pos-address" className="font-bangla text-sm font-medium text-foreground">ঠিকানাঃ</label>
+            <label htmlFor="pos-address" className="flex gap-1 font-bangla text-sm font-medium text-foreground">ঠিকানাঃ<p className="text-cancelBtn">*</p></label>
             <input 
-              type="text" name="" id="pos-address"
+              type="text" name="" id="pos-address" required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1" 
               value={customerAddress}
               onChange={(e) => setCustomerAddress(e.target.value)}
@@ -250,9 +250,9 @@ export default function POS() {
             />
           </div>
           <div className="flex flex-col w-full">
-            <label htmlFor="pos-cell" className="font-bangla text-sm font-medium text-foreground">মোবাইলঃ</label>
+            <label htmlFor="pos-cell" className="flex gap-1 font-bangla text-sm font-medium text-foreground">মোবাইলঃ<p className="text-cancelBtn">*</p></label>
             <input 
-              type="number" name="" id="pos-cell" maxLength={11} minLength={11}
+              type="number" name="" id="pos-cell" maxLength={11} minLength={11} required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
               value={customerCellNo}
               onChange={(e) => setCustomerCellNo(e.target.value)}
@@ -383,7 +383,7 @@ export default function POS() {
             
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-item-name" className="text-sm font-medium text-foreground">Product Name</label>
+                <label htmlFor="pos-item-name" className="flex gap-1 text-sm font-medium text-foreground">Product Name<p className='text-cancelBtn'>*</p></label>
                 <input 
                   type="text" 
                   id="pos-item-name"
@@ -402,7 +402,7 @@ export default function POS() {
               </div>
               
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-quantity" className="text-sm font-medium text-foreground">Quantity (Units)</label>
+                <label htmlFor="pos-quantity" className="flex gap-1 text-sm font-medium text-foreground">Quantity (Units)<p className='text-cancelBtn'>*</p></label>
                 <input 
                   type="number" 
                   id="pos-quantity" 
@@ -416,7 +416,7 @@ export default function POS() {
               </div>
               
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-u-price" className="text-sm font-medium text-foreground">Unit Price (৳)</label>
+                <label htmlFor="pos-u-price" className="flex gap-1 text-sm font-medium text-foreground">Unit Price (৳)<p className='text-cancelBtn'>*</p></label>
                 <input 
                   type="number" 
                   id="pos-u-price" 
@@ -431,7 +431,7 @@ export default function POS() {
               </div>
             </div>
 
-            <DialogFooter className="gap- sm:gap-0">
+            <DialogFooter className="flex gap-1 sm:gap-0 flex-row justify-end">
               <DialogClose render={
                 <Button 
                   type="button" 
