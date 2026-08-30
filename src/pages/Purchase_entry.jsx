@@ -2,6 +2,21 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button"
+import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+  PaymentIcon
+} from "../components/layout/Icons";
 
 import {
   Table,
@@ -29,11 +44,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 
-import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-
-import { 
-  GoToIcon 
-} from "../components/layout/Icons";
 
 export default function Purchase_entry () {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -218,6 +228,10 @@ export default function Purchase_entry () {
         setCart((prev) => [...prev, { ...currentProduct }]);
         setCurrentProduct({ itemName: "", category: "", unit: "", bonusUnit: "", unitPrice: "", vat: "", discount: "" });
         setIsModalOpen(false);
+    };
+
+    const handleRemoveProduct = (indexToRemove) => {
+        setCart((prev) => prev.filter((_, index) => index !== indexToRemove));
     };
 
     // Updated to completely reset the form and all fields
@@ -436,8 +450,9 @@ export default function Purchase_entry () {
                 <Table className="w-full table-fixed min-w-[900px]">
                     <TableHeader className="bg-muted">
                         <TableRow>
+                            <TableHead className="w-[4%] text-center"></TableHead>
                             <TableHead className="text-center w-[4%]">#</TableHead>
-                            <TableHead className="w-[24%]">Item Description</TableHead>
+                            <TableHead className="w-[20%]">Item Description</TableHead>
                             <TableHead className="w-[8%] text-center">Unit</TableHead>
                             <TableHead className="w-[8%] text-center">Bonus</TableHead>
                             <TableHead className="w-[12%] text-right">Wholesale ৳</TableHead>
@@ -453,13 +468,26 @@ export default function Purchase_entry () {
                     <TableBody>
                         {calculatedCart.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={10} className="empty-purchase text-center py-8 text-muted-foreground">
+                                <TableCell colSpan={11} className="empty-purchase text-center py-8 text-muted-foreground">
                                     No items added yet. Click "Add product..." to begin.
                                 </TableCell>
                             </TableRow>
                         ) : (
                             calculatedCart.map((item, index) => (
                                 <TableRow key={index}>
+                                    <TableCell className="text-center">
+                                        <AnimatedIconButton
+                                                icon={RemoveIcon}
+                                                title="Remove Product"
+                                                variant="secondary"
+                                                className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                                                size="icon"
+                                                animationClass="anim-shake"
+                                                animationDuration={300}
+                                                onClick={() => handleRemoveProduct(index)}
+                                                aria-label="Remove Entry"
+                                              />
+                                    </TableCell>
                                     <TableCell className="text-center">{index + 1}</TableCell>
                                     <TableCell className="font-medium">{item.itemName}</TableCell>
                                     <TableCell className="text-center">{item.unit}</TableCell>
@@ -480,7 +508,7 @@ export default function Purchase_entry () {
                     </TableBody>
                     <TableFooter className="py-2 px-4 border-t-2">
                         <TableRow>
-                            <TableCell colSpan={7}></TableCell>
+                            <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
                             <TableCell>
                                 <input 
@@ -493,7 +521,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={7}></TableCell>
+                            <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
                             <TableCell>
                                 <input 
@@ -506,7 +534,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={7}></TableCell>
+                            <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
                             <TableCell>
                                 <input 
@@ -517,7 +545,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={7}></TableCell>
+                            <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
                             <TableCell>
                                 <input 
@@ -530,7 +558,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={7}></TableCell>
+                            <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
                             <TableCell>
                                 <input 
