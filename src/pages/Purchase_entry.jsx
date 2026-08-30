@@ -365,7 +365,7 @@ export default function Purchase_entry () {
                         <div className="flex flex-col w-full sm:w-1/2">
                             <label htmlFor="purchase-inv" className="flex gap-1 text-sm font-medium text-foreground">Invoice No.<p className="text-cancelBtn">*</p></label>
                             <input 
-                                type="number" 
+                                type="text" 
                                 id="purchase-inv"
                                 value={purchaseData.invoiceNo} 
                                 onChange={handlePurchaseDataChange}
