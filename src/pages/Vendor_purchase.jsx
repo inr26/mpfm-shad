@@ -2,16 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { supabase } from "@/lib/supabase"; // Ensure path matches your Supabase client setup
+import { supabase } from "@/lib/supabase"; 
 
 import { 
   SyncIcon, 
   AddIcon, 
-  CreateIcon, 
   EditIcon, 
   SaveIcon, 
-  RemoveIcon, 
-  UpdateIcon,
   SearchIcon 
 } from "../components/layout/Icons";
 
@@ -26,7 +23,7 @@ import {
 
 import { Card } from "@/components/ui/card";
 
-// Dummy Data Sheet to simulate future Supabase fetching
+// Dummy Data Fallback
 const dummyPurchases = [
   {
     id: "VP-1001",
@@ -45,34 +42,14 @@ const dummyPurchases = [
     balanceOwed: 0,
     status: "Paid",
     paymentMethod: "Bank Transfer",
-  },
-  {
-    id: "VP-1002",
-    date: "2026-07-28",
-    invoice: "INV-2026-089",
-    supplier: "Godagari Health Vendors",
-    category: "Medical Hardware",
-    itemName: "Security Equipment",
-    quantity: 12,
-    bonus: 0,
-    wholesale: 45000,
-    vatTotal: 6750,
-    discount: 500,
-    totalAmount: 51250,
-    amountPaid: 25000,
-    balanceOwed: 26250,
-    status: "Partial",
-    paymentMethod: "e-GP Portal",
+    purchaseCostPerUnit: 29.54
   }
 ];
 
 export default function VendorPurchase() {
     const navigate = useNavigate();
     
-    // Main state holding the ledger data
-    const [purchases, setPurchases] = useState(dummyPurchases);
-    
-    // State to hold temporary edits before saving to the "database"
+    const [purchases, setPurchases] = useState([]);
     const [editData, setEditData] = useState([]);
     
     const [isEditing, setIsEditing] = useState(false);
@@ -89,20 +66,12 @@ export default function VendorPurchase() {
     const [categories, setCategories] = useState([]);
     const [suppliers, setSuppliers] = useState([]);
 
-    // Initialize dropdowns and load data on mount
     useEffect(() => {
-        // Extract unique categories and suppliers
-        const uniqueCategories = [...new Set(dummyPurchases.map(item => item.category))];
-        const uniqueSuppliers = [...new Set(dummyPurchases.map(item => item.supplier))];
-        
-        setCategories(uniqueCategories);
-        setSuppliers(uniqueSuppliers);
-        
         fetchPurchasesData();
+        handleUpdateDate();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Formats current date as dd-mmm-yyyy
     const handleUpdateDate = () => {
         const today = new Date();
         const day = String(today.getDate()).padStart(2, '0');
@@ -111,75 +80,100 @@ export default function VendorPurchase() {
         setLastUpdated(`${day}-${month}-${year}`);
     };
 
-    // Supabase fetch with dynamic filtering & Dummy Data Fallback
     const fetchPurchasesData = async () => {
         try {
-            if (!supabase) return;
+            if (!supabase) {
+                console.warn("Supabase client not connected. Using fallback data.");
+                setPurchases(dummyPurchases);
+                return;
+            }
             
-            // Build dynamic Supabase query base
-            let query = supabase.from('vendor_purchases').select('*');
+            // 1. Fetch Line Items and Join the Parent Invoice Header
+            let query = supabase
+                .from('vendor_purchase_items')
+                .select(`
+                    *,
+                    vendor_invoices!inner (
+                        date,
+                        invoice_no,
+                        supplier,
+                        payment_method,
+                        grand_total,
+                        amount_paid,
+                        balance_owed,
+                        status
+                    )
+                `)
+                .order('created_at', { ascending: false });
 
+            // Apply Filters (filtering on joined table requires specific syntax)
             if (searchCategory) query = query.eq('category', searchCategory);
-            if (searchSupplier) query = query.eq('supplier', searchSupplier);
-            if (searchFromDate) query = query.gte('date', searchFromDate);
-            if (searchToDate) query = query.lte('date', searchToDate);
+            if (searchSupplier) query = query.eq('vendor_invoices.supplier', searchSupplier);
+            if (searchFromDate) query = query.gte('vendor_invoices.date', searchFromDate);
+            if (searchToDate) query = query.lte('vendor_invoices.date', searchToDate);
             
-            query = query.order('id', { ascending: false });
             const { data, error } = await query;
             
             if (error) throw error;
+            
             if (data && data.length > 0) {
-                setPurchases(data);
+                // Flatten relational data for the UI Table
+                const formattedData = data.map(item => ({
+                    id: item.id,
+                    invoice_id: item.invoice_id,
+                    date: item.vendor_invoices.date,
+                    invoice: item.vendor_invoices.invoice_no,
+                    supplier: item.vendor_invoices.supplier,
+                    category: item.category,
+                    itemName: item.item_name,
+                    quantity: item.qty_unit,
+                    bonus: item.bonus_unit,
+                    wholesale: item.wholesale_price,
+                    vatTotal: item.allocated_vat,
+                    discount: item.allocated_discount,
+                    totalAmount: item.line_total,
+                    amountPaid: item.vendor_invoices.amount_paid,
+                    balanceOwed: item.vendor_invoices.balance_owed,
+                    purchaseCostPerUnit: item.landed_cost_per_unit,
+                    status: item.vendor_invoices.status,
+                    paymentMethod: item.vendor_invoices.payment_method
+                }));
+                
+                setPurchases(formattedData);
+
+                // Populate dynamic dropdowns from fetched data
+                setCategories([...new Set(formattedData.map(item => item.category))]);
+                setSuppliers([...new Set(formattedData.map(item => item.supplier))]);
             } else {
                 setPurchases([]); 
             }
         } catch (error) {
-            console.error('Error fetching purchases from Supabase:', error.message);
-            
-            // FALLBACK logic: filter dummy data
-            let filtered = [...dummyPurchases];
-            if (searchCategory) filtered = filtered.filter(item => item.category === searchCategory);
-            if (searchSupplier) filtered = filtered.filter(item => item.supplier === searchSupplier);
-            if (searchFromDate) filtered = filtered.filter(item => item.date >= searchFromDate);
-            if (searchToDate) filtered = filtered.filter(item => item.date <= searchToDate);
-            
-            setPurchases(filtered);
+            console.error('Error fetching relational data:', error.message);
+            setPurchases(dummyPurchases);
         }
     };
 
-    // Handle Toggling Edit/Save Mode
     const toggleEditMode = async () => {
         if (isEditing) {
-            // User clicked 'Save'
             setIsSaving(true);
             try {
-                // Save locally first
+                // Warning: Inline editing on relational data requires complex recalculations.
+                // Currently, this only saves changes locally for preview. 
+                // To update Supabase safely, you must trigger a full proration recalculation 
+                // or restrict editing to non-calculated fields (like item_name or category).
                 setPurchases(editData);
-                console.log("Data saved:", editData);
-                
-                if (supabase) {
-                    /* Uncomment when table is ready
-                    const { error } = await supabase
-                        .from('vendor_purchases')
-                        .upsert(editData, { onConflict: 'id' });
-                    if (error) throw error;
-                    */
-                    handleUpdateDate();
-                }
+                handleUpdateDate();
             } catch (err) {
-                console.error("Supabase request failed:", err.message);
+                console.error("Save failed:", err.message);
             } finally {
                 setIsSaving(false);
             }
         } else {
-            // User clicked 'Edit', populate editData with current table data
             setEditData([...purchases]);
         }
-        
         setIsEditing(!isEditing);
     };
 
-    // Handle input changes for the rows currently being edited
     const handleInputChange = (e, id, field) => {
         const value = e.target.value;
         setEditData((prevEditData) =>
@@ -189,7 +183,6 @@ export default function VendorPurchase() {
         );
     };
 
-    // Common styling for the inline edit inputs
     const baseInputStyle = "w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors";
     const numInputStyle = `${baseInputStyle} text-right w-20`;
 
@@ -205,7 +198,6 @@ export default function VendorPurchase() {
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-1">
                         <div className="flex flex-row sm:flex-row gap-1">
-                            {/* Sync */}
                             <AnimatedIconButton 
                                 icon={SyncIcon} 
                                 title="Sync Database"
@@ -219,8 +211,6 @@ export default function VendorPurchase() {
                                     handleUpdateDate();
                                 }}
                             />
-
-                            {/* Add Purchase */}
                             <AnimatedIconButton 
                                 icon={AddIcon} 
                                 title="Add Purchase"
@@ -232,7 +222,6 @@ export default function VendorPurchase() {
                             />
                         </div>
 
-                        {/* Edit/Save Cycle */}
                         <AnimatedIconButton 
                             icon={isEditing ? SaveIcon : EditIcon} 
                             title={isEditing ? 'Save' : 'Edit'}
@@ -246,7 +235,6 @@ export default function VendorPurchase() {
                     </div>
                 </div>
                 
-                {/* Responsive Filter Card */}
                 <Card className="w-full p-2 mt-2">
                     <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
                         <div className="flex flex-col flex-1 w-full">
@@ -312,7 +300,7 @@ export default function VendorPurchase() {
                                 animationDuration={300}
                                 onClick={fetchPurchasesData}
                                 aria-label="Search"
-                                />
+                            />
                         </div>
                     </div>
                 </Card>
@@ -335,7 +323,7 @@ export default function VendorPurchase() {
                             <TableHead className="text-right">Total Amount</TableHead>
                             <TableHead className="text-right">Amount Paid</TableHead>
                             <TableHead className="text-right">Balance Owed</TableHead>
-                            <TableHead className="text-wrap">Purchase Cost/Unit</TableHead>
+                            <TableHead className="text-right text-wrap">Purchase Cost/Unit</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Payment Method</TableHead>
                         </TableRow>
@@ -349,35 +337,17 @@ export default function VendorPurchase() {
                         </TableRow>
                         ) : (
                         purchases.map((row) => {
-                            // If editing, pull the row's state from editData, otherwise use the saved purchases state
                             const activeData = isEditing ? editData.find((d) => d.id === row.id) : row;
-
-                            // Safety fallback if activeData is undefined during rapid toggles
                             if (!activeData) return null;
 
                             return (
                             <TableRow key={row.id}>
-                                <TableCell>
-                                {isEditing ? (
-                                    <input type="date" className={baseInputStyle} value={activeData.date} onChange={(e) => handleInputChange(e, row.id, "date")} />
-                                ) : (
-                                    activeData.date
-                                )}
-                                </TableCell>
-                                <TableCell>
-                                {isEditing ? (
-                                    <input type="text" className={baseInputStyle} value={activeData.invoice} onChange={(e) => handleInputChange(e, row.id, "invoice")} />
-                                ) : (
-                                    activeData.invoice
-                                )}
-                                </TableCell>
-                                <TableCell>
-                                {isEditing ? (
-                                    <input type="text" className={baseInputStyle} value={activeData.supplier} onChange={(e) => handleInputChange(e, row.id, "supplier")} />
-                                ) : (
-                                    activeData.supplier
-                                )}
-                                </TableCell>
+                                {/* Header Fields (Locked for data integrity during inline edits) */}
+                                <TableCell>{activeData.date}</TableCell>
+                                <TableCell>{activeData.invoice}</TableCell>
+                                <TableCell>{activeData.supplier}</TableCell>
+
+                                {/* Line Item Fields (Editable) */}
                                 <TableCell>
                                 {isEditing ? (
                                     <input type="text" className={baseInputStyle} value={activeData.category} onChange={(e) => handleInputChange(e, row.id, "category")} />
@@ -410,38 +380,22 @@ export default function VendorPurchase() {
                                 {isEditing ? (
                                     <input type="number" className={numInputStyle} value={activeData.wholesale} onChange={(e) => handleInputChange(e, row.id, "wholesale")} />
                                 ) : (
-                                    activeData.wholesale
-                                )}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                {isEditing ? (
-                                    <input type="number" className={numInputStyle} value={activeData.vatTotal} onChange={(e) => handleInputChange(e, row.id, "vatTotal")} />
-                                ) : (
-                                    activeData.vatTotal
-                                )}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                {isEditing ? (
-                                    <input type="number" className={numInputStyle} value={activeData.discount} onChange={(e) => handleInputChange(e, row.id, "discount")} />
-                                ) : (
-                                    activeData.discount
+                                    Number(activeData.wholesale).toFixed(2)
                                 )}
                                 </TableCell>
                                 
-                                {/* Non-Editable Auto-Calculated/Static Fields */}
-                                <TableCell className="text-right font-semibold">{activeData.totalAmount}</TableCell>
-
-                                {/* Final Editable Field */}
-                                <TableCell className="text-right">
-                                {isEditing ? (
-                                    <input type="number" className={numInputStyle} value={activeData.amountPaid} onChange={(e) => handleInputChange(e, row.id, "amountPaid")} />
-                                ) : (
-                                    activeData.amountPaid
-                                )}
+                                <TableCell className="text-right">{Number(activeData.vatTotal).toFixed(2)}</TableCell>
+                                <TableCell className="text-right">{Number(activeData.discount).toFixed(2)}</TableCell>
+                                <TableCell className="text-right font-semibold">{Number(activeData.totalAmount).toFixed(2)}</TableCell>
+                                
+                                {/* Header Fields (Locked) */}
+                                <TableCell className="text-right">{Number(activeData.amountPaid).toFixed(2)}</TableCell>
+                                <TableCell className="text-right">{Number(activeData.balanceOwed).toFixed(2)}</TableCell>
+                                
+                                <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
+                                    {Number(activeData.purchaseCostPerUnit).toFixed(2)}
                                 </TableCell>
-
-                                {/* Remaining Static Fields */}
-                                <TableCell className="text-right">{activeData.balanceOwed}</TableCell>
+                                
                                 <TableCell>{activeData.status}</TableCell>
                                 <TableCell>{activeData.paymentMethod}</TableCell>
                             </TableRow>

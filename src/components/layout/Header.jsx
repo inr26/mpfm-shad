@@ -26,7 +26,10 @@ export default function Header() {
       if (user) {
         setUserEmail(user.email)
       } else if (error) {
-        console.error("Error fetching user:", error)
+        // Suppress the expected missing session error for unauthenticated users
+        if (error.name !== 'AuthSessionMissingError' && error.message !== 'Auth session missing!') {
+            console.error("Error fetching user:", error)
+        }
         setUserEmail("Not logged in")
       }
     }

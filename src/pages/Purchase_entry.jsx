@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button"
 
 import {
@@ -31,42 +32,18 @@ import {
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 
 import { 
-  SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
-  EditIcon, 
-  SaveIcon, 
-  RemoveIcon, 
-  UpdateIcon,
-  SearchIcon,
   GoToIcon 
 } from "../components/layout/Icons";
-
-const DUMMY_SUPPLIERS = [
-    { id: 1, name: "AgroVet Ltd." },
-    { id: 2, name: "Poultry Feed Co." },
-    { id: 3, name: "MediCare Pharma" },
-    { id: 4, name: "National Poultry Traders" }
-];
-
-const DUMMY_PRODUCTS = [
-    { id: 101, name: "Broiler Starter 50kg" },
-    { id: 102, name: "Layer Layer 50kg" },
-    { id: 103, name: "Amoxicillin 100g" },
-    { id: 104, name: "Vitamin B-Complex" }
-];
-
-const DUMMY_PAYMENT_METHODS = [
-    { id: "pm1", method: "Cash" },
-    { id: "pm2", method: "Bank Transfer" },
-    { id: "pm3", method: "Mobile Money (bKash/Nagad)" },
-    { id: "pm4", method: "Cheque" },
-    { id: "pm5", method: "Credit / Due" }
-];
 
 export default function Purchase_entry () {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const navigate = useNavigate();
+    
+    // Dynamic Dropdown States
+    const [suppliersList, setSuppliersList] = useState([]);
+    const [productsList, setProductsList] = useState([]);
+    const [paymentMethodsList, setPaymentMethodsList] = useState([]);
+    const [productCategoriesList, setProductCategoriesList] = useState([]);
     
     const getTodayDate = () => {
         const today = new Date();
@@ -93,23 +70,77 @@ export default function Purchase_entry () {
     // Modal product entry state
     const [currentProduct, setCurrentProduct] = useState({
         itemName: "",
+        category: "", 
         unit: "",
         bonusUnit: "",
         unitPrice: "",
-        vat: "",      // Per Unit
-        discount: ""  // Per Unit
+        vat: "",      
+        discount: ""  
     });
 
+    // --- FETCH EXISTING DROPDOWN DATA ON MOUNT ---
+    useEffect(() => {
+        const fetchDropdownData = async () => {
+            try {
+                // Fetch unique suppliers from previous invoices
+                const { data: supData, error: supError } = await supabase
+                    .from('vendor_invoices')
+                    .select('supplier');
+                
+                if (supError) throw supError;
+                if (supData) {
+                    const uniqueSuppliers = [...new Set(supData.map(item => item.supplier).filter(Boolean))];
+                    setSuppliersList(uniqueSuppliers);
+                }
+
+                // Fetch unique product items from previous purchases
+                const { data: itemData, error: itemError } = await supabase
+                    .from('vendor_purchase_items')
+                    .select('item_name');
+
+                if (itemError) throw itemError;
+                if (itemData) {
+                    const uniqueItems = [...new Set(itemData.map(item => item.item_name).filter(Boolean))];
+                    setProductsList(uniqueItems);
+                }
+
+                // Fetch options from centralized dropdown table
+                const { data: dropdownData, error: dropdownError } = await supabase
+                    .from('dropdown_options')
+                    .select('dropdown_category, dropdown_value');
+
+                if (dropdownError) throw dropdownError;
+                if (dropdownData) {
+                    setPaymentMethodsList(
+                        dropdownData
+                            .filter(d => d.dropdown_category === 'payment_method')
+                            .map(d => d.dropdown_value)
+                    );
+                    setProductCategoriesList(
+                        dropdownData
+                            .filter(d => d.dropdown_category === 'product_category')
+                            .map(d => d.dropdown_value)
+                    );
+                }
+
+            } catch (error) {
+                console.error("Error fetching dropdown data:", error.message);
+            }
+        };
+
+        fetchDropdownData();
+    }, []);
+
     // --- PRORATION ENGINE (Real-Time Calculations) ---
-    
     const globalVatNum = parseFloat(globalVat) || 0;
     const globalDiscountNum = parseFloat(globalDiscount) || 0;
 
     let totalBaseValue = 0;
     let totalDirectVat = 0;
     let totalDirectDiscount = 0;
+    let sumOfProductTotals = 0;
 
-    // Pass 1: Calculate raw totals from user inputs
+    // Pass 1: Calculate raw Product Totals from user inputs
     const baseCart = cart.map(item => {
         const unit = parseFloat(item.unit) || 0;
         const price = parseFloat(item.unitPrice) || 0;
@@ -120,45 +151,41 @@ export default function Purchase_entry () {
         const lineDirectVat = itemVatPerUnit * unit;
         const lineDirectDiscount = itemDiscountPerUnit * unit;
 
+        // Strict Formula: (Qty × Price) + (Qty × VAT/u) - (Qty × Disc/u)
+        const productTotal = lineBaseValue + lineDirectVat - lineDirectDiscount;
+
         totalBaseValue += lineBaseValue;
         totalDirectVat += lineDirectVat;
         totalDirectDiscount += lineDirectDiscount;
+        sumOfProductTotals += productTotal;
 
-        return { ...item, unit, price, lineBaseValue, lineDirectVat, lineDirectDiscount };
-    });
-
-    // Pass 2: Allocate global adjustments and calculate final Landed Cost
-    const calculatedCart = baseCart.map(item => {
-        // Determine this item's percentage weight of the total wholesale value
-        const weight = totalBaseValue > 0 ? (item.lineBaseValue / totalBaseValue) : 0;
-        
-        // Allocate the global invoice adjustments based on weight
-        const allocatedGlobalVat = globalVatNum * weight;
-        const allocatedGlobalDiscount = globalDiscountNum * weight;
-
-        // Final Subtotal for this specific row
-        const finalLineTotal = item.lineBaseValue + item.lineDirectVat - item.lineDirectDiscount + allocatedGlobalVat - allocatedGlobalDiscount;
-        
-        // Calculate precise Landed Cost/Unit including bonus inventory
-        const totalUnits = item.unit + (parseFloat(item.bonusUnit) || 0);
-        const landedCostPerUnit = totalUnits > 0 ? (finalLineTotal / totalUnits) : 0;
-
-        return {
-            ...item,
-            finalLineTotal,
-            landedCostPerUnit
-        };
+        return { ...item, unit, price, lineBaseValue, lineDirectVat, lineDirectDiscount, productTotal };
     });
 
     // Final Invoice Summary Totals
-    const totalInvoiceVat = totalDirectVat + globalVatNum;
-    const totalInvoiceDiscount = totalDirectDiscount + globalDiscountNum;
-    const grandTotal = totalBaseValue + totalInvoiceVat - totalInvoiceDiscount;
+    // Strict Formula: Grand Total = Sum of Products + Global VAT - Global Discount
+    const grandTotal = sumOfProductTotals + globalVatNum - globalDiscountNum;
     const remainingAmount = grandTotal - (parseFloat(paidAmount) || 0);
 
+    // Pass 2: Allocate global adjustments and calculate Purchase Cost/Unit
+    const calculatedCart = baseCart.map(item => {
+        const weight = totalBaseValue > 0 ? (item.lineBaseValue / totalBaseValue) : 0;
+        
+        const allocatedGlobalVat = globalVatNum * weight;
+        const allocatedGlobalDiscount = globalDiscountNum * weight;
+
+        const totalAllocatedCost = item.productTotal + allocatedGlobalVat - allocatedGlobalDiscount;
+        
+        const purchaseCostPerUnit = item.unit > 0 ? (totalAllocatedCost / item.unit) : 0;
+
+        return {
+            ...item,
+            purchaseCostPerUnit,
+            landedCostPerUnit: 0 
+        };
+    });
 
     // --- Handlers ---
-    
     const handlePurchaseDataChange = (e) => {
         const { id, value } = e.target;
         const keyMap = {
@@ -174,6 +201,7 @@ export default function Purchase_entry () {
         const { id, value } = e.target;
         const keyMap = {
             "item-name": "itemName",
+            "item-category": "category",
             "item-unit": "unit",
             "item-bonus-unit": "bonusUnit",
             "purchase-unit-price": "unitPrice",
@@ -187,38 +215,108 @@ export default function Purchase_entry () {
         e.preventDefault();
         if (!currentProduct.itemName || !currentProduct.unitPrice) return;
         
-        // We only push raw string data to the cart state. 
-        // The proration engine handles all math dynamically.
         setCart((prev) => [...prev, { ...currentProduct }]);
-        
-        setCurrentProduct({ itemName: "", unit: "", bonusUnit: "", unitPrice: "", vat: "", discount: "" });
+        setCurrentProduct({ itemName: "", category: "", unit: "", bonusUnit: "", unitPrice: "", vat: "", discount: "" });
         setIsModalOpen(false);
     };
 
+    // Updated to completely reset the form and all fields
     const handleClearList = () => {
         setCart([]);
         setPaidAmount('');
         setGlobalVat('');
         setGlobalDiscount('');
+        
+        // Reset Header Info
+        setPurchaseData({
+            invoiceNo: "",
+            date: getTodayDate(), // Resets to current date
+            supplier: "",
+            paymentMethod: ""
+        });
+
+        // Reset any typed product entries in the modal
+        setCurrentProduct({ 
+            itemName: "", 
+            category: "", 
+            unit: "", 
+            bonusUnit: "", 
+            unitPrice: "", 
+            vat: "", 
+            discount: "" 
+        });
     };
 
-    const handleSavePurchase = () => {
-        // Send the fully calculated cart to Supabase to ensure landed costs are saved perfectly
-        const finalData = {
-            ...purchaseData,
-            items: calculatedCart, 
-            summary: {
-                totalBaseValue,
-                globalVat: globalVatNum,
-                globalDiscount: globalDiscountNum,
-                totalInvoiceVat,
-                totalInvoiceDiscount,
-                grandTotal,
-                paidAmount: parseFloat(paidAmount) || 0,
-                remainingAmount
+    const handleSavePurchase = async () => {
+        try {
+            if (calculatedCart.length === 0) {
+                alert("Cart is empty!");
+                return;
             }
-        };
-        console.log("Saving to Supabase...", finalData);
+
+            // 1. Insert the Invoice Header
+            const { data: invoiceData, error: invoiceError } = await supabase
+                .from('vendor_invoices')
+                .insert([{
+                    invoice_no: purchaseData.invoiceNo,
+                    date: purchaseData.date,
+                    supplier: purchaseData.supplier,
+                    payment_method: purchaseData.paymentMethod,
+                    global_vat: globalVatNum,
+                    global_discount: globalDiscountNum,
+                    grand_total: grandTotal,
+                    amount_paid: parseFloat(paidAmount) || 0
+                }])
+                .select(); 
+
+            if (invoiceError) throw invoiceError;
+
+            const generatedInvoiceId = invoiceData[0].id;
+
+            // 2. Format and Insert the Line Items
+            const itemsToInsert = calculatedCart.map(item => ({
+                invoice_id: generatedInvoiceId,
+                item_name: item.itemName,
+                category: item.category || "Uncategorized", 
+                qty_unit: item.unit,
+                bonus_unit: parseFloat(item.bonusUnit) || 0,
+                wholesale_price: item.unitPrice,
+                allocated_vat: item.lineDirectVat, 
+                allocated_discount: item.lineDirectDiscount,
+                line_total: item.productTotal, 
+                purchase_cost_per_unit: item.purchaseCostPerUnit
+            }));
+
+            const { error: itemsError } = await supabase
+                .from('vendor_purchase_items')
+                .insert(itemsToInsert);
+
+            if (itemsError) throw itemsError;
+
+            alert("Purchase successfully saved to database!");
+
+            // Optimistic Updates: add newly typed suppliers/items to the dropdown arrays instantly
+            if (purchaseData.supplier && !suppliersList.includes(purchaseData.supplier)) {
+                setSuppliersList(prev => [...prev, purchaseData.supplier]);
+            }
+
+            setProductsList(prev => {
+                const updatedList = [...prev];
+                calculatedCart.forEach(item => {
+                    if (item.itemName && !updatedList.includes(item.itemName)) {
+                        updatedList.push(item.itemName);
+                    }
+                });
+                return updatedList;
+            });
+
+            // Clears the form entirely after a successful save
+            handleClearList(); 
+
+        } catch (error) {
+            console.error("Database save failed:", error.message);
+            alert("Error saving data: " + error.message);
+        }
     };
 
     return (
@@ -271,6 +369,7 @@ export default function Purchase_entry () {
                                 id="purchase-inv"
                                 value={purchaseData.invoiceNo} 
                                 onChange={handlePurchaseDataChange}
+                                required
                                 className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500" 
                             />
                         </div>
@@ -279,6 +378,7 @@ export default function Purchase_entry () {
                             <input 
                                 type="date" 
                                 id="entry-date"
+                                required
                                 value={purchaseData.date} 
                                 onChange={handlePurchaseDataChange}
                                 className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500" 
@@ -295,25 +395,29 @@ export default function Purchase_entry () {
                                 list="supplier-list" 
                                 value={purchaseData.supplier} 
                                 onChange={handlePurchaseDataChange} 
-                                placeholder="Search or type..." 
+                                placeholder="Search, select, or type new..." 
+                                required
                             />
+                            {/* Datalist populated from Supabase */}
                             <datalist id="supplier-list">
-                                {DUMMY_SUPPLIERS.map(sup => (
-                                    <option key={sup.id} value={sup.name} />
+                                {suppliersList.map(sup => (
+                                    <option key={sup} value={sup} />
                                 ))}
                             </datalist>
                         </div>
                         <div className="flex flex-col w-full sm:w-1/2">
-                            <label htmlFor="payment-method" className="text-sm font-medium text-foreground">Payment Method</label>
+                            <label htmlFor="payment-method" className="flex gap-1 text-sm font-medium text-foreground">Payment Method<p className="text-cancelBtn">*</p></label>
                             <select 
                                 id="payment-method"
+                                required
                                 value={purchaseData.paymentMethod}
                                 onChange={handlePurchaseDataChange}
                                 className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                             >
                                 <option value="" disabled>Select payment method...</option>
-                                {DUMMY_PAYMENT_METHODS.map(method => (
-                                    <option key={method.id} value={method.method}>{method.method}</option>
+                                {/* Populated from dropdown_options table */}
+                                {paymentMethodsList.map((method, index) => (
+                                    <option key={index} value={method}>{method}</option>
                                 ))}
                             </select>
                         </div>
@@ -341,12 +445,15 @@ export default function Purchase_entry () {
                             <TableHead className="w-[8%] text-right">Disc/u</TableHead>
                             <TableHead className="w-[12%] text-right">Sub-Total</TableHead>
                             <TableHead className="w-[16%] text-right font-bold text-blue-600 dark:text-blue-400">Landed Cost/u</TableHead>
+                            <TableHead className="text-wrap w-[16%] text-right font-bold text-blue-600 dark:text-blue-400">
+                                Purchase Cost/Unit
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {calculatedCart.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={9} className="empty-purchase text-center py-8 text-muted-foreground">
+                                <TableCell colSpan={10} className="empty-purchase text-center py-8 text-muted-foreground">
                                     No items added yet. Click "Add product..." to begin.
                                 </TableCell>
                             </TableRow>
@@ -360,9 +467,12 @@ export default function Purchase_entry () {
                                     <TableCell className="text-right">{item.unitPrice}</TableCell>
                                     <TableCell className="text-right">{item.vat || 0}</TableCell>
                                     <TableCell className="text-right">{item.discount || 0}</TableCell>
-                                    <TableCell className="text-right font-medium">{item.finalLineTotal.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right font-medium">{item.productTotal.toFixed(2)}</TableCell>
                                     <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
-                                        {item.landedCostPerUnit.toFixed(2)}
+                                        {(item.landedCostPerUnit || 0).toFixed(2)}
+                                    </TableCell>
+                                    <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
+                                        {(item.purchaseCostPerUnit || 0).toFixed(2)}
                                     </TableCell>
                                 </TableRow>
                             ))
@@ -370,7 +480,7 @@ export default function Purchase_entry () {
                     </TableBody>
                     <TableFooter className="py-2 px-4 border-t-2">
                         <TableRow>
-                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
                             <TableCell>
                                 <input 
@@ -383,7 +493,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
                             <TableCell>
                                 <input 
@@ -396,7 +506,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
                             <TableCell>
                                 <input 
@@ -407,7 +517,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
                             <TableCell>
                                 <input 
@@ -420,7 +530,7 @@ export default function Purchase_entry () {
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={7}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
                             <TableCell>
                                 <input 
@@ -435,7 +545,7 @@ export default function Purchase_entry () {
                 </Table>
                 
                 <div className="flex w-full justify-end gap-2 mt-4 p-4 border-t bg-muted/30">
-                    <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
+                    <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Form</Button>
                     <Button onClick={handleSavePurchase} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98] px-8">Save</Button>
                 </div>
             </div>
@@ -458,18 +568,18 @@ export default function Purchase_entry () {
                                     value={currentProduct.itemName}
                                     onChange={handleProductChange}
                                     className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
-                                    placeholder="Search or type..."
+                                    placeholder="Search, select, or type new..."
                                     required
                                 />
                                 <datalist id="item-list">
-                                    {DUMMY_PRODUCTS.map(prod => (
-                                        <option key={prod.id} value={prod.name} />
+                                    {productsList.map(prod => (
+                                        <option key={prod} value={prod} />
                                     ))}
                                 </datalist>
                             </div>
                             
                             <div className="flex gap-2 w-full">
-                                <div className="flex flex-col gap-1 w-1/2">
+                                <div className="flex flex-col gap-1 w-1/3">
                                     <label htmlFor="item-unit" className="text-sm font-medium text-foreground">Quantity</label>
                                     <input 
                                         type="number" 
@@ -480,8 +590,8 @@ export default function Purchase_entry () {
                                         required
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1 w-1/2">
-                                    <label htmlFor="item-bonus-unit" className="text-sm font-medium text-foreground">Bonus Quantity</label>
+                                <div className="flex flex-col gap-1 w-1/3">
+                                    <label htmlFor="item-bonus-unit" className="text-sm font-medium text-foreground">Bonus Qty.</label>
                                     <input 
                                         type="number" 
                                         id="item-bonus-unit" 
@@ -489,6 +599,24 @@ export default function Purchase_entry () {
                                         onChange={handleProductChange}
                                         className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     />
+                                </div>
+                                <div className="flex flex-col gap-1 w-1/3">
+                                    <label htmlFor="item-category" className="text-sm font-medium text-foreground">Category</label>
+                                    <input 
+                                        type="text" 
+                                        id="item-category" 
+                                        list="category-list"
+                                        value={currentProduct.category}
+                                        onChange={handleProductChange}
+                                        placeholder="Select/type..."
+                                        className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                    />
+                                    {/* Populated from dropdown_options table */}
+                                    <datalist id="category-list">
+                                        {productCategoriesList.map((cat, i) => (
+                                            <option key={i} value={cat} />
+                                        ))}
+                                    </datalist>
                                 </div>
                             </div>
                             
