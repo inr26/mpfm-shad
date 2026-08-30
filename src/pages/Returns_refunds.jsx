@@ -217,7 +217,7 @@ export default function ReturnsRefunds() {
     <div className="space-y-4 max-w-5xl mx-auto">
       
       {/* Header */}
-      <div className="flex justify-between items-center w-full pb-2 border-border">
+      <div className="flex justify-between items-center w-full border-border">
         <div className="flex flex-col text-foreground">
           <span className="text-2xl font-bold">Farmer Returns & Refunds</span>
           <span className="text-sm text-muted-foreground">Process partial or full invoice returns</span>
@@ -250,10 +250,10 @@ export default function ReturnsRefunds() {
 
       {/* MULTI-CRITERIA SEARCH CARD */}
       <Card className="p-2">
-        <CardHeader className="pb-2">
+        <CardHeader className="">
           <CardTitle className="text-lg">Find Original Invoice</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end pt-2">
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
           
           <div className="flex flex-col w-full">
             <label htmlFor="search-inv" className="text-sm font-medium text-foreground mb-1">Invoice #</label>
@@ -264,7 +264,7 @@ export default function ReturnsRefunds() {
               placeholder="e.g. 1035"
               value={searchInv}
               onChange={(e) => setSearchInv(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="inv-list">
@@ -281,7 +281,7 @@ export default function ReturnsRefunds() {
               placeholder="e.g. Jobayer..."
               value={searchFarmer}
               onChange={(e) => setSearchFarmer(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="farmer-list">
@@ -298,7 +298,7 @@ export default function ReturnsRefunds() {
               placeholder="e.g. Vushi..."
               value={searchProduct}
               onChange={(e) => setSearchProduct(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="product-list">
@@ -313,7 +313,7 @@ export default function ReturnsRefunds() {
               type="date"
               value={searchFrom}
               onChange={(e) => setSearchFrom(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -324,11 +324,11 @@ export default function ReturnsRefunds() {
               type="date"
               value={searchTo}
               onChange={(e) => setSearchTo(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
-          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end mt-2">            
+          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end">            
             <AnimatedIconButton 
                 icon={isSearching ? SyncIcon : SearchIcon} 
                 title={isSearching ? "Searching..." : "Search"}
@@ -377,7 +377,7 @@ export default function ReturnsRefunds() {
                         <TableCell className="text-center">
                           <Button 
                             size="sm" 
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-md"
                             onClick={() => handleSelectInvoice(inv)}
                           >
                             Select
@@ -398,7 +398,7 @@ export default function ReturnsRefunds() {
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           
           <div className="flex justify-start">
-            <Button variant="outline" size="sm" onClick={() => setSelectedInvoice(null)}>
+            <Button className="rounded-sm" variant="outline" size="sm" onClick={() => setSelectedInvoice(null)}>
               &larr; Back to Search Results
             </Button>
           </div>
@@ -518,7 +518,7 @@ export default function ReturnsRefunds() {
               </div>
             </CardContent>
             
-            <CardFooter className="flex justify-between bg-muted/20 border-t border-border pt-4">
+            <CardFooter className="flex justify-between bg-muted/20 border-t border-border p-2">
               <Button 
                 variant="default" 
                 onClick={handleClear}

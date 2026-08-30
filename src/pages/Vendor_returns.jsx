@@ -234,7 +234,7 @@ export default function VendorReturns() {
     <div className="space-y-4 max-w-5xl mx-auto">
       
       {/* Header */}
-      <div className="flex justify-between items-center w-full pb-2 border-border">
+      <div className="flex justify-between items-center w-full border-border">
         <div className="flex flex-col text-foreground">
           <span className="text-2xl font-bold">Purchase Returns (Vendor/Supplier)</span>
           <span className="text-sm text-muted-foreground">Return inventory to suppliers and generate Debit Notes</span>
@@ -267,10 +267,10 @@ export default function VendorReturns() {
 
       {/* MULTI-CRITERIA VENDOR SEARCH CARD */}
       <Card className="p-2">
-        <CardHeader className="pb-2">
+        <CardHeader className="">
           <CardTitle className="text-lg">Find Original Purchase Bill</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end pt-2">
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
           
           <div className="flex flex-col w-full">
             <label htmlFor="search-bill" className="text-sm font-medium text-foreground mb-1">Purchase Bill #</label>
@@ -281,7 +281,7 @@ export default function VendorReturns() {
               placeholder="e.g. PB-2026-101"
               value={searchBill}
               onChange={(e) => setSearchBill(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="bill-list">
@@ -298,7 +298,7 @@ export default function VendorReturns() {
               placeholder="e.g. Square Pharma..."
               value={searchVendor}
               onChange={(e) => setSearchVendor(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="vendor-list">
@@ -315,7 +315,7 @@ export default function VendorReturns() {
               placeholder="e.g. Renamox..."
               value={searchProduct}
               onChange={(e) => setSearchProduct(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
               onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
             />
             <datalist id="product-list">
@@ -330,7 +330,7 @@ export default function VendorReturns() {
               type="date"
               value={searchFrom}
               onChange={(e) => setSearchFrom(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
             />
           </div>
 
@@ -341,11 +341,11 @@ export default function VendorReturns() {
               type="date"
               value={searchTo}
               onChange={(e) => setSearchTo(e.target.value)}
-              className="w-full rounded p-2 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
+              className="w-full rounded p-1 border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary text-sm"
             />
           </div>
 
-          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end mt-2">            
+          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end">            
             <AnimatedIconButton 
                 icon={isSearching ? SyncIcon : SearchIcon} 
                 title={isSearching ? "Searching..." : "Search"}
@@ -393,7 +393,7 @@ export default function VendorReturns() {
                         <TableCell className="text-center">
                           <Button 
                             size="sm" 
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-md"
                             onClick={() => handleSelectBill(bill)}
                           >
                             Select Bill
@@ -414,7 +414,7 @@ export default function VendorReturns() {
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           
           <div className="flex justify-start">
-            <Button variant="outline" size="sm" onClick={() => setSelectedBill(null)}>
+            <Button className="rounded-sm" variant="outline" size="sm" onClick={() => setSelectedBill(null)}>
               &larr; Back to Search Results
             </Button>
           </div>
@@ -546,7 +546,7 @@ export default function VendorReturns() {
               </div>
             </CardContent>
             
-            <CardFooter className="flex justify-between bg-muted/20 border-t border-border pt-4">
+            <CardFooter className="flex justify-between bg-muted/20 border-t border-border p-2">
               <Button 
                 variant="default" 
                 onClick={handleClear}
