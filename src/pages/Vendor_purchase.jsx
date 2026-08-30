@@ -134,7 +134,7 @@ export default function VendorPurchase() {
                     totalAmount: item.line_total,
                     amountPaid: item.vendor_invoices.amount_paid,
                     balanceOwed: item.vendor_invoices.balance_owed,
-                    purchaseCostPerUnit: item.landed_cost_per_unit,
+                    purchaseCostPerUnit: item.purchase_cost_per_unit, // <-- FIXED THIS LINE
                     status: item.vendor_invoices.status,
                     paymentMethod: item.vendor_invoices.payment_method
                 }));
@@ -396,7 +396,13 @@ export default function VendorPurchase() {
                                     {Number(activeData.purchaseCostPerUnit).toFixed(2)}
                                 </TableCell>
                                 
-                                <TableCell>{activeData.status}</TableCell>
+                                <TableCell className={`font-semibold ${
+                                    activeData.status?.toLowerCase() === 'paid' ? 'text-green-600 dark:text-green-400' : 
+                                    activeData.status?.toLowerCase() === 'due' ? 'text-red-600 dark:text-red-400' : 
+                                    'text-gray-600 dark:text-gray-400'
+                                }`}>
+                                    {activeData.status}
+                                </TableCell>
                                 <TableCell>{activeData.paymentMethod}</TableCell>
                             </TableRow>
                             );
