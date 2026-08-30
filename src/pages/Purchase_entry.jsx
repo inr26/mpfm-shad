@@ -56,9 +56,17 @@ const DUMMY_PRODUCTS = [
     { id: 104, name: "Vitamin B-Complex" }
 ];
 
+const DUMMY_PAYMENT_METHODS = [
+    { id: "pm1", method: "Cash" },
+    { id: "pm2", method: "Bank Transfer" },
+    { id: "pm3", method: "Mobile Money (bKash/Nagad)" },
+    { id: "pm4", method: "Cheque" },
+    { id: "pm5", method: "Credit / Due" }
+];
+
 export default function Purchase_entry () {
-    // Modal visibility state
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const navigate = useNavigate();
     
     const getTodayDate = () => {
         const today = new Date();
@@ -68,18 +76,19 @@ export default function Purchase_entry () {
         return `${yyyy}-${mm}-${dd}`;
     };
 
-    const navigate = useNavigate();
-    
     // Main form state
     const [purchaseData, setPurchaseData] = useState({
         invoiceNo: "",
         date: getTodayDate(),
-        supplier: ""
+        supplier: "",
+        paymentMethod: ""
     });
 
-    // Cart & Calculation states
+    // Cart & Global Adjustment states
     const [cart, setCart] = useState([]);
     const [paidAmount, setPaidAmount] = useState('');
+    const [globalVat, setGlobalVat] = useState('');
+    const [globalDiscount, setGlobalDiscount] = useState('');
 
     // Modal product entry state
     const [currentProduct, setCurrentProduct] = useState({
@@ -87,28 +96,80 @@ export default function Purchase_entry () {
         unit: "",
         bonusUnit: "",
         unitPrice: "",
-        vat: "",
-        discount: ""
+        vat: "",      // Per Unit
+        discount: ""  // Per Unit
     });
 
-    // --- Calculations ---
-    const totalVat = cart.reduce((sum, item) => sum + (parseFloat(item.vat) || 0), 0);
-    const totalDiscount = cart.reduce((sum, item) => sum + (parseFloat(item.discount) || 0), 0);
-    const grandTotal = cart.reduce((sum, item) => sum + item.subTotal, 0);
+    // --- PRORATION ENGINE (Real-Time Calculations) ---
+    
+    const globalVatNum = parseFloat(globalVat) || 0;
+    const globalDiscountNum = parseFloat(globalDiscount) || 0;
+
+    let totalBaseValue = 0;
+    let totalDirectVat = 0;
+    let totalDirectDiscount = 0;
+
+    // Pass 1: Calculate raw totals from user inputs
+    const baseCart = cart.map(item => {
+        const unit = parseFloat(item.unit) || 0;
+        const price = parseFloat(item.unitPrice) || 0;
+        const itemVatPerUnit = parseFloat(item.vat) || 0;
+        const itemDiscountPerUnit = parseFloat(item.discount) || 0;
+        
+        const lineBaseValue = unit * price;
+        const lineDirectVat = itemVatPerUnit * unit;
+        const lineDirectDiscount = itemDiscountPerUnit * unit;
+
+        totalBaseValue += lineBaseValue;
+        totalDirectVat += lineDirectVat;
+        totalDirectDiscount += lineDirectDiscount;
+
+        return { ...item, unit, price, lineBaseValue, lineDirectVat, lineDirectDiscount };
+    });
+
+    // Pass 2: Allocate global adjustments and calculate final Landed Cost
+    const calculatedCart = baseCart.map(item => {
+        // Determine this item's percentage weight of the total wholesale value
+        const weight = totalBaseValue > 0 ? (item.lineBaseValue / totalBaseValue) : 0;
+        
+        // Allocate the global invoice adjustments based on weight
+        const allocatedGlobalVat = globalVatNum * weight;
+        const allocatedGlobalDiscount = globalDiscountNum * weight;
+
+        // Final Subtotal for this specific row
+        const finalLineTotal = item.lineBaseValue + item.lineDirectVat - item.lineDirectDiscount + allocatedGlobalVat - allocatedGlobalDiscount;
+        
+        // Calculate precise Landed Cost/Unit including bonus inventory
+        const totalUnits = item.unit + (parseFloat(item.bonusUnit) || 0);
+        const landedCostPerUnit = totalUnits > 0 ? (finalLineTotal / totalUnits) : 0;
+
+        return {
+            ...item,
+            finalLineTotal,
+            landedCostPerUnit
+        };
+    });
+
+    // Final Invoice Summary Totals
+    const totalInvoiceVat = totalDirectVat + globalVatNum;
+    const totalInvoiceDiscount = totalDirectDiscount + globalDiscountNum;
+    const grandTotal = totalBaseValue + totalInvoiceVat - totalInvoiceDiscount;
     const remainingAmount = grandTotal - (parseFloat(paidAmount) || 0);
 
-    // Main form handlers
+
+    // --- Handlers ---
+    
     const handlePurchaseDataChange = (e) => {
         const { id, value } = e.target;
         const keyMap = {
             "purchase-inv": "invoiceNo",
             "entry-date": "date",
-            "supplier-entry": "supplier"
+            "supplier-entry": "supplier",
+            "payment-method": "paymentMethod"
         };
         setPurchaseData((prev) => ({ ...prev, [keyMap[id]]: value }));
     };
 
-    // Modal form handlers
     const handleProductChange = (e) => {
         const { id, value } = e.target;
         const keyMap = {
@@ -126,16 +187,10 @@ export default function Purchase_entry () {
         e.preventDefault();
         if (!currentProduct.itemName || !currentProduct.unitPrice) return;
         
-        // Calculate subtotal
-        const unit = parseFloat(currentProduct.unit) || 0;
-        const price = parseFloat(currentProduct.unitPrice) || 0;
-        const vat = parseFloat(currentProduct.vat) || 0;
-        const discount = parseFloat(currentProduct.discount) || 0;
-        const subTotal = (unit * price) + vat - discount;
-
-        setCart((prev) => [...prev, { ...currentProduct, subTotal }]);
+        // We only push raw string data to the cart state. 
+        // The proration engine handles all math dynamically.
+        setCart((prev) => [...prev, { ...currentProduct }]);
         
-        // Reset modal state and close
         setCurrentProduct({ itemName: "", unit: "", bonusUnit: "", unitPrice: "", vat: "", discount: "" });
         setIsModalOpen(false);
     };
@@ -143,26 +198,31 @@ export default function Purchase_entry () {
     const handleClearList = () => {
         setCart([]);
         setPaidAmount('');
+        setGlobalVat('');
+        setGlobalDiscount('');
     };
 
     const handleSavePurchase = () => {
+        // Send the fully calculated cart to Supabase to ensure landed costs are saved perfectly
         const finalData = {
             ...purchaseData,
-            items: cart,
+            items: calculatedCart, 
             summary: {
-                totalVat,
-                totalDiscount,
+                totalBaseValue,
+                globalVat: globalVatNum,
+                globalDiscount: globalDiscountNum,
+                totalInvoiceVat,
+                totalInvoiceDiscount,
                 grandTotal,
                 paidAmount: parseFloat(paidAmount) || 0,
                 remainingAmount
             }
         };
         console.log("Saving to Supabase...", finalData);
-        // Supabase logic goes here
     };
 
     return (
-        <div className="space-y-4 max-w-4xl mx-auto">
+        <div className="space-y-4 max-w-5xl mx-auto">
             <Card className="p-2">
                 <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
                     <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
@@ -202,47 +262,64 @@ export default function Purchase_entry () {
                         </AnimatedIconButton>
                     </div>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-1">
-                    <div className="flex justify-between w-full gap-2">
-                        <div className="flex flex-col w-1/2">
+                <CardContent className="flex flex-col gap-2">
+                    <div className="flex flex-col sm:flex-row justify-between w-full gap-2">
+                        <div className="flex flex-col w-full sm:w-1/2">
                             <label htmlFor="purchase-inv" className="text-sm font-medium text-foreground">Invoice No.</label>
                             <input 
                                 type="number" 
                                 id="purchase-inv"
                                 value={purchaseData.invoiceNo} 
                                 onChange={handlePurchaseDataChange}
-                                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
+                                className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500" 
+                            />
                         </div>
-                        <div className="flex flex-col w-1/2">
-                            <label 
-                                htmlFor="entry-date" 
-                                className="text-sm font-medium text-foreground">Date</label>
+                        <div className="flex flex-col w-full sm:w-1/2">
+                            <label htmlFor="entry-date" className="text-sm font-medium text-foreground">Date</label>
                             <input 
                                 type="date" 
                                 id="entry-date"
                                 value={purchaseData.date} 
                                 onChange={handlePurchaseDataChange}
-                                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
+                                className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500" 
+                            />
                         </div>
                     </div>
-                    <div>
-                        <label htmlFor="supplier-entry" className="text-sm font-medium text-foreground">Supplier/Vendor</label>
-                        <input 
-                            type="text" 
-                            id="supplier-entry"
-                            className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground"
-                            list="supplier-list" 
-                            value={purchaseData.supplier} 
-                            onChange={handlePurchaseDataChange} 
-                            placeholder="Search or type..." />
+                    <div className="flex flex-col sm:flex-row justify-between w-full gap-2">
+                        <div className="flex flex-col w-full sm:w-1/2">
+                            <label htmlFor="supplier-entry" className="text-sm font-medium text-foreground">Supplier/Vendor</label>
+                            <input 
+                                type="text" 
+                                id="supplier-entry"
+                                className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                list="supplier-list" 
+                                value={purchaseData.supplier} 
+                                onChange={handlePurchaseDataChange} 
+                                placeholder="Search or type..." 
+                            />
                             <datalist id="supplier-list">
                                 {DUMMY_SUPPLIERS.map(sup => (
                                     <option key={sup.id} value={sup.name} />
                                 ))}
                             </datalist>
+                        </div>
+                        <div className="flex flex-col w-full sm:w-1/2">
+                            <label htmlFor="payment-method" className="text-sm font-medium text-foreground">Payment Method</label>
+                            <select 
+                                id="payment-method"
+                                value={purchaseData.paymentMethod}
+                                onChange={handlePurchaseDataChange}
+                                className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                            >
+                                <option value="" disabled>Select payment method...</option>
+                                {DUMMY_PAYMENT_METHODS.map(method => (
+                                    <option key={method.id} value={method.method}>{method.method}</option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
                 </CardContent>
-                <CardFooter className="my-2 p-2 align-center justify-center">
+                <CardFooter className="my-2 p-2 align-center justify-center border-t">
                     <Button 
                         type="button"
                         onClick={() => setIsModalOpen(true)}
@@ -251,97 +328,104 @@ export default function Purchase_entry () {
                 </CardFooter>
             </Card>
             
-            <div className="w-full overflow-x-auto">
-                <Table className="w-full table-fixed">
+            <div className="w-full overflow-x-auto rounded-md border">
+                <Table className="w-full table-fixed min-w-[900px]">
                     <TableHeader className="bg-muted">
                         <TableRow>
-                            <TableHead className="text-center w-[5%]">#</TableHead>
-                            <TableHead className="w-[30%]">Item Description</TableHead>
-                            <TableHead className="w-[10%] text-center">Unit</TableHead>
-                            <TableHead className="w-[10%] text-center">Bonus</TableHead>
-                            <TableHead className="w-[15%] text-right">Wholesale ৳</TableHead>
-                            <TableHead className="w-[10%] text-right">VAT</TableHead>
-                            <TableHead className="w-[10%] text-right">Discount</TableHead>
-                            <TableHead className="w-[10%] text-right">Sub-Total</TableHead>
+                            <TableHead className="text-center w-[4%]">#</TableHead>
+                            <TableHead className="w-[24%]">Item Description</TableHead>
+                            <TableHead className="w-[8%] text-center">Unit</TableHead>
+                            <TableHead className="w-[8%] text-center">Bonus</TableHead>
+                            <TableHead className="w-[12%] text-right">Wholesale ৳</TableHead>
+                            <TableHead className="w-[8%] text-right">VAT/u</TableHead>
+                            <TableHead className="w-[8%] text-right">Disc/u</TableHead>
+                            <TableHead className="w-[12%] text-right">Sub-Total</TableHead>
+                            <TableHead className="w-[16%] text-right font-bold text-blue-600 dark:text-blue-400">Landed Cost/u</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {cart.length === 0 ? (
+                        {calculatedCart.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={8} className="empty-purchase text-center py-4 text-muted-foreground">
-                                    No items added yet...
+                                <TableCell colSpan={9} className="empty-purchase text-center py-8 text-muted-foreground">
+                                    No items added yet. Click "Add product..." to begin.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            cart.map((item, index) => (
+                            calculatedCart.map((item, index) => (
                                 <TableRow key={index}>
                                     <TableCell className="text-center">{index + 1}</TableCell>
-                                    <TableCell>{item.itemName}</TableCell>
+                                    <TableCell className="font-medium">{item.itemName}</TableCell>
                                     <TableCell className="text-center">{item.unit}</TableCell>
                                     <TableCell className="text-center">{item.bonusUnit || 0}</TableCell>
                                     <TableCell className="text-right">{item.unitPrice}</TableCell>
                                     <TableCell className="text-right">{item.vat || 0}</TableCell>
                                     <TableCell className="text-right">{item.discount || 0}</TableCell>
-                                    <TableCell className="text-right">{item.subTotal.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right font-medium">{item.finalLineTotal.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right font-bold text-blue-600 dark:text-blue-400">
+                                        {item.landedCostPerUnit.toFixed(2)}
+                                    </TableCell>
                                 </TableRow>
                             ))
                         )}
                     </TableBody>
-                    <TableFooter className="py-2 px-4">
+                    <TableFooter className="py-2 px-4 border-t-2">
                         <TableRow>
-                            <TableCell colSpan={5}></TableCell>
-                            <TableCell colSpan={2} className="text-right font-medium">Total VAT:</TableCell>
+                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded px-2 w-full border border-input bg-background text-foreground text-right"
+                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     type="number" 
-                                    id="total-vat" 
-                                    readOnly 
-                                    value={totalVat} />
+                                    id="global-vat" 
+                                    value={globalVat}
+                                    onChange={(e) => setGlobalVat(e.target.value)}
+                                    placeholder="0.00" />
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={5}></TableCell>
-                            <TableCell colSpan={2} className="text-right font-medium">Total Discount:</TableCell>
+                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded px-2 w-full border border-input bg-background text-foreground text-right" 
+                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500" 
                                     type="number" 
-                                    readOnly 
-                                    value={totalDiscount} />
+                                    id="global-discount" 
+                                    value={globalDiscount}
+                                    onChange={(e) => setGlobalDiscount(e.target.value)}
+                                    placeholder="0.00" />
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={5}></TableCell>
-                            <TableCell colSpan={2} className="text-right font-medium">Grand Total:</TableCell>
+                            <TableCell colSpan={6}></TableCell>
+                            <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded px-2 w-full border border-input bg-background text-foreground text-right" 
-                                    type="number" 
+                                    className="rounded p-1.5 w-full border border-transparent bg-muted text-foreground text-right font-bold" 
+                                    type="text" 
                                     readOnly 
                                     value={grandTotal.toFixed(2)} />
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={5}></TableCell>
+                            <TableCell colSpan={6}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded px-2 w-full border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-right" 
+                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-right" 
                                     type="number"
                                     value={paidAmount}
                                     onChange={(e) => setPaidAmount(e.target.value)}
-                                    placeholder="0"
+                                    placeholder="0.00"
                                 />
                             </TableCell>
                         </TableRow>
                         <TableRow>
-                            <TableCell colSpan={5}></TableCell>
+                            <TableCell colSpan={6}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded px-2 w-full border border-input bg-background text-foreground text-right" 
-                                    type="number" 
+                                    className="rounded p-1.5 w-full border border-transparent bg-muted text-foreground text-right" 
+                                    type="text" 
                                     readOnly
                                     value={remainingAmount.toFixed(2)} 
                                 />
@@ -350,9 +434,9 @@ export default function Purchase_entry () {
                     </TableFooter>
                 </Table>
                 
-                <div className="flex w-full justify-end gap-2 mt-4 p-2">
+                <div className="flex w-full justify-end gap-2 mt-4 p-4 border-t bg-muted/30">
                     <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
-                    <Button onClick={handleSavePurchase} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+                    <Button onClick={handleSavePurchase} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98] px-8">Save</Button>
                 </div>
             </div>
 

@@ -322,7 +322,6 @@ export default function VendorPurchase() {
                 <Table className="vendor-purchase-table table-body">
                     <TableHeader className="bg-muted rounded-md">
                         <TableRow>
-                            <TableHead className="w-[10px]">#</TableHead>
                             <TableHead>Date</TableHead>
                             <TableHead>Invoice #</TableHead>
                             <TableHead>Supplier</TableHead>
@@ -336,7 +335,7 @@ export default function VendorPurchase() {
                             <TableHead className="text-right">Total Amount</TableHead>
                             <TableHead className="text-right">Amount Paid</TableHead>
                             <TableHead className="text-right">Balance Owed</TableHead>
-                            <TableHead>Cost/Unit</TableHead>
+                            <TableHead className="text-wrap">Purchase Cost/Unit</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Payment Method</TableHead>
                         </TableRow>
@@ -349,7 +348,7 @@ export default function VendorPurchase() {
                             </TableCell>
                         </TableRow>
                         ) : (
-                        purchases.map((row, index) => {
+                        purchases.map((row) => {
                             // If editing, pull the row's state from editData, otherwise use the saved purchases state
                             const activeData = isEditing ? editData.find((d) => d.id === row.id) : row;
 
@@ -358,9 +357,6 @@ export default function VendorPurchase() {
 
                             return (
                             <TableRow key={row.id}>
-                                <TableCell>{index + 1}</TableCell>
-                                
-                                {/* Editable Fields based on requirements */}
                                 <TableCell>
                                 {isEditing ? (
                                     <input type="date" className={baseInputStyle} value={activeData.date} onChange={(e) => handleInputChange(e, row.id, "date")} />

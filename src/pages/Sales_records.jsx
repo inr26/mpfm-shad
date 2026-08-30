@@ -329,7 +329,7 @@ export default function SalesRecords() {
                             <TableHead>Notes</TableHead>
                             <TableHead>Stock Check</TableHead>
                             <TableHead>Category</TableHead>
-                            <TableHead className="text-right">Wholesale Rate</TableHead>
+                            <TableHead className="text-right">Cost/Unit</TableHead>
                             <TableHead className="text-right">Total Invest. Cost</TableHead>
                         </TableRow>
                     </TableHeader>
