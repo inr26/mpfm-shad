@@ -545,7 +545,7 @@ export default function Purchase_entry () {
                 </Table>
                 
                 <div className="flex w-full justify-end gap-2 mt-4 p-4 border-t bg-muted/30">
-                    <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Form</Button>
+                    <Button onClick={handleClearList} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
                     <Button onClick={handleSavePurchase} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98] px-8">Save</Button>
                 </div>
             </div>
