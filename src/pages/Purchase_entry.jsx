@@ -324,10 +324,10 @@ export default function Purchase_entry () {
             <Card className="p-2">
                 <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
                     <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
-                    <div className="flex flex-col gap-1 w-full sm:flex-row sm:justify-end">
+                    <div className="flex flex-row gap-1 w-full sm:flex-row sm:justify-end">
                         <AnimatedIconButton 
                             icon={GoToIcon} 
-                            title="Go to Page"
+                            title="Go to Inventory"
                             variant="default"
                             className="bg-blue-600 hover:bg-blue-700 text-white"
                             animationClass="anim-pop"
@@ -363,7 +363,7 @@ export default function Purchase_entry () {
                 <CardContent className="flex flex-col gap-2">
                     <div className="flex flex-col sm:flex-row justify-between w-full gap-2">
                         <div className="flex flex-col w-full sm:w-1/2">
-                            <label htmlFor="purchase-inv" className="text-sm font-medium text-foreground">Invoice No.</label>
+                            <label htmlFor="purchase-inv" className="flex gap-1 text-sm font-medium text-foreground">Invoice No.<p className="text-cancelBtn">*</p></label>
                             <input 
                                 type="number" 
                                 id="purchase-inv"
@@ -374,7 +374,7 @@ export default function Purchase_entry () {
                             />
                         </div>
                         <div className="flex flex-col w-full sm:w-1/2">
-                            <label htmlFor="entry-date" className="text-sm font-medium text-foreground">Date</label>
+                            <label htmlFor="entry-date" className="flex gap-1 text-sm font-medium text-foreground">Date<p className="text-cancelBtn">*</p></label>
                             <input 
                                 type="date" 
                                 id="entry-date"
@@ -387,7 +387,7 @@ export default function Purchase_entry () {
                     </div>
                     <div className="flex flex-col sm:flex-row justify-between w-full gap-2">
                         <div className="flex flex-col w-full sm:w-1/2">
-                            <label htmlFor="supplier-entry" className="text-sm font-medium text-foreground">Supplier/Vendor</label>
+                            <label htmlFor="supplier-entry" className="flex gap-1 text-sm font-medium text-foreground">Supplier/Vendor<p className="text-cancelBtn">*</p></label>
                             <input 
                                 type="text" 
                                 id="supplier-entry"
@@ -560,7 +560,7 @@ export default function Purchase_entry () {
                         
                         <div className="flex flex-col gap-4 py-4">
                             <div className="flex flex-col gap-1">
-                                <label htmlFor="item-name" className="text-sm font-medium text-foreground">Item Name</label>
+                                <label htmlFor="item-name" className="flex gap-1 text-sm font-medium text-foreground">Item Name<p className="text-cancelBtn">*</p></label>
                                 <input 
                                     type="text" 
                                     id="item-name" 
@@ -580,7 +580,7 @@ export default function Purchase_entry () {
                             
                             <div className="flex gap-2 w-full">
                                 <div className="flex flex-col gap-1 w-1/3">
-                                    <label htmlFor="item-unit" className="text-sm font-medium text-foreground">Quantity</label>
+                                    <label htmlFor="item-unit" className=" flex gap-1 text-sm font-medium text-foreground">Quantity<p className="text-cancelBtn">*</p></label>
                                     <input 
                                         type="number" 
                                         id="item-unit" 
@@ -601,7 +601,7 @@ export default function Purchase_entry () {
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1 w-1/3">
-                                    <label htmlFor="item-category" className="text-sm font-medium text-foreground">Category</label>
+                                    <label htmlFor="item-category" className="flex gap-1 text-sm font-medium text-foreground">Category<p className="text-cancelBtn">*</p></label>
                                     <input 
                                         type="text" 
                                         id="item-category" 
@@ -610,6 +610,7 @@ export default function Purchase_entry () {
                                         onChange={handleProductChange}
                                         placeholder="Select/type..."
                                         className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                        required
                                     />
                                     {/* Populated from dropdown_options table */}
                                     <datalist id="category-list">
@@ -622,7 +623,7 @@ export default function Purchase_entry () {
                             
                             <div className="flex gap-2 w-full">
                                 <div className="flex flex-col gap-1 w-1/3">
-                                    <label htmlFor="purchase-unit-price" className="text-sm font-medium text-foreground">Unit Price ৳</label>
+                                    <label htmlFor="purchase-unit-price" className="flex gap-1 text-sm font-medium text-foreground">Unit Price ৳<p className="text-cancelBtn">*</p></label>
                                     <input 
                                         type="number" 
                                         id="purchase-unit-price" 
