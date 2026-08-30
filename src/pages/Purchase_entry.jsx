@@ -484,7 +484,7 @@ export default function Purchase_entry () {
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                    className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     type="number" 
                                     id="global-vat" 
                                     value={globalVat}
@@ -497,7 +497,7 @@ export default function Purchase_entry () {
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500" 
+                                    className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500" 
                                     type="number" 
                                     id="global-discount" 
                                     value={globalDiscount}
@@ -510,7 +510,7 @@ export default function Purchase_entry () {
                             <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded p-1.5 w-full border border-transparent bg-muted text-foreground text-right font-bold" 
+                                    className="rounded p-1 w-full border border-transparent bg-muted text-foreground text-right font-bold" 
                                     type="text" 
                                     readOnly 
                                     value={grandTotal.toFixed(2)} />
@@ -521,7 +521,7 @@ export default function Purchase_entry () {
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded p-1.5 w-full border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-right" 
+                                    className="rounded p-1 w-full border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-right" 
                                     type="number"
                                     value={paidAmount}
                                     onChange={(e) => setPaidAmount(e.target.value)}
@@ -534,7 +534,7 @@ export default function Purchase_entry () {
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
                             <TableCell>
                                 <input 
-                                    className="rounded p-1.5 w-full border border-transparent bg-muted text-foreground text-right" 
+                                    className="rounded p-1 w-full border border-transparent bg-muted text-foreground text-right" 
                                     type="text" 
                                     readOnly
                                     value={remainingAmount.toFixed(2)} 
