@@ -510,7 +510,7 @@ export default function Purchase_entry () {
                         <TableRow>
                             <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
-                            <TableCell>
+                            <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     type="number" 
@@ -523,7 +523,7 @@ export default function Purchase_entry () {
                         <TableRow>
                             <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
-                            <TableCell>
+                            <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500" 
                                     type="number" 
@@ -536,7 +536,7 @@ export default function Purchase_entry () {
                         <TableRow>
                             <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-bold">Grand Total:</TableCell>
-                            <TableCell>
+                            <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-transparent bg-muted text-foreground text-right font-bold" 
                                     type="text" 
@@ -547,7 +547,7 @@ export default function Purchase_entry () {
                         <TableRow>
                             <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Paid:</TableCell>
-                            <TableCell>
+                            <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500 text-right" 
                                     type="number"
@@ -560,7 +560,7 @@ export default function Purchase_entry () {
                         <TableRow>
                             <TableCell colSpan={8}></TableCell>
                             <TableCell colSpan={2} className="text-right font-medium">Remaining:</TableCell>
-                            <TableCell>
+                            <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-transparent bg-muted text-foreground text-right" 
                                     type="text" 
