@@ -338,7 +338,7 @@ export default function Purchase_entry () {
             <Card className="p-2">
                 <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
                     <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
-                    <div className="flex flex-row gap-1 w-full sm:flex-row sm:justify-end">
+                    <div className="flex flex-row gap-1 w-full justify-end sm:flex-row sm:justify-end">
                         <AnimatedIconButton 
                             icon={GoToIcon} 
                             title="Go to Inventory"
