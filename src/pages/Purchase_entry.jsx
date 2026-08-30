@@ -656,7 +656,7 @@ export default function Purchase_entry () {
                             </div>
                         </div>
                         
-                        <DialogFooter className="gap-2 sm:gap-0 mt-2">
+                        <DialogFooter className="flex flex-row justify-end gap-1 sm:gap-0 mt-2">
                             <Button 
                                 className="mr-1 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
                                 type="button" variant="default" onClick={() => setIsModalOpen(false)}>Cancel</Button>
