@@ -122,6 +122,10 @@ export default function POS() {
     SetItemPrice('');
   };
 
+  const handleRemoveFromCart = (cartId) => {
+    setCart((prev) => prev.filter((item) => item.cartId !== cartId));
+  };
+
   const handleClearCart = () => {
     setCustomerName('');
     setCustomerAddress('');
@@ -274,8 +278,9 @@ export default function POS() {
         <Table className="w-full table-fixed">
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="w-[10%] text-center">#</TableHead>
-              <TableHead className="w-[40%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>
+              <TableHead className="w-[5%] text-center"></TableHead>
+              <TableHead className="w-[8%] text-center">#</TableHead>
+              <TableHead className="w-[37%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">পরিমাণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">দর</TableHead>
               <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-right text-center">টাকা</TableHead>
@@ -284,6 +289,28 @@ export default function POS() {
           <TableBody>
             {cart.map((item, index) => (
               <TableRow key={item.cartId}>
+                <TableCell className="text-center px-1">
+                  {/* <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => handleRemoveFromCart(item.cartId)}
+                    className="h-7 w-7 p-0 text-cancelBtn hover:bg-cancelBtn hover:text-white transition-colors"
+                    title="Delete item"
+                  >
+                    ✕
+                  </Button> */}
+                  <AnimatedIconButton
+                          icon={RemoveIcon}
+                          title="Remove Entry"
+                          variant="secondary"
+                          className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                          size="icon"
+                          animationClass="anim-shake"
+                          animationDuration={300}
+                          onClick={() => handleRemoveFromCart(item.cartId)}
+                          aria-label="Remove Entry"
+                        />
+                </TableCell>
                 <TableCell className="text-center">
                   {String(index + 1).padStart(2, '0')}
                 </TableCell>
@@ -296,7 +323,7 @@ export default function POS() {
             
             {cart.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="empty-cart text-center py-4 text-muted-foreground">
+                <TableCell colSpan={6} className="empty-cart text-center py-4 text-muted-foreground">
                   No items added yet...
                 </TableCell>
               </TableRow>
@@ -305,7 +332,7 @@ export default function POS() {
 
           <TableFooter className="p-0 m-0 py-2">
             <TableRow>
-              <TableCell colSpan={3}></TableCell>
+              <TableCell colSpan={4}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">ছাড়ঃ</TableCell>
               <TableCell>
                 <input 
@@ -320,12 +347,12 @@ export default function POS() {
               </TableCell>
             </TableRow>
             <TableRow>
-              <TableCell colSpan={3}></TableCell>
+              <TableCell colSpan={4}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">মোটঃ</TableCell>
               <TableCell className="text-right text-foreground font-medium">৳{totalAmount.toFixed(2)}</TableCell>
             </TableRow>
             <TableRow>
-              <TableCell colSpan={3}></TableCell>
+              <TableCell colSpan={4}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">অগ্রিমঃ</TableCell>
               <TableCell>
                 <input 
@@ -340,14 +367,14 @@ export default function POS() {
               </TableCell>
             </TableRow>
             <TableRow>
-              <TableCell colSpan={3}></TableCell>
+              <TableCell colSpan={4}></TableCell>
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">বাকিঃ</TableCell>
               <TableCell className="text-right text-foreground font-medium">৳{dueAmount.toFixed(2)}</TableCell>
             </TableRow>
             
             {/* Corrected Note Layout */}
             <TableRow>
-              <TableCell colSpan={5} className="p-2">
+              <TableCell colSpan={6} className="p-2">
                 <div className="flex items-center gap-2 w-full">
                   <span className="font-bangla text-sm font-medium text-foreground whitespace-nowrap">নোটঃ</span>
                   <input
@@ -355,7 +382,7 @@ export default function POS() {
                     placeholder="Enter note..."
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    className="w-full p-1.5 text-sm border border-input bg-background text-foreground rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full p-1 text-sm border border-input bg-background text-foreground rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
               </TableCell>
@@ -454,4 +481,3 @@ export default function POS() {
     </div>
   )
 }
-
