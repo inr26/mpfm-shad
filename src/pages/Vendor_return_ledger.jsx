@@ -27,7 +27,7 @@ import {
 export default function VendorReturnsLedger() {
     return (
         <div>
-            <span>Returned products to Suppliers/Vendors</span>
+            <span>Products Returned to Suppliers/Vendors</span>
         </div>
     )
 }

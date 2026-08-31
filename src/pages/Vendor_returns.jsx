@@ -204,7 +204,7 @@ export default function VendorReturns() {
           vendor_name: selectedBill.vendorName,
           total_debit_amount: totalDebitAmount,
           adjustment_method: compensationMethod,
-          notes: notes
+          remarks: notes
         }])
         .select();
 
