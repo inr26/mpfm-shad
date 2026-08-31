@@ -173,6 +173,7 @@ export default function VendorReturnsLedger() {
             <Table>
                 <TableHeader>
                     <TableRow>
+                        {isEditing && <TableHead className="w-[50px] text-center">Act</TableHead>} {/* Hidden */}
                         <TableHead>Date</TableHead> {/* Date */}
                         <TableHead>Invoice #</TableHead> {/* InvoiceID */}
                         <TableHead>Product Name</TableHead> {/* ProductName */}
@@ -188,6 +189,33 @@ export default function VendorReturnsLedger() {
                         <TableHead>Note</TableHead> {/* ReturnRemarksOrCourierInfo */}
                     </TableRow>
                 </TableHeader>
+                <TableBody>
+                        {/* <TableRow key={row.id}>
+                            {isEditing && (
+                            <TableCell className="text-center">
+                                <AnimatedIconButton
+                                icon={RemoveIcon}
+                                title="Remove Entry"
+                                variant="secondary"
+                                className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white mx-auto"
+                                size="icon"
+                                animationClass="anim-shake"
+                                animationDuration={300}
+                                onClick={() => handleRemoveRow(row.id)}
+                                aria-label="Remove Entry"
+                                />
+                            </TableCell>
+                            )}
+                            
+                        </TableRow> */}
+                        
+                        <TableRow>
+                        <TableCell colSpan={isEditing ? 10 : 9} className="text-center py-6 text-gray-500 font-medium">
+                            No matching ledger records found.
+                        </TableCell>
+                        </TableRow>
+                    
+                </TableBody>
             </Table>
         </div>
     )

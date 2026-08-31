@@ -50,8 +50,8 @@ const navItems = [
     children: [
       { label: "Farmer Directory & Cycle", href: "/farmer_list" },
       { label: "Farmer Cycle P&L", href: "/farmer_pl"},
-      { label: "Farmer Ledgers", href: "/farmer_ledgers" },
-      { label: "Collection Log", href: "/farmer_collection" },
+      { label: "Farmer Account Ledgers", href: "/farmer_ledgers" },
+      { label: "Farmer Returns Ledger", href: "" },
     ],
   },
   {
@@ -59,7 +59,7 @@ const navItems = [
     icon: Truck, 
     children: [
       { label: "Vendor Purchase", href: "/vendor_purchase" },
-      { label: "Vendor Ledgers", href: "/vendor_ledgers" },
+      { label: "Vendor Account Ledgers", href: "/vendor_ledgers" },
       { label: "Vendor Return Ledgers", href: "/vendor_returns_ledger" },
     ],
   },
