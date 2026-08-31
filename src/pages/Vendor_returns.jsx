@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,50 +24,6 @@ import {
   GoToIcon 
 } from "../components/layout/Icons";
 
-// ==========================================
-// EXPANDED VENDOR PURCHASE DUMMY DATA 
-// ==========================================
-const dummyVendorDatabase = [
-  {
-    billNo: "PB-2026-101",
-    date: "2026-08-15",
-    vendorName: "Square Pharmaceuticals Ltd.",
-    totalBillAmount: 12500.00,
-    items: [
-      { id: "vitem-1", name: "Renamox 30% Powder 100gm", purchasedQty: 50, currentStock: 42, wholesaleRate: 198.65 },
-      { id: "vitem-2", name: "Renaflox Pow. 100gm", purchasedQty: 30, currentStock: 15, wholesaleRate: 182.62 },
-    ],
-  },
-  {
-    billNo: "PB-2026-102",
-    date: "2026-08-20",
-    vendorName: "ACI Animal Health",
-    totalBillAmount: 8400.00,
-    items: [
-      { id: "vitem-3", name: "Ativet 60ml", purchasedQty: 40, currentStock: 8, wholesaleRate: 131.84 },
-      { id: "vitem-4", name: "Protimin Vet 500ml", purchasedQty: 10, currentStock: 5, wholesaleRate: 435.00 },
-    ],
-  },
-  {
-    billNo: "PB-2026-103",
-    date: "2026-08-25",
-    vendorName: "Renata Vet Division",
-    totalBillAmount: 5500.00,
-    items: [
-      { id: "vitem-5", name: "Dmeria Vet Solution 100ml", purchasedQty: 10, currentStock: 2, wholesaleRate: 550.00 }
-    ],
-  },
-  {
-    billNo: "PB-2026-104",
-    date: "2026-08-28",
-    vendorName: "Square Pharmaceuticals Ltd.",
-    totalBillAmount: 15000.00,
-    items: [
-      { id: "vitem-1", name: "Renamox 30% Powder 100gm", purchasedQty: 60, currentStock: 60, wholesaleRate: 198.65 },
-    ],
-  }
-];
-
 export default function VendorReturns() {
   const navigate = useNavigate();
 
@@ -77,8 +34,12 @@ export default function VendorReturns() {
   const [searchFrom, setSearchFrom] = useState("");
   const [searchTo, setSearchTo] = useState("");
   
-  // Search Results States
+  // Search Results & Datalist States
   const [searchResults, setSearchResults] = useState([]);
+  const [uniqueBills, setUniqueBills] = useState([]);
+  const [uniqueVendors, setUniqueVendors] = useState([]);
+  const [uniqueProducts, setUniqueProducts] = useState([]);
+
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   
@@ -89,61 +50,112 @@ export default function VendorReturns() {
   const [compensationMethod, setCompensationMethod] = useState("vendor_ledger");
   const [notes, setNotes] = useState("");
 
-  // Extract unique values for searchable dropdowns (Datalists)
-  const uniqueBills = useMemo(() => [...new Set(dummyVendorDatabase.map(b => b.billNo))], []);
-  const uniqueVendors = useMemo(() => [...new Set(dummyVendorDatabase.map(b => b.vendorName))], []);
-  const uniqueProducts = useMemo(() => [...new Set(dummyVendorDatabase.flatMap(b => b.items.map(item => item.name)))], []);
+  // ==========================================
+  // INITIAL DATA FETCH FOR DATALISTS
+  // ==========================================
+  useEffect(() => {
+    const fetchDatalists = async () => {
+      try {
+        const { data: invoiceData } = await supabase.from('vendor_invoices').select('invoice_no, supplier');
+        const { data: itemData } = await supabase.from('vendor_purchase_items').select('item_name');
+
+        if (invoiceData) {
+          setUniqueBills([...new Set(invoiceData.map(i => i.invoice_no))]);
+          setUniqueVendors([...new Set(invoiceData.map(i => i.supplier))]);
+        }
+        if (itemData) {
+          setUniqueProducts([...new Set(itemData.map(i => i.item_name))]);
+        }
+      } catch (error) {
+        console.error("Error fetching datalists:", error.message);
+      }
+    };
+    fetchDatalists();
+  }, []);
 
   // ==========================================
   // HANDLERS
   // ==========================================
   
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     if (e) e.preventDefault();
     setIsSearching(true);
     setHasSearched(true);
-    setSelectedBill(null); // Reset open bill selection on new search
+    setSelectedBill(null);
 
-    setTimeout(() => {
-      let filtered = dummyVendorDatabase;
+    try {
+      // Base Query: Fetch invoices and their related items
+      let query = supabase
+        .from('vendor_invoices')
+        .select(`
+          id,
+          invoice_no,
+          date,
+          supplier,
+          grand_total,
+          amount_paid, 
+          vendor_purchase_items (
+            id,
+            item_name,
+            qty_unit,
+            wholesale_price,
+            line_total
+          )
+        `)
+        .order('date', { ascending: false });
 
-      // Filter by Purchase Bill #
-      if (searchBill) {
-        filtered = filtered.filter(b => b.billNo.toLowerCase().includes(searchBill.toLowerCase()));
-      }
-      // Filter by Vendor Name
-      if (searchVendor) {
-        filtered = filtered.filter(b => b.vendorName.toLowerCase().includes(searchVendor.toLowerCase()));
-      }
-      // Filter by Product Name
+      if (searchBill) query = query.ilike('invoice_no', `%${searchBill}%`);
+      if (searchVendor) query = query.ilike('supplier', `%${searchVendor}%`);
+      if (searchFrom) query = query.gte('date', searchFrom);
+      if (searchTo) query = query.lte('date', searchTo);
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      // Map and filter locally for products (due to nested relational filtering constraints in Supabase JS)
+      let filteredData = data;
       if (searchProduct) {
-        filtered = filtered.filter(b => 
-          b.items.some(item => item.name.toLowerCase().includes(searchProduct.toLowerCase()))
+        filteredData = data.filter(inv => 
+          inv.vendor_purchase_items.some(item => 
+            item.item_name.toLowerCase().includes(searchProduct.toLowerCase())
+          )
         );
       }
-      // Filter by From Date
-      if (searchFrom) {
-        filtered = filtered.filter(b => b.date >= searchFrom);
-      }
-      // Filter by To Date
-      if (searchTo) {
-        filtered = filtered.filter(b => b.date <= searchTo);
-      }
 
-      setSearchResults(filtered);
+      // Format data for the UI
+      const formattedResults = filteredData.map(inv => ({
+        dbId: inv.id,
+        billNo: inv.invoice_no,
+        date: inv.date,
+        vendorName: inv.supplier,
+        totalBillAmount: inv.grand_total,
+        originalAmountPaid: inv.amount_paid, // <-- NEW FIELD
+        items: inv.vendor_purchase_items.map(item => ({
+          id: item.id,
+          name: item.item_name,
+          purchasedQty: item.qty_unit,
+          currentStock: item.qty_unit, 
+          wholesaleRate: item.wholesale_price,
+          lineTotal: item.line_total
+        }))
+      }));
+
+      setSearchResults(formattedResults);
+    } catch (error) {
+      console.error("Search error:", error.message);
+    } finally {
       setIsSearching(false);
-    }, 400);
+    }
   };
 
   const handleSelectBill = (bill) => {
     setSelectedBill(bill);
     
-    // Initialize return tracking state for the selected purchase bill
     const initialReturnState = {};
     bill.items.forEach(item => {
       initialReturnState[item.id] = {
         returnQty: 0,
-        returnReason: "damaged_supplier" // Default return reason
+        returnReason: "damaged_supplier"
       };
     });
     setReturnItems(initialReturnState);
@@ -152,7 +164,6 @@ export default function VendorReturns() {
   const handleQtyChange = (itemId, val, maxReturnable) => {
     let qty = parseInt(val, 10) || 0;
     if (qty < 0) qty = 0;
-    // Validation: Cannot return more than purchased OR more than remaining active inventory stock
     if (qty > maxReturnable) qty = maxReturnable;
 
     setReturnItems(prev => ({
@@ -182,46 +193,102 @@ export default function VendorReturns() {
 
     setIsProcessing(true);
 
-    // Payload structured for Supabase Backend Processing
-    const payload = {
-      purchaseBillNo: selectedBill.billNo,
-      vendorName: selectedBill.vendorName,
-      returnDate: new Date().toISOString().split('T')[0],
-      totalDebitAmount,
-      compensationMethod,
-      notes,
-      returnedItems: selectedBill.items
-        .filter(item => returnItems[item.id].returnQty > 0)
-        .map(item => ({
-          itemId: item.id,
-          name: item.name,
-          qtyReturned: returnItems[item.id].returnQty,
-          wholesaleRate: item.wholesaleRate,
-          debitValue: returnItems[item.id].returnQty * item.wholesaleRate,
-          returnReason: returnItems[item.id].returnReason
-        }))
-    };
+    try {
+      const itemsToReturn = selectedBill.items.filter(item => returnItems[item.id].returnQty > 0);
 
-    console.log("Processing Purchase Return to Supabase:", payload);
+      // 1. Create the Debit Note (vendor_returns)
+      const { data: returnHeader, error: returnError } = await supabase
+        .from('vendor_returns')
+        .insert([{
+          invoice_id: selectedBill.dbId,
+          vendor_name: selectedBill.vendorName,
+          total_debit_amount: totalDebitAmount,
+          adjustment_method: compensationMethod,
+          notes: notes
+        }])
+        .select();
 
-    // SUPABASE INTEGRATION STEPS:
-    // 1. await supabase.from('debit_notes').insert(payload);
-    // 2. Loop returnedItems -> decrement active inventory stock:
-    //    await supabase.rpc('decrement_stock', { item_id: id, qty: qtyReturned })
-    // 3. If compensationMethod === 'vendor_ledger':
-    //    await supabase.rpc('deduct_vendor_payable', { vendor: name, amount: totalDebitAmount })
+      if (returnError) throw returnError;
+      const returnId = returnHeader[0].id;
 
-    setTimeout(() => {
-      alert(`Successfully processed ৳${totalDebitAmount.toFixed(2)} vendor return for ${selectedBill.vendorName}. Debit note generated.`);
-      setIsProcessing(false);
+      // 2. Prepare Items, Update Purchase Invoice Line Items, and Decrease Global Stock
+      const returnItemsPayload = [];
+      
+      for (const item of itemsToReturn) {
+        const qtyReturned = returnItems[item.id].returnQty;
+        const debitValue = qtyReturned * item.wholesaleRate;
+        const remainingQty = item.purchasedQty - qtyReturned;
+        const remainingLineTotal = remainingQty * item.wholesaleRate;
+
+        returnItemsPayload.push({
+          return_id: returnId,
+          purchase_item_id: item.id,
+          item_name: item.name,
+          qty_returned: qtyReturned,
+          wholesale_rate: item.wholesaleRate,
+          debit_value: debitValue,
+          return_reason: returnItems[item.id].returnReason
+        });
+
+        // A. Update the original invoice line item quantity
+        const { error: itemUpdateError } = await supabase
+          .from('vendor_purchase_items')
+          .update({ 
+            qty_unit: remainingQty,
+            line_total: remainingLineTotal 
+          })
+          .eq('id', item.id);
+        if (itemUpdateError) throw itemUpdateError;
+
+        // B. Decrease the stock in the main 'products' table using our RPC
+        const { error: stockError } = await supabase.rpc('decrement_product_stock', {
+          p_item_name: item.name,
+          p_qty: qtyReturned
+        });
+        if (stockError) throw stockError;
+      }
+
+      // Insert return items into debit note log
+      const { error: itemsInsertError } = await supabase
+        .from('vendor_return_items')
+        .insert(returnItemsPayload);
+      if (itemsInsertError) throw itemsInsertError;
+
+      // 3. Financial Recalculation for the Invoice
+      const newGrandTotal = selectedBill.totalBillAmount - totalDebitAmount;
+      let newAmountPaid = selectedBill.originalAmountPaid;
+
+      // If they gave us cash back, we reduce the amount_paid so the balance_owed stays the same.
+      // If it's a ledger adjustment, amount_paid stays the same, forcing balance_owed to drop automatically.
+      if (compensationMethod === "vendor_cash") {
+        newAmountPaid = Math.max(0, newAmountPaid - totalDebitAmount);
+      }
+
+      const { error: invoiceUpdateError } = await supabase
+        .from('vendor_invoices')
+        .update({ 
+          grand_total: newGrandTotal,
+          amount_paid: newAmountPaid
+        })
+        .eq('id', selectedBill.dbId);
+
+      if (invoiceUpdateError) throw invoiceUpdateError;
+
+      alert(`Successfully processed ৳${totalDebitAmount.toFixed(2)} vendor return. Original invoice and inventory updated.`);
+      handleSearch(); 
       handleClear();
-    }, 800);
+      
+    } catch (error) {
+      console.error("Error processing return:", error.message);
+      alert("Error processing return: " + error.message);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   // ==========================================
-  // CALCULATIONS (Based on Wholesale Rates)
+  // CALCULATIONS 
   // ==========================================
-  
   const totalDebitAmount = useMemo(() => {
     if (!selectedBill) return 0;
     return selectedBill.items.reduce((sum, item) => {
@@ -349,7 +416,7 @@ export default function VendorReturns() {
             />
           </div>
 
-          {/* Search Button — auto width */}
+          {/* Search Button */}
           <div className="flex w-fit justify-end">
             <AnimatedIconButton 
               icon={isSearching ? SyncIcon : SearchIcon} 
@@ -363,9 +430,6 @@ export default function VendorReturns() {
             />
           </div>
         </CardContent>
-
-
-
       </Card>
 
       {/* SEARCH RESULTS TABLE */}
@@ -436,7 +500,7 @@ export default function VendorReturns() {
                   <p className="text-sm text-muted-foreground">Purchase Date: {selectedBill.date}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">Original Bill Total</p>
+                  <p className="text-xs text-muted-foreground">Current Bill Total</p>
                   <p className="text-lg font-bold">৳{selectedBill.totalBillAmount.toFixed(2)}</p>
                 </div>
               </div>
@@ -457,7 +521,6 @@ export default function VendorReturns() {
                   </TableHeader>
                   <TableBody>
                     {selectedBill.items.map((item) => {
-                      // Max quantity that can physically be returned is limited by current stock
                       const maxReturnable = Math.min(item.purchasedQty, item.currentStock);
                       const isStockConstraint = item.currentStock < item.purchasedQty;
 
@@ -475,7 +538,6 @@ export default function VendorReturns() {
                           </TableCell>
                           <TableCell className="text-right font-medium">৳{item.wholesaleRate.toFixed(2)}</TableCell>
                           
-                          {/* Return Qty Input with Stock Constraint Validation */}
                           <TableCell className="bg-orange-50/5 p-2">
                             <input 
                               type="number" 
@@ -489,7 +551,6 @@ export default function VendorReturns() {
                             />
                           </TableCell>
 
-                          {/* Reason Dropdown */}
                           <TableCell>
                             <select 
                               className="w-full rounded border border-input bg-background p-1 text-sm focus:ring-1 focus:ring-primary disabled:opacity-50"
@@ -531,6 +592,8 @@ export default function VendorReturns() {
                     >
                       <option value="vendor_ledger">Deduct from Vendor Payable (Issue Debit Note)</option>
                       <option value="vendor_cash">Direct Cash / Bank Refund from Vendor</option>
+                      <option value="replacement">Replacement / Exchange (No Financial Debit)</option>
+                      <option value="adjust_next_bill">Adjust with Next Bill</option>
                     </select>
                   </div>
                   
@@ -569,7 +632,7 @@ export default function VendorReturns() {
                 className="bg-okBtn hover:bg-okHoverBtn text-white px-8 font-bold"
                 disabled={totalDebitAmount === 0 || isProcessing}
               >
-                {isProcessing ? "Processing..." : "Finalize Return & Issue Debit Note"}
+                {isProcessing ? "Processing..." : "Finalize Return & Update Invoice"}
               </Button>
             </CardFooter>
           </Card>
