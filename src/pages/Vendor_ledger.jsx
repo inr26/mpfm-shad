@@ -378,19 +378,21 @@ export default function VendorLedgers() {
               />
             </div>            
 
-            <AnimatedIconButton 
-              icon={isEditing ? SaveIcon : EditIcon} 
-              title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
-              variant="default"
-              className={
-                isEditing 
-                  ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
-                  : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
-              }
-              animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
-              animationDuration={isEditing ? 300 : 400}
-              onClick={handleToggleEditSave}
-            />
+            <div className="flex justify-end items-center w-full">
+              <AnimatedIconButton 
+                icon={isEditing ? SaveIcon : EditIcon} 
+                title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+                variant="default"
+                className={
+                  isEditing 
+                    ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                    : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
+                }
+                animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+                animationDuration={isEditing ? 300 : 400}
+                onClick={handleToggleEditSave}
+              />
+            </div>
           </div>
         </div>
 

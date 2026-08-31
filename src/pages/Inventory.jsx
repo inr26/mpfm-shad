@@ -78,7 +78,7 @@ export default function Inventory() {
             <span>Shop Inventory</span>
             <span className="text-sm text-gray-500">Updated: {lastUpdated}</span>
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex sm:flex-row gap-2">
             <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white" onClick={fetchInventoryData} />
             <AnimatedIconButton icon={GoToIcon} title="Go to Page" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => navigate("/vendor_purchase")}>Vendor Purchase</AnimatedIconButton>
           </div>

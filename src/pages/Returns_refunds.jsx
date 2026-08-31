@@ -222,7 +222,7 @@ export default function ReturnsRefunds() {
           <span className="text-2xl font-bold">Farmer Returns & Refunds</span>
           <span className="text-sm text-muted-foreground">Process partial or full invoice returns</span>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row gap-2 sm:w-auto">
             <AnimatedIconButton 
               icon={GoToIcon} 
               title="Sales Records"
