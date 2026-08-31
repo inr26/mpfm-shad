@@ -404,7 +404,7 @@ export default function VendorReturns() {
 
           {/* From Date */}
           <div className="flex flex-col w-full">
-            <label htmlFor="search-from" className="text-sm font-medium text-foreground mb-1">From Date</label>
+            <label htmlFor="search-from" className="text-sm font-medium text-foreground mb-1">From</label>
             <input 
               id="search-from"
               type="date"
@@ -416,7 +416,7 @@ export default function VendorReturns() {
 
           {/* To Date */}
           <div className="flex flex-col w-full">
-            <label htmlFor="search-to" className="text-sm font-medium text-foreground mb-1">To Date</label>
+            <label htmlFor="search-to" className="text-sm font-medium text-foreground mb-1">To</label>
             <input 
               id="search-to"
               type="date"

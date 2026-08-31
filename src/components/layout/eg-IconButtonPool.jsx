@@ -22,6 +22,8 @@ export default function IconButtonPool() {
   
   // State to simulate row expansion in the component pool
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  
 
   return (
     <div className="flex gap-4 p-4 border rounded bg-background flex-wrap items-center">
@@ -178,6 +180,15 @@ export default function IconButtonPool() {
         onClick={() => console.log("Opening Search...")}
         aria-label="Search"
       />
+
+      <AnimatedIconButton 
+                                icon={isSearching ? SyncIcon : SearchIcon} 
+                                title={isSearching ? "Searching..." : "Search"}
+                                variant="default"
+                                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                                animationClass={isSearching ? "anim-spin" : "anim-pop"}
+                                animationDuration={300}
+                              />
 
       {/* 12. Go To Action */}
       <AnimatedIconButton 
