@@ -35,7 +35,7 @@ import {
 
 // Products Returned to Suppliers/Vendors
 
-export default function VendorReturnsLedger() {
+export default function FarmerReturnsLedger() {
     const navigate = useNavigate();
 
     const [isEditing, setIsEditing] = useState(false);
@@ -51,7 +51,7 @@ export default function VendorReturnsLedger() {
     return (
         <div className="relative w-full min-w-[140px]">
             <div className="relative flex items-center justify-between pb-1">
-                <span className="text-xl font-bold">Products Returned to Suppliers/Vendors</span>
+                <span className="text-xl font-bold">Products Returned by Customers</span>
                 <div className="flex gap-1 flex-col sm:flex-row">
                     <div className="flex flex-row sm:flex-row gap-1">
                         {/* Sync Action */}
@@ -65,12 +65,12 @@ export default function VendorReturnsLedger() {
                         {/* 12. Go To Action */}
                         <AnimatedIconButton 
                             icon={GoToIcon} 
-                            title="Go to Page"
+                            title="Go to Return Page"
                             variant="default"
                             className="bg-blue-600 hover:bg-blue-700 text-white"
                             animationClass="anim-pop"
                             animationDuration={300}
-                            onClick={() => navigate("/vendor_returns")}
+                            onClick={() => navigate("/returns_refunds")}
                             />
                     </div>
                     <div className="flex justify-end items-center w-full">
@@ -179,7 +179,6 @@ export default function VendorReturnsLedger() {
                         <TableHead>Product Name</TableHead> {/* ProductName */}
                         <TableHead>Company Name</TableHead> {/* CompanyName */}
                         <TableHead>Original Inv Qty</TableHead> {/* OriginalPurchaseQuantity */}
-                        <TableHead>Original Bonus Units</TableHead> {/* BonusUnits */}
                         <TableHead>Returned Quantity</TableHead> {/* ReturnedQuantity */}
                         <TableHead>Remaining Quantity</TableHead> {/* RemainingQuantity */}
                         <TableHead>Unit Price</TableHead> {/* UnitPrice */}

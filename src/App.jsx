@@ -18,6 +18,7 @@ import VendorLedgers from "./pages/Vendor_ledger"
 import ReturnsRefunds from "./pages/Returns_refunds"
 import VendorReturns from "./pages/Vendor_returns"
 import VendorReturnsLedger from "./pages/Vendor_return_ledger"
+import FarmerReturnsLedger from "./pages/Farmer_returns_ledger"
 
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="returns_refunds" element={<ReturnsRefunds/>}></Route>
           <Route path="vendor_returns" element={<VendorReturns/>}></Route>
           <Route path="vendor_returns_ledger" element={<VendorReturnsLedger/>}></Route>
+          <Route path="farmer_returns_ledger" element={<FarmerReturnsLedger/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>
