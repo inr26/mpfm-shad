@@ -45,6 +45,7 @@ export default function POS() {
   const [posDate, setPosDate] = useState(today);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [selectedFarmerId, setSelectedFarmerId] = useState(null);
+  const [selectedFarmerCustomId, setSelectedFarmerCustomId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerCellNo, setCustomerCellNo] = useState('');
@@ -133,20 +134,44 @@ export default function POS() {
     if (itemName) fetchDynamicPlaceholders();
   }, [itemName, inventory]);
 
+  // Derived matching farmers list based on customerName
+  const matchingFarmers = customers.filter(
+    (c) => customerName.trim() !== '' && c.name.trim().toLowerCase() === customerName.trim().toLowerCase()
+  );
+  const isFarmerMatched = matchingFarmers.length > 0;
+
   const handleCustomerChange = (e) => {
     const selectName = e.target.value;
     setCustomerName(selectName);
 
+    const matches = customers.filter(
+      (c) => selectName.trim() !== '' && c.name.trim().toLowerCase() === selectName.trim().toLowerCase()
+    );
+
+    if (matches.length > 0) {
+      const firstMatch = matches[0];
+      setSelectedFarmerCustomId(firstMatch.farmer_custom_id);
+      setSelectedFarmerId(firstMatch.id);
+      setCustomerAddress(firstMatch.address || '');
+      setCustomerCellNo(firstMatch.contact || '');
+    } else {
+      setSelectedFarmerCustomId('');
+      setSelectedFarmerId(null);
+    }
+  };
+
+  const handleFarmerCustomIdChange = (e) => {
+    const customId = e.target.value;
+    setSelectedFarmerCustomId(customId);
+
     const foundCustomer = customers.find(
-      (c) => c.name.toLowerCase() === selectName.toLowerCase()
+      (c) => c.farmer_custom_id === customId
     );
 
     if (foundCustomer) {
       setSelectedFarmerId(foundCustomer.id);
       setCustomerAddress(foundCustomer.address || '');
       setCustomerCellNo(foundCustomer.contact || '');
-    } else {
-      setSelectedFarmerId(null);
     }
   };
 
@@ -165,8 +190,9 @@ export default function POS() {
       return;
     }
 
+    // STRICT STOCK VALIDATION: Abort action if requested quantity exceeds available inventory
     if (quantityToUse > Number(selectedProduct.closing_stock)) {
-      alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).`);
+      alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).\n\nThe product has not been added to the cart to prevent overselling.`);
       return; 
     }
 
@@ -193,6 +219,7 @@ export default function POS() {
     setCustomerName('');
     setCustomerAddress('');
     setCustomerCellNo('');
+    setSelectedFarmerCustomId('');
     setSelectedFarmerId(null);
     setCart([]);
     setDiscount('');
@@ -335,22 +362,31 @@ export default function POS() {
                 onChange={handleCustomerChange} 
               />
               <datalist id="customer-list">
-                {customers.map((customer) => (
-                  <option key={customer.id} value={customer.name}>
-                    {customer.contact} - {customer.address}
-                  </option>
+                {Array.from(new Set(customers.map((c) => c.name))).map((name, index) => (
+                  <option key={index} value={name} />
                 ))}
               </datalist>
             </div>
-            <div className='flex flex-col w-full'>
-              <label htmlFor="pos-fl-id" className="flex gap-1 font-bangla text-sm font-medium text-foreground" >Farmer ID <span className='text-cancelBtn'>*</span></label>
-              <input 
-                type="text" 
-                id="pos-fl-id" 
-                required
-                className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
-                />
-            </div>
+            {isFarmerMatched && (
+              <div className='flex flex-col w-full'>
+                <label htmlFor="pos-fl-id" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+                  Farmer ID <span className='text-cancelBtn'>*</span>
+                </label>
+                <select 
+                  id="pos-fl-id" 
+                  required
+                  className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
+                  value={selectedFarmerCustomId}
+                  onChange={handleFarmerCustomIdChange}
+                >
+                  {matchingFarmers.map((customer) => (
+                    <option key={customer.id} value={customer.farmer_custom_id}>
+                      {customer.farmer_custom_id} {customer.contact ? `- ${customer.contact}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
           <div className="flex flex-col">
             <label htmlFor="pos-address" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
