@@ -60,6 +60,7 @@ const navItems = [
     children: [
       { label: "Vendor Purchase", href: "/vendor_purchase" },
       { label: "Vendor Ledgers", href: "/vendor_ledgers" },
+      { label: "Vendor Return Ledgers", href: "/vendor_returns_ledger" },
     ],
   },
   {
