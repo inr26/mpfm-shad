@@ -103,3 +103,26 @@ Columns & Details:
         Duration (Days): end date - start date
         Opening Debt: remaining debt from previous cycle; if first cycle, remains 0
         Closing Balance: fetched from Farmer Cycle P&L table
+
+
+Sheet/Page Name: Farmer Cycle P&L
+
+Columns & Details:
+    Cycle ID: retrieved from the farmer_cycles table.
+    Farmer Name: from the farmers table.
+    Start Date: from the farmer_cycles table.
+    Closing Date: from the farmer_cycles table.
+    Duration (Days): from the farmer_cycles table.
+    Chicks: quantity (from sales_items and sales_invoices tables) * rate (from vendor_purchase_items using FIFO).
+    Feed: quantity (from sales_items and sales_invoices tables) * rate (from vendor_purchase_items using FIFO).
+    Medicine: quantity (from sales_items and sales_invoices tables) * rate (from vendor_purchase_items using FIFO).
+    Supplies: quantity (from sales_items and sales_invoices tables) * rate (from vendor_purchase_items using FIFO).
+    Farmer-Specific: from an expense table to be created in the future.
+    Total Investment: sum of Chicks, Feed, Medicine, Supplies, and Farmer-Specific.
+    Total Receivable: sum of Chicks, Feed, Medicine, Supplies, and Farmer-Specific (rates fetched from sales_items and sales_invoices using FIFO).
+    Revenue Collected: user entry saved to the database.
+    Paid to Farmer: user entry saved to the database.
+    Net Profit & Loss: Revenue Collected - (Total Investment + Paid to Farmer).
+    Rolled Over Revenue: debt from the previous cycle.
+    Closing Mth Grp: self-explanatory.
+    Remarks: user entry.

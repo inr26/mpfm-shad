@@ -1,9 +1,8 @@
-import { useState } from 'react';
-
+import { useState, useEffect } from 'react';
 import { useNavigate } from "react-router-dom";
-
+import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -12,15 +11,14 @@ import {
   TableHeader,
   TableRow,
   TableFooter
-} from "@/components/ui/table"
+} from "@/components/ui/table";
 import {
   Card,
   CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,41 +27,28 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
-} from "@/components/ui/dialog"
-
+} from "@/components/ui/dialog";
 import { 
-  SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
-  EditIcon, 
-  SaveIcon, 
   RemoveIcon, 
-  UpdateIcon,
-  SearchIcon,
   GoToIcon 
 } from "../components/layout/Icons";
 
-const dummyCustomers = [
-  { id: '1', name: 'মোঃ রফিকুল ইসলাম', address: 'হাসনাবাদ, রায়পুরা', phone: '01711223344' },
-  { id: '2', name: 'আব্দুল করিম', address: 'মেহেরপুর, নরসিংদী', phone: '01899887766' },
-  { id: '3', name: 'সুমন আহমেদ', address: 'শাওড়াতলী বাজার', phone: '01900112233' },
-];
-
-const dummyItemList = [
-  { id: '1', name: 'Doxivet', available: '10' },
-  { id: '2', name: 'Biosol', available: '5' },
-  { id: '3', name: 'Hicomox', available: '3' }
-];
-
 export default function POS() {
-
+  const navigate = useNavigate();
   const today = new Date().toISOString().split('T')[0];
+  
+  // Database States
+  const [customers, setCustomers] = useState([]);
+  const [inventory, setInventory] = useState([]);
+  
+  // Form States
   const [posDate, setPosDate] = useState(today);
+  const [invoiceNo, setInvoiceNo] = useState('');
+  const [selectedFarmerId, setSelectedFarmerId] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
   const [customerCellNo, setCustomerCellNo] = useState('');
 
-  const navigate = useNavigate();
   // Cart & Calculation States
   const [cart, setCart] = useState([]);
   const [discount, setDiscount] = useState('');
@@ -76,33 +61,70 @@ export default function POS() {
   const [itemQuantity, setItemQuantity] = useState('');
   const [itemPrice, SetItemPrice] = useState(''); 
 
+  useEffect(() => {
+    fetchInitialData();
+    generateSuggestedInvoiceID();
+  }, []);
+
+  const fetchInitialData = async () => {
+    try {
+      const { data: farmerData } = await supabase.from('farmers').select('*');
+      if (farmerData) setCustomers(farmerData);
+
+      const { data: invData } = await supabase.from('view_inventory_summary').select('*');
+      if (invData) setInventory(invData);
+    } catch (error) {
+      console.error("Error fetching POS data:", error);
+    }
+  };
+
+  const generateSuggestedInvoiceID = async () => {
+    try {
+      const { data } = await supabase
+        .from('sales_invoices')
+        .select('invoice_no')
+        .order('created_at', { ascending: false })
+        .limit(1);
+      
+      if (data && data.length > 0) {
+        const lastId = parseInt(data[0].invoice_no, 10);
+        setInvoiceNo(isNaN(lastId) ? "1001" : (lastId + 1).toString());
+      } else {
+        setInvoiceNo("1001");
+      }
+    } catch (error) {
+      setInvoiceNo("1001");
+    }
+  };
+
   const handleCustomerChange = (e) => {
     const selectName = e.target.value;
     setCustomerName(selectName);
 
-    const foundCustomer = dummyCustomers.find(
-      (c) => c.name.toLocaleLowerCase() === selectName.toLocaleLowerCase()
+    const foundCustomer = customers.find(
+      (c) => c.name.toLowerCase() === selectName.toLowerCase()
     );
 
     if (foundCustomer) {
-      setCustomerAddress(foundCustomer.address);
-      setCustomerCellNo(foundCustomer.phone);
+      setSelectedFarmerId(foundCustomer.id);
+      setCustomerAddress(foundCustomer.address || '');
+      setCustomerCellNo(foundCustomer.contact || '');
+    } else {
+      setSelectedFarmerId(null);
     }
   };
 
   const handleAddToCart = (e) => {
     e.preventDefault();
-    
     const quantityToUse = itemQuantity ? Number(itemQuantity) : 1;
-
     if (!itemName || !itemPrice) return;
 
-    const selectedProduct = dummyItemList.find(
-      (item) => item.name.toLowerCase() === itemName.toLowerCase()
+    const selectedProduct = inventory.find(
+      (item) => item.item_name.toLowerCase() === itemName.toLowerCase()
     );
 
-    if (selectedProduct && quantityToUse > Number(selectedProduct.available)) {
-      alert(`Warning: The entered quantity (${quantityToUse}) exceeds the available amount (${selectedProduct.available}).`);
+    if (selectedProduct && quantityToUse > Number(selectedProduct.closing_stock)) {
+      alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).`);
       return; 
     }
 
@@ -115,7 +137,6 @@ export default function POS() {
     };
 
     setCart((prev) => [...prev, newItem]);
-
     setIsModalOpen(false);
     setItemName('');
     setItemQuantity('');
@@ -130,15 +151,16 @@ export default function POS() {
     setCustomerName('');
     setCustomerAddress('');
     setCustomerCellNo('');
+    setSelectedFarmerId(null);
     setCart([]);
     setDiscount('');
     setAdvance('');
     setNote('');
-    setPosDate(today);
     setItemName('');
     setItemQuantity('');
     SetItemPrice('');
     setIsModalOpen(false);
+    generateSuggestedInvoiceID();
   };
 
   const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
@@ -146,35 +168,53 @@ export default function POS() {
   const advanceAmount = Number(advance) || 0;
   const dueAmount = totalAmount - discountAmount - advanceAmount;
 
-  const selectedProduct = dummyItemList.find(
-    (item) => item.name.toLowerCase() === itemName.toLowerCase()
-  );
+  const handleSaveSale = async () => {
+    if (!invoiceNo.trim()) {
+      alert("Please enter an Invoice Number.");
+      return;
+    }
 
-  const handleSaveSale = () => {
     if (cart.length === 0) {
       alert("Please add at least one product to the cart before saving.");
       return;
     }
 
-    const saleRecord = {
-      date: posDate,
-      customer: {
-        name: customerName,
-        address: customerAddress,
-        phone: customerCellNo
-      },
-      items: cart,
-      summary: {
-        total: totalAmount,
-        discount: discountAmount,
-        advance: advanceAmount,
-        due: dueAmount,
-        note: note
-      }
-    };
+    try {
+      const { data: invoiceData, error: invoiceError } = await supabase
+        .from('sales_invoices')
+        .insert({
+          invoice_no: invoiceNo,
+          date: posDate,
+          farmer_id: selectedFarmerId,
+          discount: discountAmount,
+          grand_total: totalAmount - discountAmount,
+          amount_paid: advanceAmount,
+          notes: note
+        })
+        .select()
+        .single();
 
-    console.log("Sale Saved Successfully:", saleRecord);
-    alert("Sale saved successfully! Check the console for the data structure.");
+      if (invoiceError) throw invoiceError;
+
+      const itemsToInsert = cart.map((item) => ({
+        invoice_id: invoiceData.id,
+        item_name: item.name,
+        qty: item.quantity,
+        unit_price: item.price
+      }));
+
+      const { error: itemsError } = await supabase
+        .from('sales_items')
+        .insert(itemsToInsert);
+
+      if (itemsError) throw itemsError;
+
+      alert("Sale saved successfully!");
+      handleClearCart();
+    } catch (error) {
+      console.error("Error saving sale:", error);
+      alert(`Failed to save sale: ${error.message || 'Check database structure.'}`);
+    }
   };
 
   return (
@@ -184,44 +224,57 @@ export default function POS() {
           <CardTitle className="text-xl pb-2">POS</CardTitle>
           <div className='flex gap-1'>
             <AnimatedIconButton 
-                  icon={GoToIcon} 
-                  title="Go to Page"
-                  variant="default"
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                  animationClass="anim-pop"
-                  animationDuration={300}
-                  onClick={() => navigate("/sales_records")}
-                >
-                  Sales Records
+              icon={GoToIcon} 
+              title="Go to Page"
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => navigate("/sales_records")}
+            >
+              Sales Records
             </AnimatedIconButton>
             <AnimatedIconButton 
-                    icon={GoToIcon} 
-                    title="Process Product Return"
-                    variant="default"
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
-                    animationClass="anim-pop"
-                    animationDuration={300}
-                    onClick={() => navigate("/returns_refunds")}
-                  >
-                    Process Return
+              icon={GoToIcon} 
+              title="Process Product Return"
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => navigate("/returns_refunds")}
+            >
+              Process Return
             </AnimatedIconButton>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
           <div className="flex justify-between w-full gap-2">
             <div className="flex flex-col w-1/2">
-              <label htmlFor="inv-no" className="flex gap-1 font-bangla text-sm font-medium text-foreground">নংঃ<p className="text-cancelBtn">*</p></label>
+              <label htmlFor="inv-no" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+                নংঃ<p className="text-cancelBtn">*</p>
+              </label>
               <input 
-                type="number" name="" id="inv-no" required
-                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
+                type="text" 
+                id="inv-no" 
+                required
+                value={invoiceNo}
+                onChange={(e) => setInvoiceNo(e.target.value)}
+                placeholder="Enter Invoice No..."
+                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500" 
+              />
             </div>
             <div className="flex flex-col w-1/2">
-              <label htmlFor="pos-date" className="flex gap-1 font-bangla text-sm font-medium text-foreground">তারিখঃ<p className="text-cancelBtn">*</p></label>
+              <label htmlFor="pos-date" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+                তারিখঃ<p className="text-cancelBtn">*</p>
+              </label>
               <input 
-                type="date" name="" id="pos-date" required
+                type="date" 
+                id="pos-date" 
+                required
                 value={posDate}
                 onChange={(e) => setPosDate(e.target.value)}
-                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" />
+                className="w-full rounded p-1 cursor-pointer border border-input bg-background text-foreground" 
+              />
             </div>
           </div>
           <div className="flex flex-col">
@@ -229,24 +282,31 @@ export default function POS() {
               নামঃ<p className="text-cancelBtn">*</p>
             </label>
             <input 
-              type="text" name="" id="pos-name" required
+              type="text" 
+              id="pos-name" 
+              required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
               list="customer-list"
               placeholder="Search or type customer name..."
               value={customerName}
-              onChange={handleCustomerChange} />
-              <datalist id="customer-list">
-                {dummyCustomers.map((customer) => (
-                  <option key={customer.id} value={customer.name}>
-                    {customer.phone} - {customer.address}
-                  </option>
-                ))}
-              </datalist>
+              onChange={handleCustomerChange} 
+            />
+            <datalist id="customer-list">
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.name}>
+                  {customer.contact} - {customer.address}
+                </option>
+              ))}
+            </datalist>
           </div>
           <div className="flex flex-col">
-            <label htmlFor="pos-address" className="flex gap-1 font-bangla text-sm font-medium text-foreground">ঠিকানাঃ<p className="text-cancelBtn">*</p></label>
+            <label htmlFor="pos-address" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+              ঠিকানাঃ<p className="text-cancelBtn">*</p>
+            </label>
             <input 
-              type="text" name="" id="pos-address" required
+              type="text" 
+              id="pos-address" 
+              required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1" 
               value={customerAddress}
               onChange={(e) => setCustomerAddress(e.target.value)}
@@ -254,14 +314,19 @@ export default function POS() {
             />
           </div>
           <div className="flex flex-col w-full">
-            <label htmlFor="pos-cell" className="flex gap-1 font-bangla text-sm font-medium text-foreground">মোবাইলঃ<p className="text-cancelBtn">*</p></label>
+            <label htmlFor="pos-cell" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+              মোবাইলঃ<p className="text-cancelBtn">*</p>
+            </label>
             <input 
-              type="number" name="" id="pos-cell" maxLength={11} minLength={11} required
+              type="text" 
+              id="pos-cell" 
+              maxLength={11} 
+              required
               className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
               value={customerCellNo}
               onChange={(e) => setCustomerCellNo(e.target.value)}
               placeholder="017xxxxxxxx"
-              />
+            />
           </div>
         </CardContent>
         <CardFooter className="my-2 p-2 items-center justify-center">
@@ -270,7 +335,9 @@ export default function POS() {
             variant="default"
             className="mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
             onClick={() => setIsModalOpen(true)}
-            >Select Products</Button>
+          >
+            Select Products
+          </Button>
         </CardFooter>
       </Card>
       
@@ -290,26 +357,17 @@ export default function POS() {
             {cart.map((item, index) => (
               <TableRow key={item.cartId}>
                 <TableCell className="text-center px-1">
-                  {/* <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => handleRemoveFromCart(item.cartId)}
-                    className="h-7 w-7 p-0 text-cancelBtn hover:bg-cancelBtn hover:text-white transition-colors"
-                    title="Delete item"
-                  >
-                    ✕
-                  </Button> */}
                   <AnimatedIconButton
-                          icon={RemoveIcon}
-                          title="Remove Entry"
-                          variant="secondary"
-                          className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
-                          size="icon"
-                          animationClass="anim-shake"
-                          animationDuration={300}
-                          onClick={() => handleRemoveFromCart(item.cartId)}
-                          aria-label="Remove Entry"
-                        />
+                    icon={RemoveIcon}
+                    title="Remove Entry"
+                    variant="secondary"
+                    className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                    size="icon"
+                    animationClass="anim-shake"
+                    animationDuration={300}
+                    onClick={() => handleRemoveFromCart(item.cartId)}
+                    aria-label="Remove Entry"
+                  />
                 </TableCell>
                 <TableCell className="text-center">
                   {String(index + 1).padStart(2, '0')}
@@ -338,7 +396,6 @@ export default function POS() {
                 <input 
                   type="number" 
                   placeholder="Enter discount" 
-                  id="pos-discount"
                   min="0"
                   value={discount}
                   onChange={(e) => setDiscount(e.target.value)}
@@ -358,7 +415,6 @@ export default function POS() {
                 <input 
                   type="number" 
                   placeholder="Enter advance" 
-                  id="pos-advance"
                   min="0"
                   value={advance}
                   onChange={(e) => setAdvance(e.target.value)}
@@ -371,8 +427,6 @@ export default function POS() {
               <TableCell className="font-bangla text-sm font-medium text-foreground text-right">বাকিঃ</TableCell>
               <TableCell className="text-right text-foreground font-medium">৳{dueAmount.toFixed(2)}</TableCell>
             </TableRow>
-            
-            {/* Corrected Note Layout */}
             <TableRow>
               <TableCell colSpan={6} className="p-2">
                 <div className="flex items-center gap-2 w-full">
@@ -391,13 +445,15 @@ export default function POS() {
         </Table>
 
         <div className="flex w-full justify-center gap-2 mt-4 p-2">
-          {/* <div className="w-2/4"></div>           */}
-          <Button onClick={handleClearCart} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Clear Cart</Button>
-          <Button onClick={() => {handleSaveSale(); handleClearCart();}} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">Save</Button>
+          <Button onClick={handleClearCart} className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">
+            Clear Cart
+          </Button>
+          <Button onClick={handleSaveSale} className="bg-okBtn hover:bg-okHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]">
+            Save Sale
+          </Button>
         </div>
       </div>
 
-      {/* Controlled POS Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-sm">
           <form onSubmit={handleAddToCart}>
@@ -410,7 +466,9 @@ export default function POS() {
             
             <div className="flex flex-col gap-4 py-4">
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-item-name" className="flex gap-1 text-sm font-medium text-foreground">Product Name<p className='text-cancelBtn'>*</p></label>
+                <label htmlFor="pos-item-name" className="flex gap-1 text-sm font-medium text-foreground">
+                  Product Name<p className='text-cancelBtn'>*</p>
+                </label>
                 <input 
                   type="text" 
                   id="pos-item-name"
@@ -422,28 +480,32 @@ export default function POS() {
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <datalist id="product-datalist">
-                  {dummyItemList.map((item) => (
-                    <option key={item.id} value={item.name} />
+                  {inventory.map((item) => (
+                    <option key={item.item_name} value={item.item_name} />
                   ))}
                 </datalist>
               </div>
               
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-quantity" className="flex gap-1 text-sm font-medium text-foreground">Quantity (Units)<p className='text-cancelBtn'>*</p></label>
+                <label htmlFor="pos-quantity" className="flex gap-1 text-sm font-medium text-foreground">
+                  Quantity (Units)<p className='text-cancelBtn'>*</p>
+                </label>
                 <input 
                   type="number" 
                   id="pos-quantity" 
                   min="1"
                   value={itemQuantity}
                   onChange={(e) => setItemQuantity(e.target.value)}
-                  placeholder={selectedProduct ? `Available: ${selectedProduct.available}` : 'Enter quantity...'}
+                  placeholder="Enter quantity..."
                   required
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
               
               <div className="flex flex-col gap-1">
-                <label htmlFor="pos-u-price" className="flex gap-1 text-sm font-medium text-foreground">Unit Price (৳)<p className='text-cancelBtn'>*</p></label>
+                <label htmlFor="pos-u-price" className="flex gap-1 text-sm font-medium text-foreground">
+                  Unit Price (৳)<p className='text-cancelBtn'>*</p>
+                </label>
                 <input 
                   type="number" 
                   id="pos-u-price" 
@@ -470,14 +532,17 @@ export default function POS() {
                   }}
                   variant="default"
                   className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
-                  >Cancel</Button>} />
-              <Button type="submit" variant="default"
-                className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
-                >Add to Cart</Button>
+                >
+                  Cancel
+                </Button>
+              } />
+              <Button type="submit" variant="default" className="bg-okBtn hover:bg-okHoverBtn hover:text-white">
+                Add to Cart
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }
