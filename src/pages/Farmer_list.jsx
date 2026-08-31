@@ -18,6 +18,7 @@ const formatDateToDdMmmYyyy = (dateString) => {
   return `${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
 };
 
+// Core logic retained exactly as requested
 const generateCycleCustomId = (farmerName, startDateStr) => {
   if (!startDateStr) return "";
   const firstName = farmerName ? farmerName.trim().split(/\s+/)[0] : "Farmer";
@@ -58,20 +59,25 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
   };
 
   const handleDeleteCycle = async (id) => {
-    await supabase.from('farmer_cycles').delete().eq('id', id);
-    onRefresh();
+    if (window.confirm("Are you sure you want to delete this cycle?")) {
+      await supabase.from('farmer_cycles').delete().eq('id', id);
+      onRefresh();
+    }
   };
 
   const handleSaveAll = async () => {
-    for (const c of localCycles) {
+    // Optimized: Execute all updates in parallel
+    const promises = localCycles.map(c => {
       const updatedCycleId = c.start_date ? generateCycleCustomId(farmer.name, c.start_date) : "";
-      await supabase.from('farmer_cycles').update({
+      return supabase.from('farmer_cycles').update({
         cycle_custom_id: updatedCycleId,
-        start_date: c.start_date,
-        end_date: c.end_date,
-        opening_debt: c.opening_debt
+        start_date: c.start_date || null,
+        end_date: c.end_date || null,
+        opening_debt: c.opening_debt || 0
       }).eq('id', c.id);
-    }
+    });
+
+    await Promise.all(promises);
     setIsEditing(false);
     onRefresh();
   };
@@ -221,7 +227,6 @@ export default function FarmerDirectory() {
   
   const getCurrentDate = () => new Date().toISOString().split("T")[0];
   
-  // Starting date is explicitly left blank initially based on requirements
   const [newFarmer, setNewFarmer] = useState({ 
     name: "", 
     contact: "", 
@@ -265,13 +270,33 @@ export default function FarmerDirectory() {
 
   const handleToggleFarmerEditMode = async () => {
     if (showActionColumn) {
+      // Optimized: Fetch DB state to selectively apply updates only to modified rows
+      const { data: dbData } = await supabase.from('farmers').select('id, name, contact, address, starting_date');
+      const updates = [];
+      
       for (const f of farmers) {
-        await supabase.from('farmers').update({
-          name: f.name,
-          contact: f.contact,
-          address: f.address,
-          starting_date: f.starting_date
-        }).eq('id', f.id);
+        const original = dbData?.find(dbRow => dbRow.id === f.id);
+        if (
+          original && (
+            original.name !== f.name || 
+            (original.contact || "") !== (f.contact || "") || 
+            (original.address || "") !== (f.address || "") || 
+            (original.starting_date || "") !== (f.starting_date || "")
+          )
+        ) {
+          updates.push(
+            supabase.from('farmers').update({
+              name: f.name,
+              contact: f.contact || null,
+              address: f.address || null,
+              starting_date: f.starting_date || null
+            }).eq('id', f.id)
+          );
+        }
+      }
+      
+      if (updates.length > 0) {
+        await Promise.all(updates);
       }
       fetchDatabase();
     }
@@ -293,10 +318,10 @@ export default function FarmerDirectory() {
       return;
     }
 
+    // Core logic retained exactly as requested
     const rawFirstName = newFarmer.name.trim().split(/\s+/)[0] || "farmer";
     const firstName = rawFirstName.toLowerCase();
 
-    // Scan existing farmers to find the maximum sequence number for this specific first name
     let maxSeq = 0;
     farmers.forEach(f => {
       if (f.farmer_custom_id && f.farmer_custom_id.toLowerCase().startsWith(`${firstName}_`)) {
@@ -401,7 +426,7 @@ export default function FarmerDirectory() {
                         <input 
                           type="text" 
                           value={row.contact || ""} 
-                          onChange={(e) => handleFarmerInputChange(row.id, "contact", e.target.value)} 
+                          onChange={(e) => handleFarmerInputChange(row.id, "contact", e.target.value.replace(/\D/g, "").slice(0, 11))} 
                           className="border rounded px-2 py-1 w-full text-sm font-normal" 
                         />
                       ) : (
@@ -463,7 +488,7 @@ export default function FarmerDirectory() {
             <DialogHeader><DialogTitle>Add New Farmer</DialogTitle></DialogHeader>
             <DialogDescription className="flex flex-col gap-2 py-2">
               <div className="flex flex-col gap-1 w-full">
-                <label htmlFor="fl-name" className="text-white m-0 p-0">Farmer Name<span className="text-cancelBtn">*</span></label>
+                <label htmlFor="fl-name" className="text-white m-0 p-0">Farmer Name<span className="text-cancelBtn pl-1">*</span></label>
                 <input 
                   type="text" 
                   placeholder="Farmer Name" 
@@ -499,7 +524,7 @@ export default function FarmerDirectory() {
                 />
               </div>
               <div className="flex flex-col gap-1 w-full">
-                <label htmlFor="fl-date" className="text-white m-0 p-0">Date<span className="text-cancelBtn">*</span></label>
+                <label htmlFor="fl-date" className="text-white m-0 p-0">Date<span className="text-cancelBtn pl-1">*</span></label>
                 <input 
                   type="date" 
                   placeholder="Starting Date" 
@@ -510,7 +535,6 @@ export default function FarmerDirectory() {
                   id="fl-date"                  
                 />
               </div>
-              
             </DialogDescription>
             <DialogFooter>
               <Button type="button" onClick={() => setIsModalOpen(false)} className="bg-cancelBtn text-white">Cancel</Button>

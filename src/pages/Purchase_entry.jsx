@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   SyncIcon, 
@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
   TableFooter
-} from "@/components/ui/table"
+} from "@/components/ui/table";
 
 import {
   Card,
@@ -34,7 +34,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
 
 import {
   Dialog,
@@ -42,8 +42,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog"
-
+} from "@/components/ui/dialog";
 
 export default function Purchase_entry () {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -103,9 +102,9 @@ export default function Purchase_entry () {
                     setSuppliersList(uniqueSuppliers);
                 }
 
-                // Fetch unique product items from previous purchases
+                // Fetch existing product items from master products table
                 const { data: itemData, error: itemError } = await supabase
-                    .from('vendor_purchase_items')
+                    .from('products')
                     .select('item_name');
 
                 if (itemError) throw itemError;
@@ -161,7 +160,7 @@ export default function Purchase_entry () {
         const lineDirectVat = itemVatPerUnit * unit;
         const lineDirectDiscount = itemDiscountPerUnit * unit;
 
-        // Strict Formula: (Qty × Price) + (Qty × VAT/u) - (Qty × Disc/u)
+        // Formula: (Qty × Price) + (Qty × VAT/u) - (Qty × Disc/u)
         const productTotal = lineBaseValue + lineDirectVat - lineDirectDiscount;
 
         totalBaseValue += lineBaseValue;
@@ -173,7 +172,6 @@ export default function Purchase_entry () {
     });
 
     // Final Invoice Summary Totals
-    // Strict Formula: Grand Total = Sum of Products + Global VAT - Global Discount
     const grandTotal = sumOfProductTotals + globalVatNum - globalDiscountNum;
     const remainingAmount = grandTotal - (parseFloat(paidAmount) || 0);
 
@@ -234,22 +232,19 @@ export default function Purchase_entry () {
         setCart((prev) => prev.filter((_, index) => index !== indexToRemove));
     };
 
-    // Updated to completely reset the form and all fields
     const handleClearList = () => {
         setCart([]);
         setPaidAmount('');
         setGlobalVat('');
         setGlobalDiscount('');
         
-        // Reset Header Info
         setPurchaseData({
             invoiceNo: "",
-            date: getTodayDate(), // Resets to current date
+            date: getTodayDate(),
             supplier: "",
             paymentMethod: ""
         });
 
-        // Reset any typed product entries in the modal
         setCurrentProduct({ 
             itemName: "", 
             category: "", 
@@ -262,13 +257,42 @@ export default function Purchase_entry () {
     };
 
     const handleSavePurchase = async () => {
+        let generatedInvoiceId = null;
         try {
             if (calculatedCart.length === 0) {
                 alert("Cart is empty!");
                 return;
             }
 
-            // 1. Insert the Invoice Header
+            if (!purchaseData.invoiceNo || !purchaseData.supplier) {
+                alert("Please fill in the required fields (Invoice No & Supplier).");
+                return;
+            }
+
+            // 1. AUTO-CREATE / UPSERT MISSING PRODUCTS IN PRODUCTS TABLE
+            // Prevents foreign key constraint violations for new items
+            const uniqueProducts = [];
+            const seenNames = new Set();
+            calculatedCart.forEach(item => {
+                const trimmedName = item.itemName?.trim();
+                if (trimmedName && !seenNames.has(trimmedName)) {
+                    seenNames.add(trimmedName);
+                    uniqueProducts.push({
+                        item_name: trimmedName,
+                        category: item.category || "Uncategorized"
+                    });
+                }
+            });
+
+            if (uniqueProducts.length > 0) {
+                const { error: productUpsertError } = await supabase
+                    .from('products')
+                    .upsert(uniqueProducts, { onConflict: 'item_name', ignoreDuplicates: true });
+
+                if (productUpsertError) throw productUpsertError;
+            }
+
+            // 2. Insert the Invoice Header
             const { data: invoiceData, error: invoiceError } = await supabase
                 .from('vendor_invoices')
                 .insert([{
@@ -285,12 +309,12 @@ export default function Purchase_entry () {
 
             if (invoiceError) throw invoiceError;
 
-            const generatedInvoiceId = invoiceData[0].id;
+            generatedInvoiceId = invoiceData[0].id;
 
-            // 2. Format and Insert the Line Items
+            // 3. Format and Insert the Line Items
             const itemsToInsert = calculatedCart.map(item => ({
                 invoice_id: generatedInvoiceId,
-                item_name: item.itemName,
+                item_name: item.itemName.trim(),
                 category: item.category || "Uncategorized", 
                 qty_unit: item.unit,
                 bonus_unit: parseFloat(item.bonusUnit) || 0,
@@ -309,7 +333,7 @@ export default function Purchase_entry () {
 
             alert("Purchase successfully saved to database!");
 
-            // Optimistic Updates: add newly typed suppliers/items to the dropdown arrays instantly
+            // Optimistic Updates for Local UI Datalists
             if (purchaseData.supplier && !suppliersList.includes(purchaseData.supplier)) {
                 setSuppliersList(prev => [...prev, purchaseData.supplier]);
             }
@@ -317,18 +341,22 @@ export default function Purchase_entry () {
             setProductsList(prev => {
                 const updatedList = [...prev];
                 calculatedCart.forEach(item => {
-                    if (item.itemName && !updatedList.includes(item.itemName)) {
-                        updatedList.push(item.itemName);
+                    const name = item.itemName.trim();
+                    if (name && !updatedList.includes(name)) {
+                        updatedList.push(name);
                     }
                 });
                 return updatedList;
             });
 
-            // Clears the form entirely after a successful save
             handleClearList(); 
 
         } catch (error) {
             console.error("Database save failed:", error.message);
+            // Rollback invoice creation if item insertion failed
+            if (generatedInvoiceId) {
+                await supabase.from('vendor_invoices').delete().eq('id', generatedInvoiceId);
+            }
             alert("Error saving data: " + error.message);
         }
     };
@@ -337,7 +365,7 @@ export default function Purchase_entry () {
         <div className="space-y-4 max-w-5xl mx-auto">
             <Card className="p-2">
                 <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
-                    <CardTitle className="text-xl ">Vendor Purchase Entry</CardTitle>
+                    <CardTitle className="text-xl">Vendor Purchase Entry</CardTitle>
                     <div className="flex flex-row gap-1 w-full justify-end sm:flex-row sm:justify-end">
                         <AnimatedIconButton 
                             icon={GoToIcon} 
@@ -347,7 +375,7 @@ export default function Purchase_entry () {
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/inventory")}
-                            >
+                        >
                             Inventory
                         </AnimatedIconButton>
                         <AnimatedIconButton 
@@ -358,7 +386,7 @@ export default function Purchase_entry () {
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/vendor_purchase")}
-                            >
+                        >
                             Vendor Purchase
                         </AnimatedIconButton>
                         <AnimatedIconButton 
@@ -369,7 +397,7 @@ export default function Purchase_entry () {
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/vendor_returns")}
-                            >
+                        >
                             Process Return
                         </AnimatedIconButton>
                     </div>
@@ -412,7 +440,6 @@ export default function Purchase_entry () {
                                 placeholder="Search, select, or type new..." 
                                 required
                             />
-                            {/* Datalist populated from Supabase */}
                             <datalist id="supplier-list">
                                 {suppliersList.map(sup => (
                                     <option key={sup} value={sup} />
@@ -429,7 +456,6 @@ export default function Purchase_entry () {
                                 className="w-full rounded p-1.5 cursor-pointer border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                             >
                                 <option value="" disabled>Select payment method...</option>
-                                {/* Populated from dropdown_options table */}
                                 {paymentMethodsList.map((method, index) => (
                                     <option key={index} value={method}>{method}</option>
                                 ))}
@@ -442,7 +468,7 @@ export default function Purchase_entry () {
                         type="button"
                         onClick={() => setIsModalOpen(true)}
                         className="mt-2 bg-cartBtn hover:bg-cartHoverBtn hover:text-white transition-all duration-100 ease-in-out active:scale-[0.98]"
-                        >Add product...</Button>
+                    >Add product...</Button>
                 </CardFooter>
             </Card>
             
@@ -476,16 +502,16 @@ export default function Purchase_entry () {
                                 <TableRow key={index}>
                                     <TableCell className="text-center">
                                         <AnimatedIconButton
-                                                icon={RemoveIcon}
-                                                title="Remove Product"
-                                                variant="secondary"
-                                                className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
-                                                size="icon"
-                                                animationClass="anim-shake"
-                                                animationDuration={300}
-                                                onClick={() => handleRemoveProduct(index)}
-                                                aria-label="Remove Entry"
-                                              />
+                                            icon={RemoveIcon}
+                                            title="Remove Product"
+                                            variant="secondary"
+                                            className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                                            size="icon"
+                                            animationClass="anim-shake"
+                                            animationDuration={300}
+                                            onClick={() => handleRemoveProduct(index)}
+                                            aria-label="Remove Entry"
+                                        />
                                     </TableCell>
                                     <TableCell className="text-center">{index + 1}</TableCell>
                                     <TableCell className="font-medium">{item.itemName}</TableCell>
@@ -513,7 +539,8 @@ export default function Purchase_entry () {
                                     id="global-vat" 
                                     value={globalVat}
                                     onChange={(e) => setGlobalVat(e.target.value)}
-                                    placeholder="0.00" />
+                                    placeholder="0.00" 
+                                />
                             </TableCell>
                         </TableRow>
                         <TableRow>
@@ -526,7 +553,8 @@ export default function Purchase_entry () {
                                     id="global-discount" 
                                     value={globalDiscount}
                                     onChange={(e) => setGlobalDiscount(e.target.value)}
-                                    placeholder="0.00" />
+                                    placeholder="0.00" 
+                                />
                             </TableCell>
                         </TableRow>
                         <TableRow>
@@ -537,7 +565,8 @@ export default function Purchase_entry () {
                                     className="rounded p-1 w-full border border-transparent bg-muted text-foreground text-right font-bold" 
                                     type="text" 
                                     readOnly 
-                                    value={grandTotal.toFixed(2)} />
+                                    value={grandTotal.toFixed(2)} 
+                                />
                             </TableCell>
                         </TableRow>
                         <TableRow>
@@ -574,7 +603,7 @@ export default function Purchase_entry () {
                 </div>
             </div>
 
-            {/* Purchase Modal  */}
+            {/* Purchase Modal */}
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent className="sm:max-w-sm">
                     <form onSubmit={handleAddProduct}>
@@ -604,7 +633,7 @@ export default function Purchase_entry () {
                             
                             <div className="flex gap-2 w-full">
                                 <div className="flex flex-col gap-1 w-1/3">
-                                    <label htmlFor="item-unit" className=" flex gap-1 text-sm font-medium text-foreground">Quantity<p className="text-cancelBtn">*</p></label>
+                                    <label htmlFor="item-unit" className="flex gap-1 text-sm font-medium text-foreground">Quantity<p className="text-cancelBtn">*</p></label>
                                     <input 
                                         type="number" 
                                         id="item-unit" 
@@ -636,7 +665,6 @@ export default function Purchase_entry () {
                                         className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                                         required
                                     />
-                                    {/* Populated from dropdown_options table */}
                                     <datalist id="category-list">
                                         {productCategoriesList.map((cat, i) => (
                                             <option key={i} value={cat} />
@@ -683,14 +711,23 @@ export default function Purchase_entry () {
                         <DialogFooter className="flex flex-row justify-end gap-1 sm:gap-0 mt-2">
                             <Button 
                                 className="mr-1 bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
-                                type="button" variant="default" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+                                type="button" 
+                                variant="default" 
+                                onClick={() => setIsModalOpen(false)}
+                            >
+                                Cancel
+                            </Button>
                             <Button 
                                 className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
-                                type="submit" variant="default">Add</Button>
+                                type="submit" 
+                                variant="default"
+                            >
+                                Add
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
         </div>
-    )
+    );
 }

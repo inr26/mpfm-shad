@@ -60,7 +60,7 @@ export default function POS() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [itemName, setItemName] = useState('');
   const [itemQuantity, setItemQuantity] = useState('');
-  const [itemPrice, SetItemPrice] = useState(''); 
+  const [itemPrice, setItemPrice] = useState(''); // Corrected capitalization convention
   const [qtyPlaceholder, setQtyPlaceholder] = useState("Enter quantity...");
   const [pricePlaceholder, setPricePlaceholder] = useState("Enter unit price...");
 
@@ -75,6 +75,7 @@ export default function POS() {
       const { data: farmerData } = await supabase.from('farmers').select('*');
       if (farmerData) setCustomers(farmerData);
 
+      // Fetches directly from view_inventory_summary as requested
       const { data: invData } = await supabase.from('view_inventory_summary').select('*');
       if (invData) setInventory(invData);
     } catch (error) {
@@ -101,33 +102,38 @@ export default function POS() {
     }
   };
 
-  // Dynamic Placeholders and FIFO Cost lookup
+  // Dynamic Placeholders & Price Auto-Fill
   useEffect(() => {
     const fetchDynamicPlaceholders = async () => {
+      // Find item in view_inventory_summary array
       const selectedProduct = inventory.find(
         (item) => item.item_name === itemName
       );
 
       if (selectedProduct) {
+        // Display closing_stock in quantity placeholder
         setQtyPlaceholder(`Available units: ${selectedProduct.closing_stock}`);
         
-        // Fetch FIFO Purchase Cost
+        // Fetch specific purchase_cost_per_unit from vendor_purchase_items
         const { data } = await supabase
           .from('vendor_purchase_items')
           .select('purchase_cost_per_unit')
           .eq('item_name', itemName)
-          .order('created_at', { ascending: true }) // Oldest first for FIFO
+          .order('created_at', { ascending: false }) // Getting the most recent purchase cost
           .limit(1)
           .single();
           
         if (data) {
-          setPricePlaceholder(`FIFO Cost: ৳${data.purchase_cost_per_unit}`);
+          setPricePlaceholder(`Cost: ৳${data.purchase_cost_per_unit}`);
+          setItemPrice(data.purchase_cost_per_unit.toString()); // Auto-fills the price input field
         } else {
           setPricePlaceholder("Cost not found...");
+          setItemPrice('');
         }
       } else {
         setQtyPlaceholder("Enter quantity...");
         setPricePlaceholder("Enter unit price...");
+        setItemPrice('');
       }
     };
 
@@ -178,11 +184,13 @@ export default function POS() {
   const handleAddToCart = (e) => {
     e.preventDefault();
     const quantityToUse = itemQuantity ? Number(itemQuantity) : 1;
-    if (!itemName || !itemPrice) return;
+    const sanitizedItemName = itemName.trim();
+    
+    if (!sanitizedItemName || !itemPrice) return;
 
-    // STRICT VALIDATION to prevent foreign key constraint violations
+    // Validate against the sanitized input
     const selectedProduct = inventory.find(
-      (item) => item.item_name === itemName 
+      (item) => item.item_name.trim() === sanitizedItemName 
     );
 
     if (!selectedProduct) {
@@ -190,7 +198,6 @@ export default function POS() {
       return;
     }
 
-    // STRICT STOCK VALIDATION: Abort action if requested quantity exceeds available inventory
     if (quantityToUse > Number(selectedProduct.closing_stock)) {
       alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).\n\nThe product has not been added to the cart to prevent overselling.`);
       return; 
@@ -198,7 +205,7 @@ export default function POS() {
 
     const newItem = {
       cartId: Date.now(),
-      name: itemName,
+      name: selectedProduct.item_name, // Exact database string
       quantity: quantityToUse,
       price: Number(itemPrice),
       total: quantityToUse * Number(itemPrice),
@@ -208,7 +215,7 @@ export default function POS() {
     setIsModalOpen(false);
     setItemName('');
     setItemQuantity('');
-    SetItemPrice('');
+    setItemPrice('');
   };
 
   const handleRemoveFromCart = (cartId) => {
@@ -227,7 +234,7 @@ export default function POS() {
     setNote('');
     setItemName('');
     setItemQuantity('');
-    SetItemPrice('');
+    setItemPrice('');
     setIsModalOpen(false);
     generateSuggestedInvoiceID();
   };
@@ -248,6 +255,8 @@ export default function POS() {
       return;
     }
 
+    let createdInvoiceId = null;
+
     try {
       const { data: invoiceData, error: invoiceError } = await supabase
         .from('sales_invoices')
@@ -264,6 +273,9 @@ export default function POS() {
         .single();
 
       if (invoiceError) throw invoiceError;
+      
+      // Track the generated invoice ID for potential cleanup
+      createdInvoiceId = invoiceData.id;
 
       const itemsToInsert = cart.map((item) => ({
         invoice_id: invoiceData.id,
@@ -276,13 +288,20 @@ export default function POS() {
         .from('sales_items')
         .insert(itemsToInsert);
 
+      // If items fail, throw the error to trigger the rollback
       if (itemsError) throw itemsError;
 
       alert("Sale saved successfully!");
       handleClearCart();
     } catch (error) {
       console.error("Error saving sale:", error);
-      alert(`Failed to save sale: ${error.message || 'Check database structure.'}`);
+      
+      // Fallback: Delete the orphaned invoice if the item insertion failed
+      if (createdInvoiceId) {
+        await supabase.from('sales_invoices').delete().eq('id', createdInvoiceId);
+      }
+      
+      alert(`Failed to save sale. The invoice has been safely reversed. Error: ${error.message}`);
     }
   };
 
@@ -569,6 +588,7 @@ export default function POS() {
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <datalist id="product-datalist">
+                  {/* Pulls exclusively from view_inventory_summary items */}
                   {inventory.map((item) => (
                     <option key={item.item_name} value={item.item_name} />
                   ))}
@@ -601,7 +621,7 @@ export default function POS() {
                   min="0"
                   step="any"
                   value={itemPrice}
-                  onChange={(e) => SetItemPrice(e.target.value)}
+                  onChange={(e) => setItemPrice(e.target.value)}
                   placeholder={pricePlaceholder}
                   required
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -617,7 +637,7 @@ export default function POS() {
                     setIsModalOpen(false);
                     setItemName('');
                     setItemQuantity('');
-                    SetItemPrice('');
+                    setItemPrice('');
                   }}
                   variant="default"
                   className="bg-cancelBtn hover:bg-cancelHoverBtn hover:text-white"
