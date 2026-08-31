@@ -319,7 +319,6 @@ export default function Inventory() {
             <TableHead className="w-[10px] text-center">#</TableHead>
             <TableHead>Item Name</TableHead>
             <TableHead>Category</TableHead>
-            <TableHead className="text-center">Open Stock</TableHead>
             <TableHead className="text-center">Purchases</TableHead>
             <TableHead className="text-center">Sales</TableHead>
             <TableHead className="text-center">Close Stock</TableHead>
@@ -327,9 +326,7 @@ export default function Inventory() {
             <TableHead>Status</TableHead>
             <TableHead>Supplier</TableHead>
             <TableHead className="text-right">Wholesale ৳</TableHead>
-            <TableHead className="text-right">Retail ৳</TableHead>
-            <TableHead className="text-right">Profit/Unit</TableHead>
-            <TableHead className="text-right">Profit %</TableHead>
+            <TableHead className="text-right">Stock Value</TableHead>
           </TableRow>
         </TableHeader>
 
