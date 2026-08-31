@@ -166,7 +166,7 @@ export default function VendorReturnsLedger() {
                         <TableHead>Total Return Value</TableHead>
                         <TableHead>Return Reason</TableHead>
                         <TableHead>Adjustment Method</TableHead>
-                        <TableHead>Note</TableHead> //ReturnRemarksOrCourierInfo
+                        <TableHead>Note</TableHead>
                     </TableRow>
                 </TableHeader>
             </Table>
