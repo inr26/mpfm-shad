@@ -328,6 +328,16 @@ export default function VendorReturns() {
               onClick={() => navigate("/vendor_ledgers")}
             >
               Vendor Ledgers
+            </AnimatedIconButton><AnimatedIconButton 
+              icon={GoToIcon} 
+              title="Vendor Ledgers"
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => navigate("/vendor_returns_ledger")}
+            >
+              Return Ledgers
             </AnimatedIconButton>
           </div>
       </div>
