@@ -52,25 +52,41 @@ export default function VendorReturnsLedger() {
         <div className="relative w-full min-w-[140px]">
             <div className="relative flex items-center justify-between pb-1">
                 <span className="text-xl font-bold">Products Returned to Suppliers/Vendors</span>
-                <div className="flex gap-1 ">
-                    {/* Sync Action */}
+                <div className="flex gap-1 flex-col sm:flex-row">
+                    <div className="flex flex-row sm:flex-row gap-1">
+                        {/* Sync Action */}
+                        <AnimatedIconButton 
+                            icon={SyncIcon} 
+                            title="Sync Database"
+                            animationClass="anim-spin-once"
+                            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                            onClick={() => console.log("Syncing...")}
+                            />
+                        {/* 12. Go To Action */}
+                        <AnimatedIconButton 
+                            icon={GoToIcon} 
+                            title="Go to Page"
+                            variant="default"
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            animationClass="anim-pop"
+                            animationDuration={300}
+                            onClick={() => navigate("/vendor_returns")}
+                            />
+                    </div>
+                    {/* Toggle: Edit / Save Data */}
                     <AnimatedIconButton 
-                        icon={SyncIcon} 
-                        title="Sync Database"
-                        animationClass="anim-spin-once"
-                        className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                        onClick={() => console.log("Syncing...")}
-                        />
-                    {/* 12. Go To Action */}
-                    <AnimatedIconButton 
-                        icon={GoToIcon} 
-                        title="Go to Page"
-                        variant="default"
-                        className="bg-blue-600 hover:bg-blue-700 text-white"
-                        animationClass="anim-pop"
-                        animationDuration={300}
-                        onClick={() => navigate("/vendor_returns")}
-                        />
+                    icon={isEditing ? SaveIcon : EditIcon} 
+                    title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+                    variant="default"
+                    className={
+                        isEditing 
+                        ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                        : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
+                    }
+                    animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+                    animationDuration={isEditing ? 300 : 400}
+                    onClick={() => setIsEditing(!isEditing)}
+                    />
                 </div>
             </div>
 
@@ -151,22 +167,23 @@ export default function VendorReturnsLedger() {
                     </div>
                 </CardContent>
             </Card>
+            
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Invoice #</TableHead>
-                        <TableHead>Product Name</TableHead>
-                        <TableHead>Company Name</TableHead>
-                        <TableHead>Original Inv Qty</TableHead>
-                        <TableHead>Original Bonus Units</TableHead>
-                        <TableHead>Returned Quantity</TableHead>
-                        <TableHead>Remaining Quantity</TableHead>
-                        <TableHead>Unit Price</TableHead>
-                        <TableHead>Total Return Value</TableHead>
-                        <TableHead>Return Reason</TableHead>
-                        <TableHead>Adjustment Method</TableHead>
-                        <TableHead>Note</TableHead>
+                        <TableHead>Date</TableHead> {/* Date */}
+                        <TableHead>Invoice #</TableHead> {/* InvoiceID */}
+                        <TableHead>Product Name</TableHead> {/* ProductName */}
+                        <TableHead>Company Name</TableHead> {/* CompanyName */}
+                        <TableHead>Original Inv Qty</TableHead> {/* OriginalPurchaseQuantity */}
+                        <TableHead>Original Bonus Units</TableHead> {/* BonusUnits */}
+                        <TableHead>Returned Quantity</TableHead> {/* ReturnedQuantity */}
+                        <TableHead>Remaining Quantity</TableHead> {/* RemainingQuantity */}
+                        <TableHead>Unit Price</TableHead> {/* UnitPrice */}
+                        <TableHead>Total Return Value</TableHead> {/* TotalReturnValue */}
+                        <TableHead>Return Reason</TableHead> {/* ReturnReason */}
+                        <TableHead>Adjustment Method</TableHead> {/* AdjustmentMethod */}            
+                        <TableHead>Note</TableHead> {/* ReturnRemarksOrCourierInfo */}
                     </TableRow>
                 </TableHeader>
             </Table>
