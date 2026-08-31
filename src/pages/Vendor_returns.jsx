@@ -270,8 +270,8 @@ export default function VendorReturns() {
         <CardHeader className="">
           <CardTitle className="text-lg">Find Original Purchase Bill</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
-          
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full">
+          {/* Bill */}
           <div className="flex flex-col w-full">
             <label htmlFor="search-bill" className="text-sm font-medium text-foreground mb-1">Purchase Bill #</label>
             <input 
@@ -289,6 +289,7 @@ export default function VendorReturns() {
             </datalist>
           </div>
 
+          {/* Vendor */}
           <div className="flex flex-col w-full">
             <label htmlFor="search-vendor" className="text-sm font-medium text-foreground mb-1">Vendor Name</label>
             <input 
@@ -306,6 +307,7 @@ export default function VendorReturns() {
             </datalist>
           </div>
 
+          {/* Product */}
           <div className="flex flex-col w-full">
             <label htmlFor="search-product" className="text-sm font-medium text-foreground mb-1">Product</label>
             <input 
@@ -323,6 +325,7 @@ export default function VendorReturns() {
             </datalist>
           </div>
 
+          {/* From Date */}
           <div className="flex flex-col w-full">
             <label htmlFor="search-from" className="text-sm font-medium text-foreground mb-1">From Date</label>
             <input 
@@ -334,6 +337,7 @@ export default function VendorReturns() {
             />
           </div>
 
+          {/* To Date */}
           <div className="flex flex-col w-full">
             <label htmlFor="search-to" className="text-sm font-medium text-foreground mb-1">To Date</label>
             <input 
@@ -345,19 +349,23 @@ export default function VendorReturns() {
             />
           </div>
 
-          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end">            
+          {/* Search Button — auto width */}
+          <div className="flex w-fit justify-end">
             <AnimatedIconButton 
-                icon={isSearching ? SyncIcon : SearchIcon} 
-                title={isSearching ? "Searching..." : "Search"}
-                variant="default"
-                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
-                animationClass={isSearching ? "anim-spin" : "anim-pop"}
-                animationDuration={300}
-                onClick={handleSearch}
-                disabled={isSearching}
+              icon={isSearching ? SyncIcon : SearchIcon} 
+              title={isSearching ? "Searching..." : "Search"}
+              variant="default"
+              className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+              animationClass={isSearching ? "anim-spin" : "anim-pop"}
+              animationDuration={300}
+              onClick={handleSearch}
+              disabled={isSearching}
             />
           </div>
         </CardContent>
+
+
+
       </Card>
 
       {/* SEARCH RESULTS TABLE */}

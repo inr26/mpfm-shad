@@ -20,7 +20,7 @@ Columns & Details:
     
 
 
-Sheet/Page Name: POS
+<!-- Sheet/Page Name: POS
 
 Columns & Details:  
     নংঃ invoice no, user entry, saved to sales records table  
@@ -126,3 +126,31 @@ Columns & Details:
     Rolled Over Revenue: debt from the previous cycle.
     Closing Mth Grp: self-explanatory.
     Remarks: user entry.
+ -->
+
+
+ Sheet/Page Name: Purchase Returns (Vendor/Supplier)
+
+Functionality: This page is designed for situations where the shop identifies a damaged product or needs to return one or more products.
+- The user can search for the relevant purchase invoices in the vendor_invoices table within Supabase.
+- The user can locate the specific product details from the vendor_purchase_items table.
+- The system allows the entry of a product return within the identified purchase invoice, ensuring accurate and organized record-keeping.
+
+- In the "Find Original Purchase Bill" card, the following search terms are available: Purchase Bill #, Vendor Name, Product, From Date, and To Date.  
+- These fields are used by the user to search for bill invoices linked to the vendor_invoices and vendor_purchase_items tables.  
+- The user can perform a search using any single field or a combination of these fields to locate the desired invoice.  
+- The Purchase Bill #, Vendor Name, Product, From Date, and To Date fields are functioning correctly and should maintain their current behavior.  
+- Ensure these fields are connected to the appropriate table within the Supabase database.  
+
+- When the specified criteria are applied and the search button is clicked, the system should retrieve the relevant purchase bills.  
+- The retrieved purchase bills should then be displayed within the Matching Purchase Bills card.  
+- The display of the purchase bills should maintain the current arrangement and layout, ensuring consistency in presentation.  
+
+- Clicking and selecting a bill using the "Select Bill" button will reproduce the chosen bill in its current arrangement as displayed on the .jsx page.  
+- Once the user has made the desired changes, clicking the "Financial Settlement & Debit Note" button will save the modified bill invoice and replace its existing data with the updated version.  
+- Additional suitable options should be added for the "Adjustment Method" selection.  
+- If required, provide the schema for a new table or view to support the feature.  
+- Deliver the complete, corrected code reflecting these changes.  
+- This page is functioning correctly for the basic functions and features intended, with the only remaining requirement being to establish a connection to the appropriate Supabase table.
+- Inquire whether any further modifications are desired.  
+- Confirm if any previously used schema is needed for reference.  
