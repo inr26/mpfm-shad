@@ -18,16 +18,16 @@ const formatDateToDdMmmYyyy = (dateString) => {
   return `${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
 };
 
-// Core logic retained exactly as requested
-const generateCycleCustomId = (farmerName, startDateStr) => {
+// Generates Cycle ID in cy_[farmer_custom_id]_[dd-mm-yy] format based on start date
+const generateCycleCustomId = (farmerCustomId, startDateStr) => {
   if (!startDateStr) return "";
-  const firstName = farmerName ? farmerName.trim().split(/\s+/)[0] : "Farmer";
   const date = new Date(startDateStr);
   if (isNaN(date.getTime())) return "";
   const day = String(date.getDate()).padStart(2, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const year = String(date.getFullYear()).slice(-2);
-  return `${firstName}_Cy_${day}-${month}-${year}`;
+  const baseId = farmerCustomId ? farmerCustomId.trim() : "farmer";
+  return `cy_${baseId}_${day}-${month}-${year}`;
 };
 
 const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
@@ -41,7 +41,7 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
 
   const handleCreateCycle = async () => {
     const today = new Date().toISOString().split("T")[0];
-    const generatedCycleId = generateCycleCustomId(farmer.name, today);
+    const generatedCycleId = generateCycleCustomId(farmer.farmer_custom_id, today);
 
     const { error } = await supabase.from('farmer_cycles').insert([{
       farmer_id: farmer.id,
@@ -66,9 +66,8 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
   };
 
   const handleSaveAll = async () => {
-    // Optimized: Execute all updates in parallel
     const promises = localCycles.map(c => {
-      const updatedCycleId = c.start_date ? generateCycleCustomId(farmer.name, c.start_date) : "";
+      const updatedCycleId = c.start_date ? generateCycleCustomId(farmer.farmer_custom_id, c.start_date) : "";
       return supabase.from('farmer_cycles').update({
         cycle_custom_id: updatedCycleId,
         start_date: c.start_date || null,
@@ -79,7 +78,17 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
 
     await Promise.all(promises);
     setIsEditing(false);
+    setShowActionColumn(false);
     onRefresh();
+  };
+
+  const handleToggleEditMode = () => {
+    if (isEditing) {
+      handleSaveAll();
+    } else {
+      setIsEditing(true);
+      setShowActionColumn(true);
+    }
   };
 
   const handleInputChange = (id, field, value) => {
@@ -87,7 +96,7 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
       if (c.id === id) {
         const item = { ...c, [field]: value };
         if (field === "start_date") {
-          item.cycle_custom_id = value ? generateCycleCustomId(farmer.name, value) : "";
+          item.cycle_custom_id = value ? generateCycleCustomId(farmer.farmer_custom_id, value) : "";
         }
         return item;
       }
@@ -111,7 +120,7 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
         <div className="flex gap-2">
           <AnimatedIconButton 
             icon={CreateIcon || AddIcon} 
-            title="Create Entry" 
+            title="Create cycle" 
             className="bg-okBtn hover:bg-okHoverBtn text-white" 
             onClick={handleCreateCycle} 
           />
@@ -127,16 +136,9 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
               icon={EditIcon} 
               title="Edit Cycles" 
               className="bg-amber-600 hover:bg-amber-500 text-white" 
-              onClick={() => setIsEditing(true)} 
+              onClick={handleToggleEditMode} 
             />
           )}
-          <AnimatedIconButton 
-            icon={showActionColumn ? SaveIcon : RemoveIcon} 
-            variant={showActionColumn ? "default" : "destructive"} 
-            className={showActionColumn ? "bg-okBtn hover:bg-okHoverBtn text-white" : "!bg-cancelBtn hover:!bg-cancelHoverBtn text-white"} 
-            size="icon" 
-            onClick={() => setShowActionColumn(!showActionColumn)} 
-          />
         </div>
       </div>
       <Table className="bg-transparent border shadow-sm rounded-md">
@@ -164,7 +166,7 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
                   </TableCell>
                 )}
                 <TableCell className="text-xs font-medium">
-                  {c.start_date ? (c.cycle_custom_id || generateCycleCustomId(farmer.name, c.start_date)) : ""}
+                  {c.start_date ? (c.cycle_custom_id || generateCycleCustomId(farmer.farmer_custom_id, c.start_date)) : ""}
                 </TableCell>
                 <TableCell className="text-xs">
                   {isEditing ? (
@@ -207,8 +209,8 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="text-center text-xs text-muted-foreground py-4">
-                No cycle records available. Click "Create Entry" to add one.
+              <TableCell colSpan={showActionColumn ? 6 : 5} className="text-center text-xs text-muted-foreground py-4">
+                No cycle records available. Click "Create cycle" to add one.
               </TableCell>
             </TableRow>
           )}
@@ -270,7 +272,6 @@ export default function FarmerDirectory() {
 
   const handleToggleFarmerEditMode = async () => {
     if (showActionColumn) {
-      // Optimized: Fetch DB state to selectively apply updates only to modified rows
       const { data: dbData } = await supabase.from('farmers').select('id, name, contact, address, starting_date');
       const updates = [];
       
@@ -318,7 +319,6 @@ export default function FarmerDirectory() {
       return;
     }
 
-    // Core logic retained exactly as requested
     const rawFirstName = newFarmer.name.trim().split(/\s+/)[0] || "farmer";
     const firstName = rawFirstName.toLowerCase();
 
