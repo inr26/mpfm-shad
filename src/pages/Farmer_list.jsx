@@ -221,12 +221,13 @@ export default function FarmerDirectory() {
   
   const getCurrentDate = () => new Date().toISOString().split("T")[0];
   
+  // Starting date is explicitly left blank initially based on requirements
   const [newFarmer, setNewFarmer] = useState({ 
     name: "", 
     contact: "", 
     address: "", 
     status: "Active",
-    starting_date: getCurrentDate()
+    starting_date: "" 
   });
 
   useEffect(() => { 
@@ -287,17 +288,36 @@ export default function FarmerDirectory() {
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     
-    const firstName = newFarmer.name.trim().split(/\s+/)[0] || "Farmer";
-    const nextNumber = String(farmers.length + 1).padStart(3, "0");
+    if (!newFarmer.starting_date) {
+      alert("Please select a Starting Date.");
+      return;
+    }
+
+    const rawFirstName = newFarmer.name.trim().split(/\s+/)[0] || "farmer";
+    const firstName = rawFirstName.toLowerCase();
+
+    // Scan existing farmers to find the maximum sequence number for this specific first name
+    let maxSeq = 0;
+    farmers.forEach(f => {
+      if (f.farmer_custom_id && f.farmer_custom_id.toLowerCase().startsWith(`${firstName}_`)) {
+        const parts = f.farmer_custom_id.split('_');
+        const num = parseInt(parts[parts.length - 1], 10);
+        if (!isNaN(num) && num > maxSeq) {
+          maxSeq = num;
+        }
+      }
+    });
+
+    const nextNumber = String(maxSeq + 1).padStart(3, "0");
     const customFarmerId = `${firstName}_${nextNumber}`;
     
     const { error } = await supabase.from('farmers').insert([{
       farmer_custom_id: customFarmerId, 
       name: newFarmer.name,
-      contact: newFarmer.contact,
-      address: newFarmer.address,
+      contact: newFarmer.contact || null,
+      address: newFarmer.address || null,
       status: newFarmer.status,
-      starting_date: newFarmer.starting_date || getCurrentDate()
+      starting_date: newFarmer.starting_date
     }]);
 
     if (error) {
@@ -307,7 +327,7 @@ export default function FarmerDirectory() {
     }
 
     setIsModalOpen(false);
-    setNewFarmer({ name: "", contact: "", address: "", status: "Active", starting_date: getCurrentDate() });
+    setNewFarmer({ name: "", contact: "", address: "", status: "Active", starting_date: "" });
     fetchDatabase();
   };
 
@@ -442,7 +462,7 @@ export default function FarmerDirectory() {
           <form onSubmit={handleAddSubmit}>
             <DialogHeader><DialogTitle>Add New Farmer</DialogTitle></DialogHeader>
             <DialogDescription className="flex flex-col gap-2 py-2">
-              <div className="flex flex-col gap- w-full">
+              <div className="flex flex-col gap-1 w-full">
                 <label htmlFor="fl-name" className="text-white m-0 p-0">Farmer Name<span className="text-cancelBtn">*</span></label>
                 <input 
                   type="text" 

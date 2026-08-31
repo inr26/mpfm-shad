@@ -319,27 +319,38 @@ export default function POS() {
               />
             </div>
           </div>
-          <div className="flex flex-col">
-            <label htmlFor="pos-name" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
-              নামঃ<p className="text-cancelBtn">*</p>
-            </label>
-            <input 
-              type="text" 
-              id="pos-name" 
-              required
-              className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
-              list="customer-list"
-              placeholder="Search or type customer name..."
-              value={customerName}
-              onChange={handleCustomerChange} 
-            />
-            <datalist id="customer-list">
-              {customers.map((customer) => (
-                <option key={customer.id} value={customer.name}>
-                  {customer.contact} - {customer.address}
-                </option>
-              ))}
-            </datalist>
+          <div className="flex w-full justify-between gap-2">
+            <div className='flex flex-col w-full'>
+              <label htmlFor="pos-name" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
+                নামঃ<p className="text-cancelBtn">*</p>
+              </label>
+              <input 
+                type="text" 
+                id="pos-name" 
+                required
+                className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
+                list="customer-list"
+                placeholder="Search or type customer name..."
+                value={customerName}
+                onChange={handleCustomerChange} 
+              />
+              <datalist id="customer-list">
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.name}>
+                    {customer.contact} - {customer.address}
+                  </option>
+                ))}
+              </datalist>
+            </div>
+            <div className='flex flex-col w-full'>
+              <label htmlFor="pos-fl-id" className="flex gap-1 font-bangla text-sm font-medium text-foreground" >Farmer ID <span className='text-cancelBtn'>*</span></label>
+              <input 
+                type="text" 
+                id="pos-fl-id" 
+                required
+                className="w-full rounded-sm cursor-pointer border border-input bg-background text-foreground p-1"
+                />
+            </div>
           </div>
           <div className="flex flex-col">
             <label htmlFor="pos-address" className="flex gap-1 font-bangla text-sm font-medium text-foreground">
