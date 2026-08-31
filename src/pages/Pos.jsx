@@ -60,7 +60,10 @@ export default function POS() {
   const [itemName, setItemName] = useState('');
   const [itemQuantity, setItemQuantity] = useState('');
   const [itemPrice, SetItemPrice] = useState(''); 
+  const [qtyPlaceholder, setQtyPlaceholder] = useState("Enter quantity...");
+  const [pricePlaceholder, setPricePlaceholder] = useState("Enter unit price...");
 
+  // Initialize Data
   useEffect(() => {
     fetchInitialData();
     generateSuggestedInvoiceID();
@@ -97,6 +100,39 @@ export default function POS() {
     }
   };
 
+  // Dynamic Placeholders and FIFO Cost lookup
+  useEffect(() => {
+    const fetchDynamicPlaceholders = async () => {
+      const selectedProduct = inventory.find(
+        (item) => item.item_name === itemName
+      );
+
+      if (selectedProduct) {
+        setQtyPlaceholder(`Available units: ${selectedProduct.closing_stock}`);
+        
+        // Fetch FIFO Purchase Cost
+        const { data } = await supabase
+          .from('vendor_purchase_items')
+          .select('purchase_cost_per_unit')
+          .eq('item_name', itemName)
+          .order('created_at', { ascending: true }) // Oldest first for FIFO
+          .limit(1)
+          .single();
+          
+        if (data) {
+          setPricePlaceholder(`FIFO Cost: ৳${data.purchase_cost_per_unit}`);
+        } else {
+          setPricePlaceholder("Cost not found...");
+        }
+      } else {
+        setQtyPlaceholder("Enter quantity...");
+        setPricePlaceholder("Enter unit price...");
+      }
+    };
+
+    if (itemName) fetchDynamicPlaceholders();
+  }, [itemName, inventory]);
+
   const handleCustomerChange = (e) => {
     const selectName = e.target.value;
     setCustomerName(selectName);
@@ -119,11 +155,17 @@ export default function POS() {
     const quantityToUse = itemQuantity ? Number(itemQuantity) : 1;
     if (!itemName || !itemPrice) return;
 
+    // STRICT VALIDATION to prevent foreign key constraint violations
     const selectedProduct = inventory.find(
-      (item) => item.item_name.toLowerCase() === itemName.toLowerCase()
+      (item) => item.item_name === itemName 
     );
 
-    if (selectedProduct && quantityToUse > Number(selectedProduct.closing_stock)) {
+    if (!selectedProduct) {
+      alert("Invalid selection. Please select an exact product from the list.");
+      return;
+    }
+
+    if (quantityToUse > Number(selectedProduct.closing_stock)) {
       alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).`);
       return; 
     }
@@ -496,7 +538,7 @@ export default function POS() {
                   min="1"
                   value={itemQuantity}
                   onChange={(e) => setItemQuantity(e.target.value)}
-                  placeholder="Enter quantity..."
+                  placeholder={qtyPlaceholder}
                   required
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
@@ -513,7 +555,7 @@ export default function POS() {
                   step="any"
                   value={itemPrice}
                   onChange={(e) => SetItemPrice(e.target.value)}
-                  placeholder="Enter unit price..."
+                  placeholder={pricePlaceholder}
                   required
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
@@ -521,7 +563,7 @@ export default function POS() {
             </div>
 
             <DialogFooter className="flex gap-1 sm:gap-0 flex-row justify-end">
-              <DialogClose render={
+              <DialogClose asChild>
                 <Button 
                   type="button" 
                   onClick={() => {
@@ -535,7 +577,7 @@ export default function POS() {
                 >
                   Cancel
                 </Button>
-              } />
+              </DialogClose>
               <Button type="submit" variant="default" className="bg-okBtn hover:bg-okHoverBtn hover:text-white">
                 Add to Cart
               </Button>
