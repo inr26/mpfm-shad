@@ -441,40 +441,56 @@ export default function FarmerDirectory() {
         <DialogContent>
           <form onSubmit={handleAddSubmit}>
             <DialogHeader><DialogTitle>Add New Farmer</DialogTitle></DialogHeader>
-            <DialogDescription className="flex flex-col gap-3 py-4">
-              <input 
-                type="text" 
-                placeholder="Farmer Name" 
-                value={newFarmer.name} 
-                onChange={(e) => setNewFarmer({ ...newFarmer, name: e.target.value })} 
-                required 
-                className="border p-2 rounded text-sm" 
-              />
-              <input 
-                type="text" 
-                placeholder="Mobile Number" 
-                value={newFarmer.contact} 
-                onChange={(e) => setNewFarmer({ ...newFarmer, contact: e.target.value.replace(/\D/g, "").slice(0, 11) })} 
-                required 
-                pattern="\d{11}" 
-                className="border p-2 rounded text-sm" 
-              />
-              <input 
-                type="text" 
-                placeholder="Address" 
-                value={newFarmer.address} 
-                onChange={(e) => setNewFarmer({ ...newFarmer, address: e.target.value })} 
-                required 
-                className="border p-2 rounded text-sm" 
-              />
-              <input 
-                type="date" 
-                placeholder="Starting Date" 
-                value={newFarmer.starting_date} 
-                onChange={(e) => setNewFarmer({ ...newFarmer, starting_date: e.target.value })} 
-                required 
-                className="border p-2 rounded text-sm" 
-              />
+            <DialogDescription className="flex flex-col gap-2 py-2">
+              <div className="flex flex-col gap- w-full">
+                <label htmlFor="fl-name" className="text-white m-0 p-0">Farmer Name<span className="text-cancelBtn">*</span></label>
+                <input 
+                  type="text" 
+                  placeholder="Farmer Name" 
+                  value={newFarmer.name} 
+                  onChange={(e) => setNewFarmer({ ...newFarmer, name: e.target.value })} 
+                  required 
+                  className="border p-1 rounded text-sm" 
+                  id="fl-name"
+                />
+              </div>
+              <div className="flex flex-col gap-1 w-full">
+                <label htmlFor="fl-cell" className="text-white m-0 p-0">Mobile No.</label>
+                <input 
+                  type="number"
+                  maxLength={11} minLength={11} 
+                  placeholder="Mobile Number" 
+                  value={newFarmer.contact} 
+                  onChange={(e) => setNewFarmer({ ...newFarmer, contact: e.target.value.replace(/\D/g, "").slice(0, 11) })} 
+                  pattern="\d{11}" 
+                  className="border p-1 rounded text-sm" 
+                  id="fl-cell"
+                />
+              </div>
+              <div className="flex flex-col gap-1 w-full">
+                <label htmlFor="fl-address" className="text-white m-0 p-0">Address</label>
+                <input 
+                  type="text" 
+                  placeholder="Address" 
+                  value={newFarmer.address} 
+                  onChange={(e) => setNewFarmer({ ...newFarmer, address: e.target.value })} 
+                  className="border p-1 rounded text-sm" 
+                  id="fl-address"
+                />
+              </div>
+              <div className="flex flex-col gap-1 w-full">
+                <label htmlFor="fl-date" className="text-white m-0 p-0">Date<span className="text-cancelBtn">*</span></label>
+                <input 
+                  type="date" 
+                  placeholder="Starting Date" 
+                  value={newFarmer.starting_date} 
+                  onChange={(e) => setNewFarmer({ ...newFarmer, starting_date: e.target.value })} 
+                  required 
+                  className="border p-1 rounded text-sm" 
+                  id="fl-date"                  
+                />
+              </div>
+              
             </DialogDescription>
             <DialogFooter>
               <Button type="button" onClick={() => setIsModalOpen(false)} className="bg-cancelBtn text-white">Cancel</Button>
