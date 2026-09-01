@@ -84,7 +84,7 @@ export default function VendorReturns() {
     setSelectedBill(null);
 
     try {
-      // Base Query: Fetch invoices and their related items
+      // Base Query: Fetch invoices and their related items (including bonus_unit)
       let query = supabase
         .from('vendor_invoices')
         .select(`
@@ -98,6 +98,7 @@ export default function VendorReturns() {
             id,
             item_name,
             qty_unit,
+            bonus_unit,
             wholesale_price,
             line_total
           )
@@ -112,7 +113,7 @@ export default function VendorReturns() {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Map and filter locally for products (due to nested relational filtering constraints in Supabase JS)
+      // Map and filter locally for products
       let filteredData = data;
       if (searchProduct) {
         filteredData = data.filter(inv => 
@@ -129,11 +130,12 @@ export default function VendorReturns() {
         date: inv.date,
         vendorName: inv.supplier,
         totalBillAmount: inv.grand_total,
-        originalAmountPaid: inv.amount_paid, // <-- NEW FIELD
+        originalAmountPaid: inv.amount_paid,
         items: inv.vendor_purchase_items.map(item => ({
           id: item.id,
           name: item.item_name,
           purchasedQty: item.qty_unit,
+          bonusQty: item.bonus_unit || 0,
           currentStock: item.qty_unit, 
           wholesaleRate: item.wholesale_price,
           lineTotal: item.line_total
@@ -155,6 +157,7 @@ export default function VendorReturns() {
     bill.items.forEach(item => {
       initialReturnState[item.id] = {
         returnQty: 0,
+        returnBonusQty: 0,
         returnReason: "damaged_supplier"
       };
     });
@@ -169,6 +172,17 @@ export default function VendorReturns() {
     setReturnItems(prev => ({
       ...prev,
       [itemId]: { ...prev[itemId], returnQty: qty }
+    }));
+  };
+
+  const handleBonusQtyChange = (itemId, val, maxBonus) => {
+    let qty = parseInt(val, 10) || 0;
+    if (qty < 0) qty = 0;
+    if (qty > maxBonus) qty = maxBonus;
+
+    setReturnItems(prev => ({
+      ...prev,
+      [itemId]: { ...prev[itemId], returnBonusQty: qty }
     }));
   };
 
@@ -187,14 +201,18 @@ export default function VendorReturns() {
 
   const handleSubmitReturn = async () => {
     if (totalDebitAmount === 0) {
-      alert("Please select at least one item and quantity to return to the vendor.");
+      alert("Please select at least one item and quantity/bonus to return to the vendor.");
       return;
     }
 
     setIsProcessing(true);
 
     try {
-      const itemsToReturn = selectedBill.items.filter(item => returnItems[item.id].returnQty > 0);
+      const itemsToReturn = selectedBill.items.filter(item => {
+        const qty = returnItems[item.id]?.returnQty || 0;
+        const bonus = returnItems[item.id]?.returnBonusQty || 0;
+        return qty > 0 || bonus > 0;
+      });
 
       // 1. Create the Debit Note (vendor_returns)
       const { data: returnHeader, error: returnError } = await supabase
@@ -215,9 +233,17 @@ export default function VendorReturns() {
       const returnItemsPayload = [];
       
       for (const item of itemsToReturn) {
-        const qtyReturned = returnItems[item.id].returnQty;
-        const debitValue = qtyReturned * item.wholesaleRate;
+        const qtyReturned = returnItems[item.id]?.returnQty || 0;
+        const bonusQtyReturned = returnItems[item.id]?.returnBonusQty || 0;
+        
+        // Total physical units being returned to the vendor
+        const totalUnitsReturned = qtyReturned + bonusQtyReturned;
+        
+        // Return amount calculated as receivable based on wholesale rate
+        const debitValue = totalUnitsReturned * item.wholesaleRate;
+        
         const remainingQty = item.purchasedQty - qtyReturned;
+        const remainingBonus = item.bonusQty - bonusQtyReturned;
         const remainingLineTotal = remainingQty * item.wholesaleRate;
 
         returnItemsPayload.push({
@@ -225,25 +251,27 @@ export default function VendorReturns() {
           purchase_item_id: item.id,
           item_name: item.name,
           qty_returned: qtyReturned,
+          bonus_qty_returned: bonusQtyReturned,
           wholesale_rate: item.wholesaleRate,
           debit_value: debitValue,
-          return_reason: returnItems[item.id].returnReason
+          return_reason: returnItems[item.id]?.returnReason
         });
 
-        // A. Update the original invoice line item quantity
+        // A. Update the original purchase line item quantity and bonus balance
         const { error: itemUpdateError } = await supabase
           .from('vendor_purchase_items')
           .update({ 
             qty_unit: remainingQty,
+            bonus_unit: remainingBonus,
             line_total: remainingLineTotal 
           })
           .eq('id', item.id);
         if (itemUpdateError) throw itemUpdateError;
 
-        // B. Decrease the stock in the main 'products' table using our RPC
+        // B. Decrease the stock in the main 'products' table for all returned physical units
         const { error: stockError } = await supabase.rpc('decrement_product_stock', {
           p_item_name: item.name,
-          p_qty: qtyReturned
+          p_qty: totalUnitsReturned
         });
         if (stockError) throw stockError;
       }
@@ -258,8 +286,6 @@ export default function VendorReturns() {
       const newGrandTotal = selectedBill.totalBillAmount - totalDebitAmount;
       let newAmountPaid = selectedBill.originalAmountPaid;
 
-      // If they gave us cash back, we reduce the amount_paid so the balance_owed stays the same.
-      // If it's a ledger adjustment, amount_paid stays the same, forcing balance_owed to drop automatically.
       if (compensationMethod === "vendor_cash") {
         newAmountPaid = Math.max(0, newAmountPaid - totalDebitAmount);
       }
@@ -293,7 +319,8 @@ export default function VendorReturns() {
     if (!selectedBill) return 0;
     return selectedBill.items.reduce((sum, item) => {
       const returned = returnItems[item.id]?.returnQty || 0;
-      return sum + (returned * item.wholesaleRate);
+      const bonusReturned = returnItems[item.id]?.returnBonusQty || 0;
+      return sum + ((returned + bonusReturned) * item.wholesaleRate);
     }, 0);
   }, [selectedBill, returnItems]);
 
@@ -307,39 +334,40 @@ export default function VendorReturns() {
           <span className="text-sm text-muted-foreground">Return inventory to suppliers and generate Debit Notes</span>
         </div>
         <div className='flex flex-col sm:flex-row justify-end sm:justify-end gap-1 w-[130px]'>
-            <AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Purchase Entry"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/purchase_entry")}
-            >
-              Purchase Entry
-            </AnimatedIconButton>
-            <AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Vendor Ledgers"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/vendor_ledgers")}
-            >
-              Vendor Ledgers
-            </AnimatedIconButton><AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Vendor Ledgers"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/vendor_returns_ledger")}
-            >
-              Return Ledgers
-            </AnimatedIconButton>
-          </div>
+          <AnimatedIconButton 
+            icon={GoToIcon} 
+            title="Purchase Entry"
+            variant="default"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+            animationClass="anim-pop"
+            animationDuration={300}
+            onClick={() => navigate("/purchase_entry")}
+          >
+            Purchase Entry
+          </AnimatedIconButton>
+          <AnimatedIconButton 
+            icon={GoToIcon} 
+            title="Vendor Ledgers"
+            variant="default"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+            animationClass="anim-pop"
+            animationDuration={300}
+            onClick={() => navigate("/vendor_ledgers")}
+          >
+            Vendor Ledgers
+          </AnimatedIconButton>
+          <AnimatedIconButton 
+            icon={GoToIcon} 
+            title="Vendor Ledgers"
+            variant="default"
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+            animationClass="anim-pop"
+            animationDuration={300}
+            onClick={() => navigate("/vendor_returns_ledger")}
+          >
+            Return Ledgers
+          </AnimatedIconButton>
+        </div>
       </div>
 
       {/* MULTI-CRITERIA VENDOR SEARCH CARD */}
@@ -521,12 +549,14 @@ export default function VendorReturns() {
                 <Table className="w-full">
                   <TableHeader className="bg-muted/30">
                     <TableRow>
-                      <TableHead className="w-[25%]">Item Name</TableHead>
+                      <TableHead className="w-[20%]">Item Name</TableHead>
                       <TableHead className="text-center">Purchased Qty</TableHead>
+                      <TableHead className="text-center">Bonus Qty</TableHead>
                       <TableHead className="text-center">Current Stock</TableHead>
                       <TableHead className="text-right">Wholesale Rate</TableHead>
-                      <TableHead className="text-center bg-orange-50/10 w-[15%]">Return Qty</TableHead>
-                      <TableHead className="w-[20%]">Return Reason</TableHead>
+                      <TableHead className="text-center bg-orange-50/10 w-[12%]">Return Qty</TableHead>
+                      <TableHead className="text-center bg-orange-50/10 w-[12%]">Return Bonus</TableHead>
+                      <TableHead className="w-[18%]">Return Reason</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -538,6 +568,7 @@ export default function VendorReturns() {
                         <TableRow key={item.id}>
                           <TableCell className="font-medium">{item.name}</TableCell>
                           <TableCell className="text-center">{item.purchasedQty}</TableCell>
+                          <TableCell className="text-center font-medium text-blue-600">{item.bonusQty}</TableCell>
                           <TableCell className="text-center">
                             <span className={isStockConstraint ? "text-amber-600 font-bold" : ""}>
                               {item.currentStock}
@@ -548,6 +579,7 @@ export default function VendorReturns() {
                           </TableCell>
                           <TableCell className="text-right font-medium">৳{item.wholesaleRate.toFixed(2)}</TableCell>
                           
+                          {/* Return Qty Input */}
                           <TableCell className="bg-orange-50/5 p-2">
                             <input 
                               type="number" 
@@ -561,12 +593,26 @@ export default function VendorReturns() {
                             />
                           </TableCell>
 
+                          {/* Return Bonus Qty Input */}
+                          <TableCell className="bg-orange-50/5 p-2">
+                            <input 
+                              type="number" 
+                              min="0"
+                              max={item.bonusQty}
+                              value={returnItems[item.id]?.returnBonusQty || ""}
+                              onChange={(e) => handleBonusQtyChange(item.id, e.target.value, item.bonusQty)}
+                              className="w-full text-center rounded border border-input bg-background p-1 focus:ring-1 focus:ring-primary font-bold text-sm"
+                              placeholder={`Max: ${item.bonusQty}`}
+                              disabled={item.bonusQty === 0}
+                            />
+                          </TableCell>
+
                           <TableCell>
                             <select 
                               className="w-full rounded border border-input bg-background p-1 text-sm focus:ring-1 focus:ring-primary disabled:opacity-50"
                               value={returnItems[item.id]?.returnReason}
                               onChange={(e) => handleReasonChange(item.id, e.target.value)}
-                              disabled={returnItems[item.id]?.returnQty === 0}
+                              disabled={(returnItems[item.id]?.returnQty || 0) === 0 && (returnItems[item.id]?.returnBonusQty || 0) === 0}
                             >
                               <option value="damaged_supplier">Damaged / Defective</option>
                               <option value="near_expiry">Near Expiry Date</option>
