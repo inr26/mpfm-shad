@@ -603,6 +603,9 @@ export default function POS() {
                   type="number" 
                   id="pos-quantity" 
                   min="1"
+                  max={
+                    inventory.find(item => item.item_name.trim() === itemName.trim())?.closing_stock || undefined
+                  }
                   value={itemQuantity}
                   onChange={(e) => setItemQuantity(e.target.value)}
                   placeholder={qtyPlaceholder}
