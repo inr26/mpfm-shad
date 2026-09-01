@@ -1,14 +1,25 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { supabase } from "@/lib/supabase";
-import { SyncIcon, AddIcon, SearchIcon, GoToIcon } from "../components/layout/Icons";
+import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import { 
+  SyncIcon, 
+  AddIcon, 
+  EditIcon, 
+  SaveIcon, 
+  SearchIcon,
+  GoToIcon,
+  RemoveIcon // Assuming this exists in your Icons toolkit
+} from "../components/layout/Icons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 
 export default function SalesRecords() {
+    const navigate = useNavigate();
+
+    // Data States
     const [salesData, setSalesData] = useState([]);
+    const [originalData, setOriginalData] = useState([]);
     const [lastUpdated, setLastUpdated] = useState("dd-mmm-yyyy");
     
     // Filtering States
@@ -20,12 +31,22 @@ export default function SalesRecords() {
     // Dropdowns
     const [categories, setCategories] = useState([]);
     const [farmers, setFarmers] = useState([]);
-    const navigate = useNavigate();
+
+    // UI States
+    const [isEditing, setIsEditing] = useState(false);
+    const [isUpdating, setIsUpdating] = useState(false);
 
     useEffect(() => {
-        fetchSalesData();
+        fetchDropdownData();
         handleUpdateDate();
     }, []);
+
+    // Ensure we fetch table data ONLY AFTER farmers are loaded (since we map UUIDs)
+    useEffect(() => {
+        if (farmers.length > 0 || categories.length > 0) {
+            fetchSalesData();
+        }
+    }, [farmers, categories]);
 
     const handleUpdateDate = () => {
         const today = new Date();
@@ -34,34 +55,148 @@ export default function SalesRecords() {
         setLastUpdated(`${day}-${month}-${today.getFullYear()}`);
     };
 
+    const fetchDropdownData = async () => {
+        try {
+            // Fetch Categories from dropdown_options (matching image_c4750b.png)
+            const { data: catData, error: catError } = await supabase
+                .from('dropdown_options')
+                .select('dropdown_value')
+                .eq('dropdown_category', 'product_category');
+            if (catError) throw catError;
+            if (catData) setCategories(catData.map(c => c.dropdown_value));
+
+            // Fetch Farmers from public.farmers
+            const { data: farmerData, error: farmerError } = await supabase
+                .from('farmers')
+                .select('id, name');
+            if (farmerError) throw farmerError;
+            if (farmerData) setFarmers(farmerData);
+
+        } catch (error) {
+            console.error('Error fetching dropdowns:', error.message);
+        }
+    };
+
     const fetchSalesData = async () => {
         try {
-            let query = supabase.from('view_sales_records').select('*');
+            let query = supabase.from('view_sales_ledger').select('*');
 
-            if (searchCategory) query = query.ilike('category', `%${searchCategory}%`);
-            if (searchFarmer) query = query.ilike('farmer_name', `%${searchFarmer}%`);
-            if (searchFromDate) query = query.gte('date', searchFromDate);
-            if (searchToDate) query = query.lte('date', searchToDate);
+            // Filters
+            if (searchCategory) query = query.ilike('Category', `%${searchCategory}%`);
             
-            query = query.order('invoice_no', { ascending: false });
+            if (searchFarmer) {
+                // Find matching farmers to get their UUIDs
+                const matchedFarmers = farmers.filter(f => f.name.toLowerCase().includes(searchFarmer.toLowerCase()));
+                const matchedIds = matchedFarmers.map(f => f.id);
+                
+                if (matchedIds.length > 0) {
+                    query = query.in('Farmer', matchedIds);
+                } else {
+                    // No match found, force empty return by querying an impossible UUID
+                    query = query.eq('Farmer', '00000000-0000-0000-0000-000000000000');
+                }
+            }
+            
+            if (searchFromDate) query = query.gte('Date', searchFromDate);
+            if (searchToDate) query = query.lte('Date', searchToDate);
+            
+            // Execute
             const { data, error } = await query;
             if (error) throw error;
             
             if (data) {
                 setSalesData(data);
-                const uniqueCategories = [...new Set(data.map(item => item.category))].filter(Boolean);
-                const uniqueFarmers = [...new Set(data.map(item => item.farmer_name))].filter(Boolean);
-                setCategories(uniqueCategories);
-                setFarmers(uniqueFarmers);
+                // Keep deep copy to track changes for the SAVE function
+                setOriginalData(JSON.parse(JSON.stringify(data)));
+                handleUpdateDate();
             }
         } catch (error) {
             console.error('Error fetching sales records:', error.message);
         }
     };
 
+    // ------------- EDIT & SAVE LOGIC -------------
+
+    const handleCellChange = (index, field, value) => {
+        const newData = [...salesData];
+        newData[index][field] = value;
+        setSalesData(newData);
+    };
+
+    const handleSave = async () => {
+        setIsUpdating(true);
+        try {
+            for (let i = 0; i < salesData.length; i++) {
+                const current = salesData[i];
+                const original = originalData[i];
+
+                // 1. Update Invoice Table (sales_invoices)
+                if (
+                    current['Invoice #'] !== original['Invoice #'] ||
+                    current['Date'] !== original['Date'] ||
+                    current['Farmer'] !== original['Farmer'] ||
+                    current['Discount'] !== original['Discount'] ||
+                    current['Payment'] !== original['Payment']
+                ) {
+                    await supabase.from('sales_invoices')
+                        .update({
+                            invoice_no: current['Invoice #'],
+                            date: current['Date'],
+                            farmer_id: current['Farmer'],
+                            discount: parseFloat(current['Discount']) || 0,
+                            amount_paid: parseFloat(current['Payment']) || 0
+                        })
+                        .eq('id', current.invoice_id);
+                }
+
+                // 2. Update Items Table (sales_items)
+                if (
+                    current['Item Name'] !== original['Item Name'] ||
+                    current['Qty'] !== original['Qty']
+                ) {
+                    await supabase.from('sales_items')
+                        .update({
+                            item_name: current['Item Name'],
+                            qty: parseFloat(current['Qty']) || 0
+                        })
+                        .eq('id', current.item_id);
+                }
+            }
+            
+            await fetchSalesData(); // Refresh to recalculate derived columns (Balance, Sub-Total, Total)
+            setIsEditing(false);
+            alert("Data successfully saved!");
+        } catch (error) {
+            console.error("Error saving data:", error.message);
+            alert("Failed to save changes. Check console for details.");
+        }
+        setIsUpdating(false);
+    };
+
+    const handleDeleteRow = async (itemId) => {
+        if (!window.confirm("Are you sure you want to delete this row?")) return;
+        
+        try {
+            // Delete from sales_items (Since it's tied to the specific item_id row)
+            const { error } = await supabase.from('sales_items').delete().eq('id', itemId);
+            if (error) throw error;
+            
+            fetchSalesData();
+        } catch (error) {
+            console.error("Error deleting row:", error.message);
+        }
+    };
+
+    // ------------- HELPER RENDERERS -------------
+
     const renderStockCheck = (status) => {
-        if (status && status.includes('OK')) return <span className="sr-stock-ok">✅ {status}</span>;
-        return <span className="sr-stock-low">⚠️ {status}</span>;
+        if (status === 'In Stock') return <span className="text-green-600 font-bold">✅ {status}</span>;
+        return <span className="text-red-500 font-bold">⚠️ {status}</span>;
+    };
+
+    const getFarmerName = (id) => {
+        const farmer = farmers.find(f => f.id === id);
+        return farmer ? farmer.name : id;
     };
 
     return (
@@ -69,81 +204,181 @@ export default function SalesRecords() {
             <div>
                 <div className="flex justify-between items-center w-full px-2">
                     <div className="flex flex-col text-xl font-bold text-foreground">
-                        <span>Sales Records</span>
+                        <span>Sales Ledger</span>
                         <span className="text-sm text-gray-500">Updated: {lastUpdated}</span>
                     </div>
                     <div className="flex flex-col sm:flex-row justify-end gap-1">
                         <div className="flex gap-1 justify-end">
-                            <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white" onClick={fetchSalesData} />
-                            <AnimatedIconButton icon={AddIcon} title="Go to POS" className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white" onClick={() => navigate("/pos")} />
+                            <AnimatedIconButton 
+                                icon={SyncIcon} 
+                                title="Sync Database"
+                                animationClass="anim-spin-once"
+                                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                                onClick={fetchSalesData}
+                                />
+                            <AnimatedIconButton 
+                                icon={AddIcon} 
+                                title="Go to POS"
+                                variant="secondary"
+                                className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+                                animationClass="anim-pop"
+                                animationDuration={300}
+                                onClick={() => navigate("/pos")}
+                                />
+                            {/* Toggle Edit Mode or Save Data */}
+                            {isEditing ? (
+                                <AnimatedIconButton 
+                                    icon={SaveIcon} 
+                                    title="Save Updates"
+                                    className="bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                                    onClick={handleSave}
+                                    disabled={isUpdating}
+                                />
+                            ) : (
+                                <AnimatedIconButton 
+                                    icon={EditIcon} 
+                                    title="Edit Data"
+                                    className="bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white" 
+                                    onClick={() => setIsEditing(true)}
+                                />
+                            )}
                         </div>
                         <AnimatedIconButton icon={GoToIcon} title="Process Return" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => navigate("/returns_refunds")}>Process Return</AnimatedIconButton>
                     </div>
                 </div>
 
-                <Card className="w-full p-2 mt-2">
+                <Card className="w-full p-3 mt-3 shadow-sm border-gray-200">
                     <div className="grid grid-cols-2 md:flex gap-4 items-end">
                         <div className="flex flex-col flex-1">
                             <label className="text-sm font-medium mb-1">Category</label>
-                            <input list="cat-opts" className="border rounded-md h-7 px-1 w-full bg-background" value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} placeholder="All Categories" />
+                            <input list="cat-opts" className="border rounded-md h-8 px-2 w-full bg-background" value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} placeholder="All Categories" />
                             <datalist id="cat-opts">{categories.map((c, i) => <option key={i} value={c} />)}</datalist>
                         </div>
                         <div className="flex flex-col flex-1">
                             <label className="text-sm font-medium mb-1">Farmer</label>
-                            <input list="far-opts" className="border rounded-md h-7 px-1 w-full bg-background" value={searchFarmer} onChange={(e) => setSearchFarmer(e.target.value)} placeholder="All Farmers" />
-                            <datalist id="far-opts">{farmers.map((f, i) => <option key={i} value={f} />)}</datalist>
+                            <input list="far-opts" className="border rounded-md h-8 px-2 w-full bg-background" value={searchFarmer} onChange={(e) => setSearchFarmer(e.target.value)} placeholder="All Farmers" />
+                            <datalist id="far-opts">{farmers.map((f, i) => <option key={i} value={f.name} />)}</datalist>
                         </div>
                         <div className="flex flex-col flex-1">
                             <label className="text-sm font-medium mb-1">From</label>
-                            <input type="date" className="border rounded-md h-7 px-1 w-full bg-background" value={searchFromDate} onChange={(e) => setSearchFromDate(e.target.value)} />
+                            <input type="date" className="border rounded-md h-8 px-2 w-full bg-background" value={searchFromDate} onChange={(e) => setSearchFromDate(e.target.value)} />
                         </div>
                         <div className="flex flex-col flex-1">
                             <label className="text-sm font-medium mb-1">To</label>
-                            <input type="date" className="border rounded-md h-7 px-1 w-full bg-background" value={searchToDate} onChange={(e) => setSearchToDate(e.target.value)} />
+                            <input type="date" className="border rounded-md h-8 px-2 w-full bg-background" value={searchToDate} onChange={(e) => setSearchToDate(e.target.value)} />
                         </div>
-                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-searchBtn hover:bg-searchHoverBtn text-black px-6 py-2" onClick={fetchSalesData} />
+                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-blue-600 hover:bg-blue-700 text-white  h-8" onClick={fetchSalesData} />
                     </div>
                 </Card>
             </div>
 
-            <Table className="sales-table mt-4">
-                <TableHeader className="bg-muted">
-                    <TableRow>
-                        <TableHead>Invoice #</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Farmer</TableHead>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead>Qty</TableHead>
-                        <TableHead>Rate</TableHead>
-                        <TableHead>Sub-Total</TableHead>
-                        <TableHead>Discount</TableHead>
-                        <TableHead>Total</TableHead>
-                        <TableHead>Payment</TableHead>
-                        <TableHead>Balance</TableHead>
-                        <TableHead>Stock Status</TableHead>
-                        <TableHead>Category</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {salesData.map((row, i) => (
-                        <TableRow key={i}>
-                            <TableCell>{row.invoice_no}</TableCell>
-                            <TableCell>{row.date}</TableCell>
-                            <TableCell>{row.farmer_name}</TableCell>
-                            <TableCell>{row.item_name}</TableCell>
-                            <TableCell className="text-right">{row.qty}</TableCell>
-                            <TableCell className="text-right">{row.rate}</TableCell>
-                            <TableCell className="text-right font-bold">{row.sub_total}</TableCell>
-                            <TableCell className="text-right">{row.discount_total}</TableCell>
-                            <TableCell className="text-right">{row.grand_total}</TableCell>
-                            <TableCell className="text-right">{row.payment_received}</TableCell>
-                            <TableCell className="text-right">{row.balance}</TableCell>
-                            <TableCell>{renderStockCheck(row.stock_check)}</TableCell>
-                            <TableCell>{row.category}</TableCell>
+            <div className="overflow-x-auto rounded-md border mt-4">
+                <Table className="sales-table min-w-[1200px]">
+                    <TableHeader className="bg-muted">
+                        <TableRow>
+                            {isEditing && <TableHead className="w-12 text-center">Action</TableHead>}
+                            <TableHead>Invoice #</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Farmer</TableHead>
+                            <TableHead>Item Name</TableHead>
+                            <TableHead className="text-right">Qty</TableHead>
+                            <TableHead className="text-right">Rate</TableHead>
+                            <TableHead className="text-right">Sub-Total</TableHead>
+                            <TableHead className="text-right">Discount</TableHead>
+                            <TableHead className="text-right">Total</TableHead>
+                            <TableHead className="text-right">Payment</TableHead>
+                            <TableHead className="text-right">Balance</TableHead>
+                            <TableHead className="text-center">Stock Status</TableHead>
+                            <TableHead>Category</TableHead>
                         </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
+                    </TableHeader>
+                    <TableBody>
+                        {salesData.map((row, i) => (
+                            <TableRow key={row.item_id}>
+                                {isEditing && (
+                                    <TableCell className="text-center">
+                                        <button 
+                                          onClick={() => handleDeleteRow(row.item_id)} 
+                                          className="text-red-500 hover:text-red-700 font-bold"
+                                          title="Delete Row"
+                                        >
+                                            ❌
+                                        </button>
+                                    </TableCell>
+                                )}
+
+                                {/* Invoice No */}
+                                <TableCell>
+                                    {isEditing ? (
+                                        <input className="w-24 border rounded p-1" value={row['Invoice #']} onChange={(e) => handleCellChange(i, 'Invoice #', e.target.value)} />
+                                    ) : row['Invoice #']}
+                                </TableCell>
+                                
+                                {/* Date */}
+                                <TableCell>
+                                    {isEditing ? (
+                                        <input type="date" className="w-32 border rounded p-1" value={row['Date']} onChange={(e) => handleCellChange(i, 'Date', e.target.value)} />
+                                    ) : row['Date']}
+                                </TableCell>
+                                
+                                {/* Farmer (UUID maps to Name) */}
+                                <TableCell>
+                                    {isEditing ? (
+                                        <select 
+                                            className="w-36 border rounded p-1" 
+                                            value={row['Farmer']} 
+                                            onChange={(e) => handleCellChange(i, 'Farmer', e.target.value)}
+                                        >
+                                            <option value="">Select Farmer</option>
+                                            {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                                        </select>
+                                    ) : getFarmerName(row['Farmer'])}
+                                </TableCell>
+                                
+                                {/* Item Name */}
+                                <TableCell>
+                                    {isEditing ? (
+                                        <input className="w-32 border rounded p-1" value={row['Item Name'] || ''} onChange={(e) => handleCellChange(i, 'Item Name', e.target.value)} />
+                                    ) : row['Item Name']}
+                                </TableCell>
+                                
+                                {/* Quantity */}
+                                <TableCell className="text-right">
+                                    {isEditing ? (
+                                        <input type="number" className="w-16 border rounded p-1 text-right" value={row['Qty']} onChange={(e) => handleCellChange(i, 'Qty', e.target.value)} />
+                                    ) : row['Qty']}
+                                </TableCell>
+                                
+                                {/* Rate & Sub-Total (Read Only/Calculated automatically by DB) */}
+                                <TableCell className="text-right">{row['Rate']}</TableCell>
+                                <TableCell className="text-right font-bold">{row['Sub-Total']}</TableCell>
+                                
+                                {/* Discount */}
+                                <TableCell className="text-right">
+                                    {isEditing ? (
+                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Discount']} onChange={(e) => handleCellChange(i, 'Discount', e.target.value)} />
+                                    ) : row['Discount']}
+                                </TableCell>
+                                
+                                {/* Total (Read Only/Calculated automatically by DB) */}
+                                <TableCell className="text-right">{row['Total']}</TableCell>
+                                
+                                {/* Payment */}
+                                <TableCell className="text-right">
+                                    {isEditing ? (
+                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Payment']} onChange={(e) => handleCellChange(i, 'Payment', e.target.value)} />
+                                    ) : row['Payment']}
+                                </TableCell>
+                                
+                                {/* Balance, Stock Status, Category (Read Only) */}
+                                <TableCell className="text-right font-semibold text-red-600">{row['Balance']}</TableCell>
+                                <TableCell className="text-center">{renderStockCheck(row['Stock Status'])}</TableCell>
+                                <TableCell>{row['Category']}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
         </div>
     );
 }
