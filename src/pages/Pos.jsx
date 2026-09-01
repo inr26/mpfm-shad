@@ -125,7 +125,7 @@ export default function POS() {
           
         if (data) {
           setPricePlaceholder(`Cost: ৳${data.purchase_cost_per_unit}`);
-          setItemPrice(data.purchase_cost_per_unit.toString()); // Auto-fills the price input field
+          setItemPrice(''); // Keeps input empty so the placeholder displays properly
         } else {
           setPricePlaceholder("Cost not found...");
           setItemPrice('');
