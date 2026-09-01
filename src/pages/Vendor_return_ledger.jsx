@@ -77,7 +77,7 @@ export default function VendorReturnsLedger() {
                         {/* Toggle: Edit / Save Data */}
                         <AnimatedIconButton 
                             icon={isEditing ? SaveIcon : EditIcon} 
-                            title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+                            title={isEditing ? "Save Data" : "Edit Data"}
                             variant="default"
                             className={
                                 isEditing 
@@ -181,6 +181,7 @@ export default function VendorReturnsLedger() {
                         <TableHead>Original Inv Qty</TableHead> {/* OriginalPurchaseQuantity */}
                         <TableHead>Original Bonus Units</TableHead> {/* BonusUnits */}
                         <TableHead>Returned Quantity</TableHead> {/* ReturnedQuantity */}
+                        <TableHead>Returned Bonus Quantity</TableHead> {/* ReturnedBonusQuantity */}
                         <TableHead>Remaining Quantity</TableHead> {/* RemainingQuantity */}
                         <TableHead>Unit Price</TableHead> {/* UnitPrice */}
                         <TableHead>Total Return Value</TableHead> {/* TotalReturnValue */}
