@@ -315,55 +315,6 @@ export default function FarmerCycleP_L() {
         </div>
       </div>
       <PaymentFarmerModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} farmers={uniqueFarmers} cycleIds={uniqueCycleIds} />
-      
-      <Dialog>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Payment Receipt</DialogTitle>
-            <span>Record payment received from poultry sales</span>
-          </DialogHeader>
-          <DialogDescription>
-            <div>
-              <label>Date</label>
-              <input type="date" />
-            </div>
-            <div>
-              <label htmlFor="">Farmer Name</label>
-              <input type="text" name="" id="" />
-            </div>
-            <div>
-              <label htmlFor="">Cycle ID</label>
-              <input type="text" />
-            </div>
-            <div>
-              <label htmlFor="">Received Amount<span>(After Sales)</span></label>
-              <input type="number" name="" id="" />
-            </div>
-            <div>
-              <label htmlFor="">Note</label>
-              <input type="text" name="" id="" />
-            </div>
-          </DialogDescription>
-          <DialogFooter className="flex flex-row justify-end">
-            <Button 
-              type="button" 
-              className="bg-cancelBtn hover:bg-cancelHoverBtn text-white px-4 py-2 rounded-md transition-colors"
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              variant="default"
-              className="bg-okBtn hover:bg-okHoverBtn text-white px-4 py-2 rounded-md transition-colors"
-            >
-              Save Payment
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-
-
-        
-      </Dialog>
     </div>
   );
 }

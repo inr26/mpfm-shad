@@ -1,20 +1,15 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { Button } from "@base-ui/react";
 import { PaymentFarmerModal } from "../components/layout/Payment_farmer_modal";
 import { 
   SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
   EditIcon, 
   SaveIcon, 
   RemoveIcon, 
-  UpdateIcon,
   SearchIcon,
-  GoToIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-  PaymentIcon
+  PaymentIcon,
+  CollectPaymentIcon
 } from "../components/layout/Icons";
 
 import {
@@ -29,119 +24,7 @@ import {
 import {
   Card,
   CardContent,
-  CardFooter,
 } from "@/components/ui/card";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-
-// ==========================================
-// DUMMY INITIAL DATA 
-// ==========================================
-const initialDummyData = [
-  {
-    id: "1",
-    invoice: "1101",
-    date: "2025-09-12",
-    farmerName: "Tarek",
-    total: 450.00,
-    paymentReceived: 450.00,
-    balance: 0.00,
-    cycleId: "CYC-001",
-    paymentMade: 0,
-    note: "Paid in full",
-  },
-  {
-    id: "2",
-    invoice: "1001",
-    date: "2025-11-06",
-    farmerName: "Jobayer Ahmed Rana",
-    total: 1220.00,
-    paymentReceived: 0,
-    balance: 1220.00,
-    cycleId: "CYC-001",
-    paymentMade: 0,
-    note: "Pending clearance",
-  },
-  {
-    id: "3",
-    invoice: "1002",
-    date: "2025-11-06",
-    farmerName: "Jobayer Ahmed Rana",
-    total: 230.00,
-    paymentReceived: 0,
-    balance: 230.00,
-    cycleId: "CYC-002",
-    paymentMade: 0,
-    note: "",
-  },
-  {
-    id: "4",
-    invoice: "1004",
-    date: "2025-11-09",
-    farmerName: "Jobayer Ahmed Rana",
-    total: 1270.00,
-    paymentReceived: 0,
-    balance: 1270.00,
-    cycleId: "CYC-002",
-    paymentMade: 0,
-    note: "Partial discount applied",
-  },
-  {
-    id: "5",
-    invoice: "1005",
-    date: "2025-11-09",
-    farmerName: "Jobayer Ahmed Rana",
-    total: 550.00,
-    paymentReceived: 0,
-    balance: 550.00,
-    cycleId: "CYC-003",
-    paymentMade: 0,
-    note: "",
-  },
-  {
-    id: "6",
-    invoice: "1102",
-    date: "2025-09-13",
-    farmerName: "Shahjahan",
-    total: 720.00,
-    paymentReceived: 0,
-    balance: 720.00,
-    cycleId: "CYC-001",
-    paymentMade: 0,
-    note: "Medicine batch purchase",
-  },
-  {
-    id: "7",
-    invoice: "1104",
-    date: "2025-09-13",
-    farmerName: "Tarek",
-    total: 1250.00,
-    paymentReceived: 1250.00,
-    balance: 0.00,
-    cycleId: "CYC-002",
-    paymentMade: 0,
-    note: "Cleared",
-  },
-  {
-    id: "8",
-    invoice: "1105",
-    date: "2025-09-15",
-    farmerName: "Saikat Mia",
-    total: 37110.00,
-    paymentReceived: 0,
-    balance: 37110.00,
-    cycleId: "CYC-004",
-    paymentMade: 0,
-    note: "Chicks shipment",
-  }
-];
 
 // ==========================================
 // SEARCHABLE DROPDOWN COMPONENT
@@ -163,9 +46,11 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
   const filteredOptions = useMemo(() => {
     const query = (value || "").toLowerCase();
     return options.filter((option) =>
-      option.toLowerCase().includes(query)
+      option.label.toLowerCase().includes(query)
     );
   }, [options, value]);
+
+  const selectedOption = options.find((opt) => opt.value === value || opt.label === value);
 
   return (
     <div className="relative w-full min-w-[140px]" ref={dropdownRef}>
@@ -174,7 +59,7 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
           type="text"
           placeholder={placeholder}
           className="w-full px-2 py-1 pr-6 text-sm rounded bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
-          value={value || ""}
+          value={selectedOption ? selectedOption.label : value || ""}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
             onChange(e.target.value);
@@ -214,11 +99,11 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
                 key={idx}
                 className="px-3 py-1.5 text-sm text-gray-200 hover:bg-blue-600 hover:text-white cursor-pointer transition-colors"
                 onClick={() => {
-                  onChange(option);
+                  onChange(option.value);
                   setIsOpen(false);
                 }}
               >
-                {option}
+                {option.label}
               </div>
             ))
           ) : (
@@ -236,25 +121,24 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
 export default function FarmerLedgers() {
   const [lastUpdated, setLastUpdated] = useState("");
   const [data, setData] = useState([]);
+  const [farmersList, setFarmersList] = useState([]);
+  const [cyclesList, setCyclesList] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
-
-  // Reusable Payment Modal visibility state
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Search input state vs active filter state
-  const [searchParams, setSearchParams] = useState({ name: "", cycleId: "", from: "", to: "" });
-  const [activeSearch, setActiveSearch] = useState({ name: "", cycleId: "", from: "", to: "" });
+  const [searchParams, setSearchParams] = useState({ farmerId: "", cycleId: "", from: "", to: "" });
+  const [activeSearch, setActiveSearch] = useState({ farmerId: "", cycleId: "", from: "", to: "" });
 
-  const fetchData = async () => {
-    setData(initialDummyData);
-    handleUpdateDate();
+  const formatDateToDdMmmYyyy = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    const day = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const handleUpdateDate = () => {
+  const updateTimestamp = () => {
     const today = new Date();
     const day = String(today.getDate()).padStart(2, '0');
     const month = today.toLocaleString('en-US', { month: 'short' });
@@ -263,23 +147,58 @@ export default function FarmerLedgers() {
     setLastUpdated(`${day}-${month}-${year} ${time}`);
   };
 
-  const handleSync = async () => {
-    console.log("Syncing database...");
-    await fetchData(); 
+  const fetchDatabase = async () => {
+    try {
+      // 1. Fetch Farmers & Cycles lookup lists for dropdowns
+      const { data: farmersData } = await supabase.from('farmers').select('id, name, farmer_custom_id');
+      const { data: cyclesData } = await supabase.from('farmer_cycles').select('id, farmer_id, cycle_custom_id');
+      
+      setFarmersList(farmersData || []);
+      setCyclesList(cyclesData || []);
+
+      // 2. Fetch directly from the view_farmer_ledger DB view
+      const { data: ledgerViewData, error: ledgerError } = await supabase
+        .from('view_farmer_ledger')
+        .select('*');
+
+      if (ledgerError) throw ledgerError;
+
+      // 3. Map view column names to local state structure
+      const formattedLedger = (ledgerViewData || []).map((item) => ({
+        id: item.id,
+        sourceTable: item.source_table,
+        invoice: item["Invoice #"],
+        date: item["Date"],
+        farmerId: item.farmer_id,
+        farmerName: item["Farmer Name"] || "N/A",
+        total: Number(item["Total"] || 0),
+        paymentReceived: Number(item["Total Payment Received"] || 0),
+        paymentMade: Number(item["Payment Made"] || 0),
+        balance: Number(item["Balance"] || 0),
+        cycleId: item.cycle_id,
+        cycleCustomId: item["Cycle ID"] || "N/A",
+        note: item["Note"] || "",
+      }));
+
+      setData(formattedLedger);
+      updateTimestamp();
+    } catch (err) {
+      console.error("Database sync failed:", err);
+    }
   };
 
-  // Extrapolate dynamic searchable dropdown data
-  const uniqueFarmers = useMemo(() => {
-    const names = data.map((d) => d.farmerName).filter(Boolean);
-    return Array.from(new Set(names));
-  }, [data]);
+  useEffect(() => {
+    fetchDatabase();
+  }, []);
 
-  const uniqueCycleIds = useMemo(() => {
-    const cycles = data.map((d) => d.cycleId).filter(Boolean);
-    return Array.from(new Set(cycles));
-  }, [data]);
+  const farmerOptions = useMemo(() => {
+    return farmersList.map((f) => ({ value: f.id, label: `${f.name} (${f.farmer_custom_id})` }));
+  }, [farmersList]);
 
-  // Handle Edit Mode Calculations
+  const cycleOptions = useMemo(() => {
+    return cyclesList.map((c) => ({ value: c.id, label: c.cycle_custom_id }));
+  }, [cyclesList]);
+
   const handleRowChange = (id, field, value) => {
     setData((prevData) =>
       prevData.map((row) => {
@@ -290,7 +209,6 @@ export default function FarmerLedgers() {
             const tot = parseFloat(updatedRow.total) || 0;
             const payRec = parseFloat(updatedRow.paymentReceived) || 0;
             const payMade = parseFloat(updatedRow.paymentMade) || 0;
-            
             updatedRow.balance = tot - payRec + payMade; 
           }
           return updatedRow;
@@ -300,55 +218,80 @@ export default function FarmerLedgers() {
     );
   };
 
-  const handleRemoveRow = (id) => {
-    setData((prev) => prev.filter((row) => row.id !== id));
+  const handleRemoveRow = async (row) => {
+    if (!window.confirm("Are you sure you want to delete this ledger entry?")) return;
+
+    if (row.sourceTable === 'sales_invoices') {
+      await supabase.from('sales_invoices').delete().eq('id', row.id);
+    } else if (row.sourceTable === 'farmer_payments') {
+      await supabase.from('farmer_payments').delete().eq('id', row.id);
+    }
+    fetchDatabase();
   };
 
-  const handleSave = () => {
-    console.log("Saving records to DB...", data);
+  const handleSave = async () => {
+    const updatePromises = data.map((row) => {
+      if (row.sourceTable === 'sales_invoices') {
+        return supabase
+          .from('sales_invoices')
+          .update({
+            date: row.date,
+            farmer_id: row.farmerId || null,
+            cycle_id: row.cycleId || null,
+            grand_total: row.total,
+            amount_paid: row.paymentReceived,
+            notes: row.note,
+          })
+          .eq('id', row.id);
+      } else if (row.sourceTable === 'farmer_payments') {
+        return supabase
+          .from('farmer_payments')
+          .update({
+            date: row.date,
+            farmer_id: row.farmerId || null,
+            cycle_id: row.cycleId || null,
+            received_after_sales: row.paymentReceived,
+            paid_amount: row.paymentMade,
+            notes: row.note,
+          })
+          .eq('id', row.id);
+      }
+      return Promise.resolve();
+    });
+
+    await Promise.all(updatePromises);
     setIsEditing(false);
+    fetchDatabase();
   };
 
-  const handleSearchSubmit = () => {
-    setActiveSearch(searchParams);
-  };
-
-  // Callback for saving modal data into the main table state
-  const handleSaveNewPayment = (paymentData) => {
-    const amountNum = parseFloat(paymentData.amount) || 0;
-
-    const newLedgerEntry = {
-      id: Date.now().toString(),
-      invoice: `PAY-${Math.floor(Math.random() * 10000)}`,
-      date: paymentData.date,
-      farmerName: paymentData.farmerName,
-      total: 0,
-      paymentReceived: 0,
-      balance: amountNum, 
-      cycleId: paymentData.cycleId,
-      paymentMade: amountNum,
-      note: paymentData.remarks,
-    };
-
-    setData((prev) => [...prev, newLedgerEntry]);
-  };
-
-  // Active Filtering
   const filteredData = useMemo(() => {
     return data.filter((item) => {
-      let matchName = true;
+      let matchFarmer = true;
       let matchCycle = true;
       let matchFrom = true;
       let matchTo = true;
 
-      if (activeSearch.name) matchName = item.farmerName === activeSearch.name;
+      if (activeSearch.farmerId) matchFarmer = item.farmerId === activeSearch.farmerId;
       if (activeSearch.cycleId) matchCycle = item.cycleId === activeSearch.cycleId;
       if (activeSearch.from) matchFrom = new Date(item.date) >= new Date(activeSearch.from);
       if (activeSearch.to) matchTo = new Date(item.date) <= new Date(activeSearch.to);
 
-      return matchName && matchCycle && matchFrom && matchTo;
+      return matchFarmer && matchCycle && matchFrom && matchTo;
     });
   }, [data, activeSearch]);
+
+  const summary = useMemo(() => {
+    return filteredData.reduce(
+      (acc, row) => {
+        acc.totalSales += row.total;
+        acc.totalReceived += row.paymentReceived;
+        acc.totalPaid += row.paymentMade;
+        acc.netBalance += row.balance;
+        return acc;
+      },
+      { totalSales: 0, totalReceived: 0, totalPaid: 0, netBalance: 0 }
+    );
+  }, [filteredData]);
 
   return (
     <div className="space-y-4 max-w-[98%] mx-auto pb-10">
@@ -356,79 +299,111 @@ export default function FarmerLedgers() {
       {/* HEADER & ACTIONS */}
       <div className="flex items-center justify-between max-w-[98%] mx-auto">
         <div className="flex flex-col text-white">
-          <span className="text-xl font-bold">Farmer Ledgers</span>
-          <span className="text-sm font-normal text-gray-500 select-none">
+          <span className="text-xl font-bold">Farmer Ledgers & Accounting</span>
+          <span className="text-sm font-normal text-gray-400 select-none">
             Updated: {lastUpdated}
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <AnimatedIconButton 
-            icon={SyncIcon} 
-            title="Sync Database"
-            animationClass="anim-spin-once"
-            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-            onClick={handleSync}
-          />
-          <AnimatedIconButton 
-            icon={PaymentIcon} 
-            title="Make Payment"
-            variant="default"
-            className="bg-okBtn hover:bg-okHoverBtn text-white"
-            animationClass="anim-pop"
-            animationDuration={300}
-            onClick={() => setIsModalOpen(true)}
-          />
-          <AnimatedIconButton 
-            icon={isEditing ? SaveIcon : EditIcon} 
-            title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
-            variant="default"
-            className={
-              isEditing 
-                ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
-                : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
-            }
-            animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
-            animationDuration={isEditing ? 300 : 400}
-            onClick={() => {
-              if (isEditing) handleSave();
-              else setIsEditing(true);
-            }}
-          />
+        <div className="flex flex-col sm:flex-row items-center gap-1">
+          <div className="flex items-center gap-1">
+            <AnimatedIconButton 
+              icon={SyncIcon} 
+              title="Sync Database"
+              className="bg-blue-600 hover:bg-blue-500 text-white"
+              onClick={fetchDatabase}
+            />
+            <AnimatedIconButton 
+                icon={CollectPaymentIcon} 
+                title="Collect Payment"
+                variant="default"
+                className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+                animationClass="anim-bounce-click"
+                animationDuration={300}
+                onClick={() => console.log("Collecting payment...")}
+              />
+            
+          </div>
+          <div className="flex items-center gap-1">
+            <AnimatedIconButton 
+              icon={PaymentIcon} 
+              title="Make Payment"
+              className="bg-okBtn hover:bg-okHoverBtn text-white"
+              onClick={() => setIsModalOpen(true)}
+            />
+            <AnimatedIconButton 
+              icon={isEditing ? SaveIcon : EditIcon} 
+              title={isEditing ? "Save Ledger Data" : "Edit Ledger Data"}
+              className={
+                isEditing 
+                  ? "bg-green-600 hover:bg-green-500 text-white" 
+                  : "bg-amber-600 hover:bg-amber-500 text-white"
+              }
+              onClick={() => {
+                if (isEditing) handleSave();
+                else setIsEditing(true);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* SUMMARY KPI CARDS */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="bg-[#18181b] border border-gray-800 rounded-lg p-3 text-white">
+          <div className="text-xs text-gray-400 font-semibold uppercase">Total Sales</div>
+          <div className="text-lg font-bold text-blue-400 mt-1">
+            ৳{summary.totalSales.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+        <div className="bg-[#18181b] border border-gray-800 rounded-lg p-3 text-white">
+          <div className="text-xs text-gray-400 font-semibold uppercase">Payment Received</div>
+          <div className="text-lg font-bold text-green-400 mt-1">
+            ৳{summary.totalReceived.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+        <div className="bg-[#18181b] border border-gray-800 rounded-lg p-3 text-white">
+          <div className="text-xs text-gray-400 font-semibold uppercase">Payment Made</div>
+          <div className="text-lg font-bold text-red-400 mt-1">
+            ৳{summary.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+        <div className="bg-[#18181b] border border-gray-800 rounded-lg p-3 text-white">
+          <div className="text-xs text-gray-400 font-semibold uppercase">Net Balance</div>
+          <div className="text-lg font-bold text-amber-400 mt-1">
+            ৳{summary.netBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
         </div>
       </div>
       
       {/* SEARCH CARD */}
       <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
-        <CardContent className="p-2 items-center">
-          <div className="grid grid-cols-2 md:flex md:flex-row gap-2 items-end w-full">
+        <CardContent className="p-3 items-center">
+          <div className="grid grid-cols-2 md:flex md:flex-row gap-3 items-end w-full">
             
-            {/* Farmer Name Field */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 Farmer Name
               </label>
               <SearchableSelect 
-                options={uniqueFarmers}
-                value={searchParams.name}
-                onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))}
+                options={farmerOptions}
+                value={searchParams.farmerId}
+                onChange={(val) => setSearchParams((prev) => ({ ...prev, farmerId: val }))}
                 placeholder="Search farmer..."
               />
             </div>
 
-            {/* Cycle ID Field */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 Cycle ID
               </label>
               <SearchableSelect 
-                options={uniqueCycleIds}
+                options={cycleOptions}
                 value={searchParams.cycleId}
                 onChange={(val) => setSearchParams((prev) => ({ ...prev, cycleId: val }))}
                 placeholder="Search Cycle ID..."
               />
             </div>
 
-            {/* From Date Filter */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label htmlFor="pl-from" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 From Date
@@ -436,13 +411,12 @@ export default function FarmerLedgers() {
               <input 
                 type="date" 
                 id="pl-from" 
-                className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
+                className="w-full px-3 py-1 text-sm rounded bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
                 value={searchParams.from}
                 onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))}
               />
             </div>
 
-            {/* To Date Filter */}
             <div className="flex flex-col w-full space-y-1 md:flex-1">
               <label htmlFor="pl-to" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
                 To Date
@@ -450,94 +424,74 @@ export default function FarmerLedgers() {
               <input 
                 type="date" 
                 id="pl-to" 
-                className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all [color-scheme:dark]"
+                className="w-full px-3 py-1 text-sm rounded bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
                 value={searchParams.to}
                 onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))}
               />
             </div>
 
-            {/* Search Submission */}
             <AnimatedIconButton 
               icon={SearchIcon} 
               title="Search"
-              variant="default"
-              className="bg-searchBtn hover:bg-searchHoverBtn text-black"
-              size="icon"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={handleSearchSubmit}
-              aria-label="Search"
+              className="bg-blue-600 hover:bg-blue-500 text-white"
+              onClick={() => setActiveSearch(searchParams)}
             />
           </div>
         </CardContent>
       </Card>
       
       {/* DATA TABLE */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-md border border-gray-800 shadow-sm">
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
-              {isEditing && <TableHead className="w-[50px] text-center">Act</TableHead>}
+              {isEditing && <TableHead className="w-[50px] text-center">Action</TableHead>}
               <TableHead>Invoice #</TableHead>
               <TableHead>Date</TableHead>
               <TableHead>Farmer Name</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Payment Received</TableHead>
-              <TableHead>Balance</TableHead>
+              <TableHead>Total (৳)</TableHead>
+              <TableHead>Payment Received (৳)</TableHead>
+              <TableHead>Balance (৳)</TableHead>
               <TableHead>Cycle ID</TableHead>
-              <TableHead>Payment Made</TableHead>
+              <TableHead>Payment Made (৳)</TableHead>
               <TableHead>Note</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredData.length > 0 ? (
               filteredData.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow key={`${row.sourceTable}-${row.id}`}>
                   {isEditing && (
                     <TableCell className="text-center">
                       <AnimatedIconButton
                         icon={RemoveIcon}
                         title="Remove Entry"
-                        variant="secondary"
-                        className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white mx-auto"
-                        size="icon"
-                        animationClass="anim-shake"
-                        animationDuration={300}
-                        onClick={() => handleRemoveRow(row.id)}
-                        aria-label="Remove Entry"
+                        className="bg-red-600 hover:bg-red-500 text-white"
+                        onClick={() => handleRemoveRow(row)}
                       />
                     </TableCell>
                   )}
-                  <TableCell>
-                    {isEditing ? (
-                      <input 
-                        type="text" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
-                        value={row.invoice} 
-                        onChange={(e) => handleRowChange(row.id, "invoice", e.target.value)} 
-                      />
-                    ) : (
-                      row.invoice
-                    )}
+                  <TableCell className="font-semibold text-slate-300">
+                    {row.invoice}
                   </TableCell>
                   <TableCell>
                     {isEditing ? (
                       <input 
                         type="date" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50 [color-scheme:dark]" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm [color-scheme:dark]" 
                         value={row.date} 
                         onChange={(e) => handleRowChange(row.id, "date", e.target.value)} 
                       />
                     ) : (
-                      row.date
+                      formatDateToDdMmmYyyy(row.date)
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium">
                     {isEditing ? (
                       <SearchableSelect 
-                        options={uniqueFarmers} 
-                        value={row.farmerName} 
-                        onChange={(val) => handleRowChange(row.id, "farmerName", val)} 
+                        options={farmerOptions} 
+                        value={row.farmerId} 
+                        onChange={(val) => handleRowChange(row.id, "farmerId", val)} 
                         placeholder="Farmer Name" 
                       />
                     ) : (
@@ -545,59 +499,61 @@ export default function FarmerLedgers() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {isEditing ? (
+                    {isEditing && row.sourceTable === 'sales_invoices' ? (
                       <input 
                         type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
                         value={row.total} 
                         onChange={(e) => handleRowChange(row.id, "total", e.target.value)} 
                       />
                     ) : (
-                      Number(row.total).toFixed(2)
+                      `৳${Number(row.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-green-500 font-medium">
                     {isEditing ? (
                       <input 
                         type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
                         value={row.paymentReceived} 
                         onChange={(e) => handleRowChange(row.id, "paymentReceived", e.target.value)} 
                       />
                     ) : (
-                      Number(row.paymentReceived).toFixed(2)
+                      `৳${Number(row.paymentReceived).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
                     )}
                   </TableCell>
-                  <TableCell>{Number(row.balance).toFixed(2)}</TableCell>
+                  <TableCell className="font-bold text-amber-400">
+                    ৳{Number(row.balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </TableCell>
                   <TableCell>
                     {isEditing ? (
                       <SearchableSelect 
-                        options={uniqueCycleIds} 
+                        options={cycleOptions} 
                         value={row.cycleId} 
                         onChange={(val) => handleRowChange(row.id, "cycleId", val)} 
                         placeholder="Cycle ID" 
                       />
                     ) : (
-                      row.cycleId
+                      row.cycleCustomId
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-red-400 font-medium">
                     {isEditing ? (
                       <input 
                         type="number" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
                         value={row.paymentMade} 
                         onChange={(e) => handleRowChange(row.id, "paymentMade", e.target.value)} 
                       />
                     ) : (
-                      Number(row.paymentMade).toFixed(2)
+                      `৳${Number(row.paymentMade).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-gray-300">
                     {isEditing ? (
                       <input 
                         type="text" 
-                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm focus:ring-1 focus:ring-blue-500/50" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
                         value={row.note || ""} 
                         onChange={(e) => handleRowChange(row.id, "note", e.target.value)} 
                         placeholder="Add note..."
@@ -611,7 +567,7 @@ export default function FarmerLedgers() {
             ) : (
               <TableRow>
                 <TableCell colSpan={isEditing ? 10 : 9} className="text-center py-6 text-gray-500 font-medium">
-                  No matching ledger records found.
+                  No ledger records found matching the active criteria.
                 </TableCell>
               </TableRow>
             )}
@@ -623,9 +579,9 @@ export default function FarmerLedgers() {
       <PaymentFarmerModal 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSavePayment={handleSaveNewPayment}
-        farmers={uniqueFarmers}
-        cycleIds={uniqueCycleIds}
+        onSaveSuccess={fetchDatabase}
+        farmers={farmersList}
+        cycles={cyclesList}
       />
     </div>
   );
