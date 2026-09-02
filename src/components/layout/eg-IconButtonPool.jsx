@@ -12,7 +12,8 @@ import {
   GoToIcon,
   ChevronRightIcon,
   ChevronDownIcon,
-  PaymentIcon
+  PaymentIcon,
+  CollectPaymentIcon
 } from "../components/layout/Icons";
 
 export default function IconButtonPool() {
@@ -24,7 +25,6 @@ export default function IconButtonPool() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   
-
   return (
     <div className="flex gap-4 p-4 border rounded bg-background flex-wrap items-center">
       
@@ -182,13 +182,13 @@ export default function IconButtonPool() {
       />
 
       <AnimatedIconButton 
-                                icon={isSearching ? SyncIcon : SearchIcon} 
-                                title={isSearching ? "Searching..." : "Search"}
-                                variant="default"
-                                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
-                                animationClass={isSearching ? "anim-spin" : "anim-pop"}
-                                animationDuration={300}
-                              />
+        icon={isSearching ? SyncIcon : SearchIcon} 
+        title={isSearching ? "Searching..." : "Search"}
+        variant="default"
+        className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+        animationClass={isSearching ? "anim-spin" : "anim-pop"}
+        animationDuration={300}
+      />
 
       {/* 12. Go To Action */}
       <AnimatedIconButton 
@@ -227,6 +227,19 @@ export default function IconButtonPool() {
         onClick={() => console.log("Processing payment...")}
       >
         Make Payment
+      </AnimatedIconButton>
+
+      {/* 15. Collect Payment Action */}
+      <AnimatedIconButton 
+        icon={CollectPaymentIcon} 
+        title="Collect Payment"
+        variant="default"
+        className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+        animationClass="anim-bounce-click"
+        animationDuration={300}
+        onClick={() => console.log("Collecting payment...")}
+      >
+        Collect Payment
       </AnimatedIconButton>
 
     </div>

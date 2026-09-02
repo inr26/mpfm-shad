@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,42 +24,6 @@ import {
   GoToIcon 
 } from "../components/layout/Icons";
 
-// ==========================================
-// EXPANDED DUMMY DATA 
-// ==========================================
-const dummyDatabase = [
-  {
-    invoiceId: "1035", date: "2026-08-28", farmerName: "Jobayer Ahmed Rana",
-    originalSubtotal: 4000, invoiceDiscount: 400, finalTotal: 3600,
-    items: [
-      { id: "item-1", name: "Vushi (ভুষি)", originalQty: 10, unitRate: 300, proratedUnitPrice: 270 },
-      { id: "item-2", name: "Dmeria Vet Solution 100ml", originalQty: 1, unitRate: 1000, proratedUnitPrice: 900 },
-    ],
-  },
-  {
-    invoiceId: "1036", date: "2026-08-29", farmerName: "Karim Mia",
-    originalSubtotal: 1500, invoiceDiscount: 0, finalTotal: 1500,
-    items: [
-      { id: "item-3", name: "Ativet 60ml", originalQty: 2, unitRate: 750, proratedUnitPrice: 750 }
-    ],
-  },
-  {
-    invoiceId: "1037", date: "2026-08-30", farmerName: "Jobayer Ahmed Rana",
-    originalSubtotal: 2000, invoiceDiscount: 200, finalTotal: 1800,
-    items: [
-      { id: "item-1", name: "Vushi (ভুষি)", originalQty: 5, unitRate: 400, proratedUnitPrice: 360 }
-    ],
-  },
-  {
-    invoiceId: "1038", date: "2026-09-01", farmerName: "Rahim Uddin",
-    originalSubtotal: 5000, invoiceDiscount: 500, finalTotal: 4500,
-    items: [
-      { id: "item-4", name: "Renamox 30% Powder 100gm", originalQty: 10, unitRate: 500, proratedUnitPrice: 450 },
-      { id: "item-3", name: "Ativet 60ml", originalQty: 1, unitRate: 750, proratedUnitPrice: 675 }
-    ],
-  }
-];
-
 export default function ReturnsRefunds() {
   const navigate = useNavigate();
 
@@ -81,56 +46,143 @@ export default function ReturnsRefunds() {
   const [compensationMethod, setCompensationMethod] = useState("ledger");
   const [notes, setNotes] = useState("");
 
-  // Extract unique values for searchable dropdowns (Datalists)
-  const uniqueInvoices = useMemo(() => [...new Set(dummyDatabase.map(inv => inv.invoiceId))], []);
-  const uniqueFarmers = useMemo(() => [...new Set(dummyDatabase.map(inv => inv.farmerName))], []);
-  const uniqueProducts = useMemo(() => [...new Set(dummyDatabase.flatMap(inv => inv.items.map(item => item.name)))], []);
+  // Datalist options
+  const [uniqueInvoices, setUniqueInvoices] = useState([]);
+  const [uniqueFarmers, setUniqueFarmers] = useState([]);
+  const [uniqueProducts, setUniqueProducts] = useState([]);
+
+  // Fetch datalist options on mount
+  useEffect(() => {
+    const fetchOptions = async () => {
+      try {
+        const [invRes, famRes, prodRes] = await Promise.all([
+          supabase.from('sales_invoices').select('invoice_no').order('created_at', { ascending: false }).limit(500),
+          supabase.from('farmers').select('name'),
+          supabase.from('products').select('item_name')
+        ]);
+        
+        if (invRes.data) setUniqueInvoices([...new Set(invRes.data.map(i => i.invoice_no))]);
+        if (famRes.data) setUniqueFarmers([...new Set(famRes.data.map(f => f.name))]);
+        if (prodRes.data) setUniqueProducts([...new Set(prodRes.data.map(p => p.item_name))]);
+      } catch (error) {
+        console.error("Error fetching dropdown options:", error);
+      }
+    };
+    fetchOptions();
+  }, []);
 
   // ==========================================
   // HANDLERS
   // ==========================================
   
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     if (e) e.preventDefault();
     setIsSearching(true);
     setHasSearched(true);
-    setSelectedInvoice(null); // Close any open invoice when searching again
+    setSelectedInvoice(null); 
 
-    setTimeout(() => {
-      let filtered = dummyDatabase;
-
-      // Filter by Invoice #
-      if (searchInv) {
-        filtered = filtered.filter(inv => inv.invoiceId.toLowerCase().includes(searchInv.toLowerCase()));
-      }
-      // Filter by Farmer
-      if (searchFarmer) {
-        filtered = filtered.filter(inv => inv.farmerName.toLowerCase().includes(searchFarmer.toLowerCase()));
-      }
-      // Filter by Product Name (Checks if ANY item in the invoice matches)
+    try {
+      // Step 1: Find matching invoice IDs by Product
+      let matchedInvoiceIds = null;
       if (searchProduct) {
-        filtered = filtered.filter(inv => 
-          inv.items.some(item => item.name.toLowerCase().includes(searchProduct.toLowerCase()))
-        );
-      }
-      // Filter by From Date
-      if (searchFrom) {
-        filtered = filtered.filter(inv => inv.date >= searchFrom);
-      }
-      // Filter by To Date
-      if (searchTo) {
-        filtered = filtered.filter(inv => inv.date <= searchTo);
+        const { data: itemData, error: itemErr } = await supabase
+          .from('sales_items')
+          .select('invoice_id')
+          .ilike('item_name', `%${searchProduct}%`);
+        
+        if (itemErr) throw itemErr;
+        matchedInvoiceIds = itemData.map(d => d.invoice_id);
       }
 
-      setSearchResults(filtered);
+      // Step 2: Find matching farmer IDs by Farmer Name
+      let matchedFarmerIds = null;
+      if (searchFarmer) {
+        const { data: farmerData, error: farmerErr } = await supabase
+          .from('farmers')
+          .select('id')
+          .ilike('name', `%${searchFarmer}%`);
+        
+        if (farmerErr) throw farmerErr;
+        matchedFarmerIds = farmerData.map(f => f.id);
+      }
+
+      // Step 3: Build main query WITHOUT the nested farmers join
+      let query = supabase
+        .from('sales_invoices')
+        .select(`
+          id, 
+          invoice_no, 
+          date, 
+          grand_total, 
+          discount, 
+          farmer_id,
+          sales_items(id, item_name, qty, unit_price, line_total)
+        `);
+
+      if (searchInv) query = query.ilike('invoice_no', `%${searchInv}%`);
+      if (searchFrom) query = query.gte('date', searchFrom);
+      if (searchTo) query = query.lte('date', searchTo);
+      
+      if (matchedInvoiceIds) {
+        if (matchedInvoiceIds.length === 0) query = query.in('id', ['00000000-0000-0000-0000-000000000000']);
+        else query = query.in('id', matchedInvoiceIds);
+      }
+
+      if (matchedFarmerIds) {
+        if (matchedFarmerIds.length === 0) query = query.in('farmer_id', ['00000000-0000-0000-0000-000000000000']);
+        else query = query.in('farmer_id', matchedFarmerIds);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      // Step 4: Fetch farmer names for the results to map them manually
+      const resultFarmerIds = [...new Set(data.map(d => d.farmer_id).filter(Boolean))];
+      let farmerMap = {};
+      if (resultFarmerIds.length > 0) {
+        const { data: fNames } = await supabase.from('farmers').select('id, name').in('id', resultFarmerIds);
+        if (fNames) {
+            fNames.forEach(f => { farmerMap[f.id] = f.name; });
+        }
+      }
+
+      // Map DB result to UI component structure
+      const formattedResults = data.map(inv => {
+        const subtotal = Number(inv.grand_total) + Number(inv.discount || 0);
+        const discountRatio = subtotal > 0 ? Number(inv.discount || 0) / subtotal : 0;
+
+        return {
+          originalId: inv.id, 
+          invoiceId: inv.invoice_no,
+          date: inv.date,
+          farmerId: inv.farmer_id,
+          farmerName: farmerMap[inv.farmer_id] || 'Unknown', // Use manual map here
+          originalSubtotal: subtotal,
+          invoiceDiscount: Number(inv.discount || 0),
+          finalTotal: Number(inv.grand_total),
+          items: inv.sales_items.map(si => ({
+            id: si.id,
+            name: si.item_name,
+            originalQty: Number(si.qty),
+            unitRate: Number(si.unit_price),
+            proratedUnitPrice: Number(si.unit_price) * (1 - discountRatio)
+          }))
+        };
+      });
+
+      setSearchResults(formattedResults);
+    } catch (error) {
+      console.error("Error searching invoices:", error);
+      alert("Search failed. Check console for details.");
+    } finally {
       setIsSearching(false);
-    }, 400); // Simulate network delay
+    }
   };
 
   const handleSelectInvoice = (inv) => {
     setSelectedInvoice(inv);
     
-    // Initialize return tracking state for the selected invoice
+    // Initialize return tracking state
     const initialReturnState = {};
     inv.items.forEach(item => {
       initialReturnState[item.id] = {
@@ -173,32 +225,49 @@ export default function ReturnsRefunds() {
 
     setIsProcessing(true);
 
-    const payload = {
-      originalInvoiceId: selectedInvoice.invoiceId,
-      farmerName: selectedInvoice.farmerName,
-      date: new Date().toISOString().split('T')[0],
-      refundTotal: totalRefund,
-      compensationMethod,
-      notes,
-      returnedItems: selectedInvoice.items
+    try {
+      // 1. Insert Master Return Record
+      const { data: returnRecord, error: returnError } = await supabase
+        .from('farmer_returns')
+        .insert({
+          invoice_id: selectedInvoice.originalId,
+          farmer_id: selectedInvoice.farmerId,
+          total_refund_amount: totalRefund,
+          compensation_method: compensationMethod,
+          notes: notes
+        })
+        .select('id')
+        .single();
+      
+      if (returnError) throw returnError;
+
+      // 2. Format Items and Insert Line Items
+      const itemsToProcess = selectedInvoice.items
         .filter(item => returnItems[item.id].returnQty > 0)
         .map(item => ({
-          itemId: item.id,
-          name: item.name,
-          qty: returnItems[item.id].returnQty,
-          refundValue: returnItems[item.id].returnQty * item.proratedUnitPrice,
-          inventoryAction: returnItems[item.id].inventoryAction
-        }))
-    };
+          return_id: returnRecord.id,
+          sales_item_id: item.id,
+          item_name: item.name,
+          qty_returned: returnItems[item.id].returnQty,
+          refund_value: returnItems[item.id].returnQty * item.proratedUnitPrice,
+          inventory_action: returnItems[item.id].inventoryAction
+        }));
 
-    console.log("Processing Return to Supabase:", payload);
+      const { error: itemsError } = await supabase
+        .from('farmer_return_items')
+        .insert(itemsToProcess);
 
-    setTimeout(() => {
+      if (itemsError) throw itemsError;
+
       alert(`Successfully processed ৳${totalRefund.toFixed(2)} refund for ${selectedInvoice.farmerName}.`);
-      setIsProcessing(false);
       handleClear();
-      // Optionally refresh the search results here
-    }, 800);
+      handleSearch(); // Refresh search list
+    } catch (error) {
+      console.error("Error processing return:", error);
+      alert("Failed to process return. Check console.");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   // ==========================================
@@ -253,7 +322,7 @@ export default function ReturnsRefunds() {
         <CardHeader className="">
           <CardTitle className="text-lg">Find Original Invoice</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full">
           
           <div className="flex flex-col w-full">
             <label htmlFor="search-inv" className="text-sm font-medium text-foreground mb-1">Invoice #</label>
@@ -328,23 +397,22 @@ export default function ReturnsRefunds() {
             />
           </div>
 
-          <div className="w-full sm:col-span-2 md:col-span-5 flex justify-end">            
+          <div className="flex w-fit justify-end">
             <AnimatedIconButton 
-                icon={isSearching ? SyncIcon : SearchIcon} 
-                title={isSearching ? "Searching..." : "Search"}
-                variant="default"
-                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
-                animationClass={isSearching ? "anim-spin" : "anim-pop"}
-                animationDuration={300}
-                onClick={handleSearch}
-                disabled={isSearching}
+              icon={isSearching ? SyncIcon : SearchIcon} 
+              title={isSearching ? "Searching..." : "Search"}
+              variant="default"
+              className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+              animationClass={isSearching ? "anim-spin" : "anim-pop"}
+              animationDuration={300}
+              onClick={handleSearch}
+              disabled={isSearching}
             />
-            
           </div>
         </CardContent>
       </Card>
 
-      {/* SEARCH RESULTS LIST (Visible if searched and no invoice is selected yet) */}
+      {/* SEARCH RESULTS LIST */}
       {hasSearched && !selectedInvoice && (
         <Card className="animate-in fade-in duration-300 p-1.5">
           <CardHeader>
@@ -369,7 +437,7 @@ export default function ReturnsRefunds() {
                   </TableHeader>
                   <TableBody>
                     {searchResults.map((inv) => (
-                      <TableRow key={inv.invoiceId}>
+                      <TableRow key={inv.originalId}>
                         <TableCell className="font-medium">{inv.invoiceId}</TableCell>
                         <TableCell>{inv.date}</TableCell>
                         <TableCell>{inv.farmerName}</TableCell>
@@ -393,7 +461,7 @@ export default function ReturnsRefunds() {
         </Card>
       )}
 
-      {/* INVOICE & ITEM SELECTION (Only visible if an invoice IS selected) */}
+      {/* INVOICE & ITEM SELECTION */}
       {selectedInvoice && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           

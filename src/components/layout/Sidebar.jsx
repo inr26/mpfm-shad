@@ -26,7 +26,7 @@ const navItems = [
     children: [
       { label: "POS", href:"/pos"},
       { label: "Sales Records", href: "/sales_records"},
-      { label: "Farmer Returns & Refunds", href: "/returns_refunds"},
+      { label: "Customer Returns & Refunds", href: "/returns_refunds"},
     ],
   },
   {
@@ -51,7 +51,7 @@ const navItems = [
       { label: "Farmer Directory & Cycle", href: "/farmer_list" },
       { label: "Farmer Cycle P&L", href: "/farmer_pl"},
       { label: "Farmer Account Ledgers", href: "/farmer_ledgers" },
-      { label: "Farmer Returns Ledger", href: "/farmer_returns_ledger" },
+      { label: "Customer Returns Ledger", href: "/farmer_returns_ledger" },
     ],
   },
   {

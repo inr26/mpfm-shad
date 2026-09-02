@@ -2,15 +2,26 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { PaymentFarmerModal } from "@/components/layout/Payment_farmer_modal";
 import { supabase } from "@/lib/supabase";
+import { Button } from "@/components/ui/button";
 import { 
   SyncIcon, EditIcon, SaveIcon, RemoveIcon, UpdateIcon,
-  SearchIcon, PaymentIcon
+  SearchIcon, PaymentIcon, AddIcon, CollectPaymentIcon,
 } from "../components/layout/Icons";
 
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter
+} from "@/components/ui/dialog"
 
 function SearchableFarmerSelect({ options, value, onChange }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -187,9 +198,18 @@ export default function FarmerCycleP_L() {
           <div className="flex flex-col sm:flex-row gap-1">
             <div className="flex items-end gap-1">
               <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-blue-600 hover:bg-blue-500 text-white" onClick={fetchData} />
-              <AnimatedIconButton icon={UpdateIcon} title="Refresh" className="bg-indigo-600 hover:bg-indigo-500 text-white" onClick={fetchData} />            
+              <AnimatedIconButton 
+                icon={CollectPaymentIcon} 
+                title="Collect Payment"
+                variant="default"
+                className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+                animationClass="anim-bounce-click"
+                animationDuration={300}
+                onClick={() => console.log("Collecting payment...")}
+              />
             </div>
             <div className="flex items-center gap-1">
+              
               <AnimatedIconButton icon={PaymentIcon} title="Make Payment" className="bg-okBtn hover:bg-okHoverBtn text-white" onClick={() => setIsModalOpen(true)} />
               <AnimatedIconButton 
                 icon={isEditing ? SaveIcon : EditIcon} 
@@ -223,7 +243,7 @@ export default function FarmerCycleP_L() {
 
         <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
           <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-[#27272a] border-b border-gray-800 bg-muted/50">
+            <TableHeader className="bg-muted border-b border-gray-800">
               <TableRow className="border-b border-gray-800 hover:bg-transparent">
                 {isEditing && <TableHead className="w-[50px] border-r border-gray-700 text-center text-red-400">Remove</TableHead>}
                 <TableHead className="text-gray-300 font-medium">Cycle ID</TableHead>
@@ -295,6 +315,55 @@ export default function FarmerCycleP_L() {
         </div>
       </div>
       <PaymentFarmerModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} farmers={uniqueFarmers} cycleIds={uniqueCycleIds} />
+      
+      <Dialog>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Payment Receipt</DialogTitle>
+            <span>Record payment received from poultry sales</span>
+          </DialogHeader>
+          <DialogDescription>
+            <div>
+              <label>Date</label>
+              <input type="date" />
+            </div>
+            <div>
+              <label htmlFor="">Farmer Name</label>
+              <input type="text" name="" id="" />
+            </div>
+            <div>
+              <label htmlFor="">Cycle ID</label>
+              <input type="text" />
+            </div>
+            <div>
+              <label htmlFor="">Received Amount<span>(After Sales)</span></label>
+              <input type="number" name="" id="" />
+            </div>
+            <div>
+              <label htmlFor="">Note</label>
+              <input type="text" name="" id="" />
+            </div>
+          </DialogDescription>
+          <DialogFooter className="flex flex-row justify-end">
+            <Button 
+              type="button" 
+              className="bg-cancelBtn hover:bg-cancelHoverBtn text-white px-4 py-2 rounded-md transition-colors"
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              variant="default"
+              className="bg-okBtn hover:bg-okHoverBtn text-white px-4 py-2 rounded-md transition-colors"
+            >
+              Save Payment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+
+
+        
+      </Dialog>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   SaveIcon, 
   SearchIcon,
   GoToIcon,
-  RemoveIcon // Assuming this exists in your Icons toolkit
+  RemoveIcon 
 } from "../components/layout/Icons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
@@ -41,7 +41,7 @@ export default function SalesRecords() {
         handleUpdateDate();
     }, []);
 
-    // Ensure we fetch table data ONLY AFTER farmers are loaded (since we map UUIDs)
+    // Ensure table data is fetched after dropdown options are loaded
     useEffect(() => {
         if (farmers.length > 0 || categories.length > 0) {
             fetchSalesData();
@@ -57,7 +57,6 @@ export default function SalesRecords() {
 
     const fetchDropdownData = async () => {
         try {
-            // Fetch Categories from dropdown_options (matching image_c4750b.png)
             const { data: catData, error: catError } = await supabase
                 .from('dropdown_options')
                 .select('dropdown_value')
@@ -65,7 +64,6 @@ export default function SalesRecords() {
             if (catError) throw catError;
             if (catData) setCategories(catData.map(c => c.dropdown_value));
 
-            // Fetch Farmers from public.farmers
             const { data: farmerData, error: farmerError } = await supabase
                 .from('farmers')
                 .select('id, name');
@@ -77,28 +75,31 @@ export default function SalesRecords() {
         }
     };
 
-    const fetchSalesData = async () => {
+    const fetchSalesData = async (overrideFilters = null) => {
         try {
+            const category = overrideFilters ? overrideFilters.category : searchCategory;
+            const farmer = overrideFilters ? overrideFilters.farmer : searchFarmer;
+            const fromDate = overrideFilters ? overrideFilters.fromDate : searchFromDate;
+            const toDate = overrideFilters ? overrideFilters.toDate : searchToDate;
+
             let query = supabase.from('view_sales_ledger').select('*');
 
             // Filters
-            if (searchCategory) query = query.ilike('Category', `%${searchCategory}%`);
+            if (category) query = query.ilike('Category', `%${category}%`);
             
-            if (searchFarmer) {
-                // Find matching farmers to get their UUIDs
-                const matchedFarmers = farmers.filter(f => f.name.toLowerCase().includes(searchFarmer.toLowerCase()));
+            if (farmer) {
+                const matchedFarmers = farmers.filter(f => f.name.toLowerCase().includes(farmer.toLowerCase()));
                 const matchedIds = matchedFarmers.map(f => f.id);
                 
                 if (matchedIds.length > 0) {
                     query = query.in('Farmer', matchedIds);
                 } else {
-                    // No match found, force empty return by querying an impossible UUID
                     query = query.eq('Farmer', '00000000-0000-0000-0000-000000000000');
                 }
             }
             
-            if (searchFromDate) query = query.gte('Date', searchFromDate);
-            if (searchToDate) query = query.lte('Date', searchToDate);
+            if (fromDate) query = query.gte('Date', fromDate);
+            if (toDate) query = query.lte('Date', toDate);
             
             // Execute
             const { data, error } = await query;
@@ -106,13 +107,21 @@ export default function SalesRecords() {
             
             if (data) {
                 setSalesData(data);
-                // Keep deep copy to track changes for the SAVE function
                 setOriginalData(JSON.parse(JSON.stringify(data)));
                 handleUpdateDate();
             }
         } catch (error) {
             console.error('Error fetching sales records:', error.message);
         }
+    };
+
+    // Reset search inputs and refresh all table data
+    const handleSync = () => {
+        setSearchCategory("");
+        setSearchFarmer("");
+        setSearchFromDate("");
+        setSearchToDate("");
+        fetchSalesData({ category: "", farmer: "", fromDate: "", toDate: "" });
     };
 
     // ------------- EDIT & SAVE LOGIC -------------
@@ -163,7 +172,7 @@ export default function SalesRecords() {
                 }
             }
             
-            await fetchSalesData(); // Refresh to recalculate derived columns (Balance, Sub-Total, Total)
+            await fetchSalesData();
             setIsEditing(false);
             alert("Data successfully saved!");
         } catch (error) {
@@ -177,7 +186,6 @@ export default function SalesRecords() {
         if (!window.confirm("Are you sure you want to delete this row?")) return;
         
         try {
-            // Delete from sales_items (Since it's tied to the specific item_id row)
             const { error } = await supabase.from('sales_items').delete().eq('id', itemId);
             if (error) throw error;
             
@@ -214,8 +222,8 @@ export default function SalesRecords() {
                                 title="Sync Database"
                                 animationClass="anim-spin-once"
                                 className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                                onClick={fetchSalesData}
-                                />
+                                onClick={handleSync}
+                            />
                             <AnimatedIconButton 
                                 icon={AddIcon} 
                                 title="Go to POS"
@@ -224,7 +232,7 @@ export default function SalesRecords() {
                                 animationClass="anim-pop"
                                 animationDuration={300}
                                 onClick={() => navigate("/pos")}
-                                />
+                            />
                             {/* Toggle Edit Mode or Save Data */}
                             {isEditing ? (
                                 <AnimatedIconButton 
@@ -267,7 +275,7 @@ export default function SalesRecords() {
                             <label className="text-sm font-medium mb-1">To</label>
                             <input type="date" className="border rounded-md h-8 px-2 w-full bg-background" value={searchToDate} onChange={(e) => setSearchToDate(e.target.value)} />
                         </div>
-                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-blue-600 hover:bg-blue-700 text-white  h-8" onClick={fetchSalesData} />
+                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-blue-600 hover:bg-blue-700 text-white h-8" onClick={() => fetchSalesData()} />
                     </div>
                 </Card>
             </div>
@@ -297,13 +305,17 @@ export default function SalesRecords() {
                             <TableRow key={row.item_id}>
                                 {isEditing && (
                                     <TableCell className="text-center">
-                                        <button 
-                                          onClick={() => handleDeleteRow(row.item_id)} 
-                                          className="text-red-500 hover:text-red-700 font-bold"
-                                          title="Delete Row"
-                                        >
-                                            ❌
-                                        </button>
+                                        <AnimatedIconButton
+                                            icon={RemoveIcon}
+                                            title="Remove Entry"
+                                            variant="secondary"
+                                            className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
+                                            size="icon"
+                                            animationClass="anim-shake"
+                                            animationDuration={300}
+                                            onClick={() => handleDeleteRow(row.item_id)} 
+                                            aria-label="Remove Entry"
+                                        />
                                     </TableCell>
                                 )}
 
@@ -349,7 +361,7 @@ export default function SalesRecords() {
                                     ) : row['Qty']}
                                 </TableCell>
                                 
-                                {/* Rate & Sub-Total (Read Only/Calculated automatically by DB) */}
+                                {/* Rate & Sub-Total (Read Only) */}
                                 <TableCell className="text-right">{row['Rate']}</TableCell>
                                 <TableCell className="text-right font-bold">{row['Sub-Total']}</TableCell>
                                 
@@ -360,7 +372,7 @@ export default function SalesRecords() {
                                     ) : row['Discount']}
                                 </TableCell>
                                 
-                                {/* Total (Read Only/Calculated automatically by DB) */}
+                                {/* Total (Read Only) */}
                                 <TableCell className="text-right">{row['Total']}</TableCell>
                                 
                                 {/* Payment */}
