@@ -317,7 +317,7 @@ export function PaymentReceiptModal({
           <DialogHeader>
             <DialogTitle>Payment Receipt</DialogTitle>
             <DialogDescription className="text-gray-400">
-              Record payment received from poultry sales.
+              Record payment received from 🐔 poultry sales.
             </DialogDescription>
           </DialogHeader>
 

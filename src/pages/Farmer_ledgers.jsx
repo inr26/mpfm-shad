@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { PaymentFarmerModal } from "../components/layout/Payment_farmer_modal";
+import { PaymentFarmerModal, PaymentReceiptModal } from "../components/layout/Payment_farmer_modal";
 import { 
   SyncIcon, 
   EditIcon, 
@@ -124,7 +124,10 @@ export default function FarmerLedgers() {
   const [farmersList, setFarmersList] = useState([]);
   const [cyclesList, setCyclesList] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Modal states
+  const [isMakePaymentOpen, setIsMakePaymentOpen] = useState(false);
+  const [isCollectPaymentOpen, setIsCollectPaymentOpen] = useState(false);
 
   const [searchParams, setSearchParams] = useState({ farmerId: "", cycleId: "", from: "", to: "" });
   const [activeSearch, setActiveSearch] = useState({ farmerId: "", cycleId: "", from: "", to: "" });
@@ -313,22 +316,21 @@ export default function FarmerLedgers() {
               onClick={fetchDatabase}
             />
             <AnimatedIconButton 
-                icon={CollectPaymentIcon} 
-                title="Collect Payment"
-                variant="default"
-                className="bg-cartBtn hover:bg-cartHoverBtn text-white"
-                animationClass="anim-bounce-click"
-                animationDuration={300}
-                onClick={() => console.log("Collecting payment...")}
-              />
-            
+              icon={CollectPaymentIcon} 
+              title="Collect Payment"
+              variant="default"
+              className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+              animationClass="anim-bounce-click"
+              animationDuration={300}
+              onClick={() => setIsCollectPaymentOpen(true)}
+            />
           </div>
           <div className="flex items-center gap-1">
             <AnimatedIconButton 
               icon={PaymentIcon} 
               title="Make Payment"
               className="bg-okBtn hover:bg-okHoverBtn text-white"
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => setIsMakePaymentOpen(true)}
             />
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 
@@ -575,10 +577,19 @@ export default function FarmerLedgers() {
         </Table>
       </div>
 
-      {/* REUSABLE PAYMENT MODAL INSTANCE */}
+      {/* MAKE PAYMENT MODAL INSTANCE */}
       <PaymentFarmerModal 
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={isMakePaymentOpen}
+        onClose={() => setIsMakePaymentOpen(false)}
+        onSaveSuccess={fetchDatabase}
+        farmers={farmersList}
+        cycles={cyclesList}
+      />
+
+      {/* COLLECT PAYMENT RECEIPT MODAL INSTANCE */}
+      <PaymentReceiptModal
+        isOpen={isCollectPaymentOpen}
+        onClose={() => setIsCollectPaymentOpen(false)}
         onSaveSuccess={fetchDatabase}
         farmers={farmersList}
         cycles={cyclesList}
