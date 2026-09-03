@@ -319,9 +319,9 @@ export default function ReturnsRefunds() {
 
       {/* MULTI-CRITERIA SEARCH CARD */}
       <Card className="p-2">
-        <CardHeader className="">
+        {/* <CardHeader className="">
           <CardTitle className="text-lg">Find Original Invoice</CardTitle>
-        </CardHeader>
+        </CardHeader> */}
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full">
           
           <div className="flex flex-col w-full">

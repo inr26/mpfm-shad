@@ -242,9 +242,9 @@ export default function VendorReturnsLedger() {
 
             {/* Search Filter Card */}
             <Card className="p-2">
-                <CardHeader className="py-2">
+                {/* <CardHeader className="py-2">
                     <CardTitle className="text-lg">Locate Product Return Bill</CardTitle>
-                </CardHeader>
+                </CardHeader> */}
                 <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full pb-2">
                     <div className="flex flex-col w-full">
                         <label className="text-sm font-medium text-foreground mb-1">Purchase Bill #</label>

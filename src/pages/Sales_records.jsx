@@ -275,7 +275,7 @@ export default function SalesRecords() {
                             <label className="text-sm font-medium mb-1">To</label>
                             <input type="date" className="border rounded-md h-8 px-2 w-full bg-background" value={searchToDate} onChange={(e) => setSearchToDate(e.target.value)} />
                         </div>
-                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-blue-600 hover:bg-blue-700 text-white h-8" onClick={() => fetchSalesData()} />
+                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-searchBtn hover:bg-searchHoverBtn text-black" onClick={() => fetchSalesData()} />
                     </div>
                 </Card>
             </div>

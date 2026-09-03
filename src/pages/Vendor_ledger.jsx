@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Button } from "@/components/ui/button"; // Adjusted to standard shadcn ui import
+import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { createPortal } from "react-dom";
 import { 
   SyncIcon, 
   EditIcon, 
@@ -32,114 +31,51 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 // ==========================================
-// DUMMY INITIAL DATA
+// SEARCHABLE DROPDOWN COMPONENT
 // ==========================================
-const initialDummyData = [
-  {
-    id: "VL-001",
-    date: "2026-08-01",
-    supplier: "Rahim Poultry Feeds",
-    cost: 50000,
-    paid: 20000,
-    balance: 30000,
-    note: "Initial feed purchase",
-  },
-  {
-    id: "VL-002",
-    date: "2026-08-15",
-    supplier: "Karim Meds & Supplies",
-    cost: 15000,
-    paid: 15000,
-    balance: 0,
-    note: "Vaccine and medicine stock",
-  },
-  {
-    id: "VL-003",
-    date: "2026-08-20",
-    supplier: "Rahim Poultry Feeds",
-    cost: 25000,
-    paid: 10000,
-    balance: 15000,
-    note: "Restock layer feed",
-  }
-];
-
-// ==========================================
-// SEARCHABLE DROPDOWN COMPONENT (PORTAL VERSION)
-// ==========================================
-function SearchableSelect({ options, value, onChange, placeholder = "Select or search..." }) {
+function SearchableSelect({ options, value, onChange, placeholder = "Select or search...", disabled = false }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [dropdownStyles, setDropdownStyles] = useState({});
-  const inputRef = useRef(null);
+  const dropdownRef = useRef(null);
 
-  // 1. Close on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // Ignore clicks inside the input box
-      if (inputRef.current && inputRef.current.contains(event.target)) return;
-      // Ignore clicks inside the floating portal menu
-      if (event.target.closest('.searchable-dropdown-portal')) return;
-      
-      setIsOpen(false);
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // 2. Close on scroll (Keeps the menu from detaching if the user scrolls the table/page)
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleScroll = (e) => {
-      // Do not close if they are scrolling the dropdown menu itself
-      if (e.target.closest('.searchable-dropdown-portal')) return;
-      setIsOpen(false);
-    };
-    
-    // capture: true ensures we catch scroll events from the table wrapper, not just the window
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen]);
-
-  // 3. Calculate exact screen coordinates to position the Portal
-  const openDropdown = () => {
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      setDropdownStyles({
-        position: 'fixed',
-        top: `${rect.bottom + 4}px`, // 4px padding below the input
-        left: `${rect.left}px`,
-        width: `${rect.width}px`,
-        zIndex: 99999, // Guarantees it floats over absolutely everything
-      });
-      setIsOpen(true);
-    }
-  };
-
   const filteredOptions = useMemo(() => {
     const query = (value || "").toLowerCase();
     return options.filter((option) =>
-      option.toLowerCase().includes(query)
+      option.label.toLowerCase().includes(query)
     );
   }, [options, value]);
 
+  const selectedOption = options.find((opt) => opt.value === value || opt.label === value);
+
   return (
-    <div className="relative w-full min-w-[140px]">
-      <div className="relative flex items-center" ref={inputRef}>
+    <div className={`relative w-full min-w-[140px] ${disabled ? 'opacity-60 pointer-events-none' : ''}`} ref={dropdownRef}>
+      <div className="relative flex items-center">
         <input
           type="text"
           placeholder={placeholder}
-          className="w-full px-2 py-1 pr-6 text-sm rounded bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
-          value={value || ""}
-          onFocus={openDropdown}
-          onClick={openDropdown}
+          className="w-full px-3 py-1.5 pr-6 text-sm rounded bg-[#27272a] border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+          value={selectedOption ? selectedOption.label : value || ""}
+          onFocus={() => !disabled && setIsOpen(true)}
           onChange={(e) => {
+            if (disabled) return;
             onChange(e.target.value);
-            openDropdown(); // Re-calculate position if typing alters layout
+            setIsOpen(true);
           }}
+          disabled={disabled}
         />
-        {value && (
+        {value && !disabled && (
           <button
             type="button"
             className="absolute right-1 text-gray-400 hover:text-white text-xs p-1"
@@ -155,12 +91,8 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
         )}
       </div>
 
-      {/* 4. Render the dropdown menu via Portal directly into the document body */}
-      {isOpen && typeof document !== 'undefined' && createPortal(
-        <div 
-          className="searchable-dropdown-portal max-h-40 overflow-y-auto bg-[#18181b] border border-gray-700 rounded-md shadow-xl py-1"
-          style={dropdownStyles}
-        >
+      {isOpen && !disabled && (
+        <div className="absolute z-50 w-full mt-1 max-h-40 overflow-y-auto bg-[#18181b] border border-gray-700 rounded-md shadow-xl py-1">
           <div
             className="px-3 py-1.5 text-xs text-blue-400 hover:bg-[#27272a] cursor-pointer font-medium"
             onClick={() => {
@@ -168,7 +100,7 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
               setIsOpen(false);
             }}
           >
-            -- Clear --
+            -- All --
           </div>
           {filteredOptions.length > 0 ? (
             filteredOptions.map((option, idx) => (
@@ -176,18 +108,17 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
                 key={idx}
                 className="px-3 py-1.5 text-sm text-gray-200 hover:bg-blue-600 hover:text-white cursor-pointer transition-colors"
                 onClick={() => {
-                  onChange(option);
+                  onChange(option.value);
                   setIsOpen(false);
                 }}
               >
-                {option}
+                {option.label}
               </div>
             ))
           ) : (
             <div className="px-3 py-1.5 text-xs text-gray-500">No matching record</div>
           )}
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );
@@ -197,37 +128,33 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
 // MAIN COMPONENT
 // ==========================================
 export default function VendorLedgers() {
-  const [data, setData] = useState([]);
-  const [draftData, setDraftData] = useState([]); // Mutable state for edit mode
   const [lastUpdated, setLastUpdated] = useState("");
+  const [data, setData] = useState([]);
+  const [suppliersList, setSuppliersList] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   
-  // Modal State
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  // Modal states
+  const [isMakePaymentOpen, setIsMakePaymentOpen] = useState(false);
   const [paymentForm, setPaymentForm] = useState({
     date: new Date().toISOString().split('T')[0],
-    supplier: "",
+    supplierName: "",
     amount: "",
-    remarks: ""
+    note: ""
   });
 
-  // Search input state vs active filter state
-  const [searchParams, setSearchParams] = useState({ supplier: "", from: "", to: "" });
-  const [activeSearch, setActiveSearch] = useState({ supplier: "", from: "", to: "" });
+  const [searchParams, setSearchParams] = useState({ supplierName: "", from: "", to: "" });
+  const [activeSearch, setActiveSearch] = useState({ supplierName: "", from: "", to: "" });
 
-  // 1. Fetch & Initialize Data
-  const fetchData = async () => {
-    // SUPABASE INTEGRATION POINT: const { data, error } = await supabase.from('vendor_ledgers').select('*');
-    setData(initialDummyData);
-    handleUpdateDate();
+  const formatDateToDdMmmYyyy = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    const day = String(date.getDate()).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${day} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // 2. Format Sync Date & Time
-  const handleUpdateDate = () => {
+  const updateTimestamp = () => {
     const today = new Date();
     const day = String(today.getDate()).padStart(2, '0');
     const month = today.toLocaleString('en-US', { month: 'short' });
@@ -236,47 +163,54 @@ export default function VendorLedgers() {
     setLastUpdated(`${day}-${month}-${year} ${time}`);
   };
 
-  const handleSync = async () => {
-    console.log("Syncing database with Supabase...");
-    // SUPABASE INTEGRATION POINT: await fetchData(); 
-    handleUpdateDate();
+  const fetchDatabase = async () => {
+    try {
+      // Fetch combined data from the view_business_ledger
+      const { data: ledgerData, error: ledgerError } = await supabase
+        .from('view_business_ledger')
+        .select('*')
+        .order('Date', { ascending: false });
+
+      if (ledgerError) throw ledgerError;
+
+      // Extract unique suppliers for filtering, excluding 'Customer Sales' for the Make Payment modal
+      const uniqueSuppliers = [...new Set((ledgerData || []).map(item => item.Supplier).filter(Boolean))];
+      setSuppliersList(uniqueSuppliers.map(name => ({ value: name, label: name })));
+
+      // Map DB view columns exactly to local state structure
+      const formattedLedger = (ledgerData || []).map((item) => ({
+        id: item.record_id,
+        sourceTable: item.source_table,
+        invoice: item['Invoice Number'],
+        date: item.Date,
+        supplierName: item.Supplier || "N/A",
+        cost: Number(item.Cost || 0),
+        paid: Number(item.Paid || 0),
+        balance: Number(item.Balance || 0),
+        note: item.Note || "",
+      }));
+
+      setData(formattedLedger);
+      updateTimestamp();
+    } catch (err) {
+      console.error("Database sync failed:", err);
+    }
   };
 
-  // 3. Extrapolate dynamic searchable dropdown data
-  const uniqueSuppliers = useMemo(() => {
-    const names = data.map((d) => d.supplier).filter(Boolean);
-    return Array.from(new Set(names));
-  }, [data]);
+  useEffect(() => {
+    fetchDatabase();
+  }, []);
 
-  // 4. Handle Edit mode calculation and toggle
-  const handleToggleEditSave = async () => {
-    if (isEditing) {
-      // Save changes
-      setData(draftData);
-      console.log("Saving records to DB...", draftData);
-      // SUPABASE INTEGRATION POINT: await supabase.from('vendor_ledgers').upsert(draftData);
-    } else {
-      // Enter edit mode
-      setDraftData(JSON.parse(JSON.stringify(data)));
-    }
-    setIsEditing(!isEditing);
-  };
-
-  const handleDraftChange = (id, field, value) => {
-    let parsedValue = value;
-    if (field === "paid" || field === "cost") {
-      parsedValue = value === "" ? "" : Number(value);
-    }
-
-    setDraftData((prev) =>
-      prev.map((row) => {
+  const handleRowChange = (id, field, value) => {
+    setData((prevData) =>
+      prevData.map((row) => {
         if (row.id === id) {
-          const updatedRow = { ...row, [field]: parsedValue };
-          // Auto-calculate Balance (Cost - Paid)
-          if (field === "paid" || field === "cost") {
-            const cost = Number(updatedRow.cost) || 0;
-            const paid = Number(updatedRow.paid) || 0;
-            updatedRow.balance = cost - paid;
+          const updatedRow = { ...row, [field]: value };
+          
+          if (["cost", "paid"].includes(field)) {
+            const cost = parseFloat(updatedRow.cost) || 0;
+            const paid = parseFloat(updatedRow.paid) || 0;
+            updatedRow.balance = cost - paid; 
           }
           return updatedRow;
         }
@@ -285,362 +219,458 @@ export default function VendorLedgers() {
     );
   };
 
-  const handleRemoveRow = (id) => {
-    const confirmed = window.confirm("Are you sure you want to remove this ledger entry?");
-    if (!confirmed) return;
-    // SUPABASE INTEGRATION POINT: await supabase.from('vendor_ledgers').delete().eq('id', id);
-    setDraftData((prev) => prev.filter((row) => row.id !== id));
+  const handleRemoveRow = async (row) => {
+    if (!window.confirm(`Are you sure you want to delete this ${row.sourceTable === 'sales_invoices' ? 'Sales' : 'Ledger'} entry?`)) return;
+
+    try {
+      if (row.sourceTable === 'supplier_ledgers') {
+        await supabase.from('supplier_ledgers').delete().eq('id', row.id);
+      } else if (row.sourceTable === 'sales_invoices') {
+        await supabase.from('sales_invoices').delete().eq('id', row.id);
+      }
+      fetchDatabase();
+    } catch (err) {
+      console.error("Error deleting record:", err);
+      alert("Failed to delete record.");
+    }
   };
 
-  // 5. Payment Modal Handlers
-  const handlePaymentSubmit = (e) => {
+  const handleSave = async () => {
+    try {
+      const updatePromises = data.map((row) => {
+        if (row.sourceTable === 'supplier_ledgers') {
+          return supabase
+            .from('supplier_ledgers')
+            .update({
+              date: row.date,
+              supplier_name: row.supplierName,
+              cost: row.cost,
+              paid: row.paid,
+              note: row.note,
+            })
+            .eq('id', row.id);
+        } else if (row.sourceTable === 'sales_invoices') {
+          return supabase
+            .from('sales_invoices')
+            .update({
+              date: row.date,
+              grand_total: row.cost, // 'cost' in UI represents 'grand_total' for sales
+              amount_paid: row.paid,
+              notes: row.note,
+            })
+            .eq('id', row.id);
+        }
+        return Promise.resolve();
+      });
+
+      await Promise.all(updatePromises);
+      setIsEditing(false);
+      fetchDatabase();
+    } catch (err) {
+      console.error("Error saving ledger records:", err);
+      alert("Failed to save changes.");
+    }
+  };
+
+  const handlePaymentSubmit = async (e) => {
     e.preventDefault();
-    
-    // Construct new ledger entry from payment modal
-    const newEntry = {
-      id: `VL-${Date.now().toString().slice(-4)}`, // Dummy ID generation
-      date: paymentForm.date,
-      supplier: paymentForm.supplier,
-      cost: 0, // It's a payment, so cost is 0
-      paid: Number(paymentForm.amount),
-      balance: 0 - Number(paymentForm.amount), 
-      note: paymentForm.remarks
-    };
-
-    const updatedData = [...data, newEntry];
-    setData(updatedData);
-    
-    // SUPABASE INTEGRATION POINT: await supabase.from('vendor_ledgers').insert([newEntry]);
-
-    console.log("New payment saved:", newEntry);
-    setIsPaymentModalOpen(false);
-    setPaymentForm({ date: new Date().toISOString().split('T')[0], supplier: "", amount: "", remarks: "" });
+    try {
+      const newEntry = {
+        date: paymentForm.date,
+        invoice_number: `PAY-${Date.now().toString().slice(-5)}`,
+        supplier_name: paymentForm.supplierName,
+        cost: 0,
+        paid: Number(paymentForm.amount),
+        note: paymentForm.note
+      };
+      
+      const { error } = await supabase.from('supplier_ledgers').insert([newEntry]);
+      if (error) throw error;
+      
+      setIsMakePaymentOpen(false);
+      setPaymentForm({
+        date: new Date().toISOString().split('T')[0],
+        supplierName: "",
+        amount: "",
+        note: ""
+      });
+      fetchDatabase();
+    } catch (err) {
+      console.error("Payment submission failed:", err);
+      alert("Failed to save payment.");
+    }
   };
 
-  const handleSearchSubmit = () => {
-    setActiveSearch(searchParams);
-  };
-
-  // 6. Active Filtering
-  const activeData = isEditing ? draftData : data;
   const filteredData = useMemo(() => {
-    return activeData.filter((item) => {
+    return data.filter((item) => {
       let matchSupplier = true;
       let matchFrom = true;
       let matchTo = true;
 
-      if (activeSearch.supplier) {
-        matchSupplier = item.supplier === activeSearch.supplier;
-      }
-      if (activeSearch.from) {
-        matchFrom = new Date(item.date) >= new Date(activeSearch.from);
-      }
-      if (activeSearch.to) {
-        matchTo = new Date(item.date) <= new Date(activeSearch.to);
-      }
+      if (activeSearch.supplierName) matchSupplier = item.supplierName === activeSearch.supplierName;
+      if (activeSearch.from) matchFrom = new Date(item.date) >= new Date(activeSearch.from);
+      if (activeSearch.to) matchTo = new Date(item.date) <= new Date(activeSearch.to);
 
       return matchSupplier && matchFrom && matchTo;
     });
-  }, [activeData, activeSearch]);
+  }, [data, activeSearch]);
+
+  const summary = useMemo(() => {
+    return filteredData.reduce(
+      (acc, row) => {
+        if (row.sourceTable === 'sales_invoices') {
+          acc.salesRevenue += row.cost;
+          acc.salesReceived += row.paid;
+          acc.salesBalance += row.balance;
+        } else {
+          acc.supplierCost += row.cost;
+          acc.supplierPaid += row.paid;
+          acc.supplierBalance += row.balance;
+        }
+        return acc;
+      },
+      { salesRevenue: 0, salesReceived: 0, salesBalance: 0, supplierCost: 0, supplierPaid: 0, supplierBalance: 0 }
+    );
+  }, [filteredData]);
+
+  // List of suppliers strictly excluding Customer Sales for modal dropdowns
+  const vendorOnlySuppliers = useMemo(() => {
+    return suppliersList.filter(s => s.value !== 'Customer Sales');
+  }, [suppliersList]);
 
   return (
-    <div className="min-h-screen font-sans">
-      <div className="space-y-6 max-w-[98%] mx-auto pb-10">
-        
-        {/* Header Controls */}
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col text-xl font-bold text-white">
-            <span className="text-2xl tracking-tight">Vendor Ledgers</span>
-            <span className="text-sm font-normal text-gray-400 select-none mt-0.5">
-                Updated: {lastUpdated}
-            </span>
+    <div className="space-y-4 max-w-[98%] mx-auto pb-10">
+      
+      {/* HEADER & ACTIONS */}
+      <div className="flex items-center justify-between max-w-[98%] mx-auto">
+        <div className="flex flex-col text-white">
+          <span className="text-xl font-bold">Business & Vendor Ledger</span>
+          <span className="text-sm font-normal text-gray-400 select-none">
+            Updated: {lastUpdated}
+          </span>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-1">
+          <div className="flex items-center gap-1">
+            <AnimatedIconButton 
+              icon={SyncIcon} 
+              title="Sync Database"
+              className="bg-blue-600 hover:bg-blue-500 text-white"
+              onClick={fetchDatabase}
+            />
+            <AnimatedIconButton 
+              icon={PaymentIcon} 
+              title="Make Payment"
+              className="bg-okBtn hover:bg-okHoverBtn text-white"
+              onClick={() => setIsMakePaymentOpen(true)}
+            />
+            <AnimatedIconButton 
+              icon={isEditing ? SaveIcon : EditIcon} 
+              title={isEditing ? "Save Ledger Data" : "Edit Ledger Data"}
+              className={
+                isEditing 
+                  ? "bg-green-600 hover:bg-green-500 text-white" 
+                  : "bg-amber-600 hover:bg-amber-500 text-white"
+              }
+              onClick={() => {
+                if (isEditing) handleSave();
+                else setIsEditing(true);
+              }}
+            />
           </div>
-          
-          <div className="flex flex-col sm:flex-row items-center gap-1">
-            <div className="flex flex-row sm:flex-row gap-1">
-                            {/* Sync */}
-              <AnimatedIconButton 
-                icon={SyncIcon} 
-                title="Sync Database"
-                animationClass="anim-spin-once"
-                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                onClick={handleSync}
-              />
-              
-              <AnimatedIconButton 
-                icon={PaymentIcon} 
-                title="Make Payment"
-                variant="default"
-                className="bg-indigo-600 hover:bg-indigo-500 text-white p-"
-                animationClass="anim-pop"
-                animationDuration={300}
-                onClick={() => setIsPaymentModalOpen(true)}
-              />
-            </div>            
+        </div>
+      </div>
 
-            <div className="flex justify-end items-center w-full">
-              <AnimatedIconButton 
-                icon={isEditing ? SaveIcon : EditIcon} 
-                title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
-                variant="default"
-                className={
-                  isEditing 
-                    ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
-                    : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
-                }
-                animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
-                animationDuration={isEditing ? 300 : 400}
-                onClick={handleToggleEditSave}
-              />
+      {/* SUMMARY KPI CARDS (SPLIT BY TYPE) */}
+      <div className="flex flex-col gap-3">
+        {/* Business Sales Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-[#18181b] border-l-4 border-l-blue-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Sales Revenue</div>
+            <div className="text-xl font-bold text-blue-400 mt-1">
+              ৳{summary.salesRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </div>
+          </div>
+          <div className="bg-[#18181b] border-l-4 border-l-blue-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Sales Received</div>
+            <div className="text-xl font-bold text-green-400 mt-1">
+              ৳{summary.salesReceived.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </div>
+          </div>
+          <div className="bg-[#18181b] border-l-4 border-l-blue-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Pending Receivables</div>
+            <div className="text-xl font-bold text-amber-400 mt-1">
+              ৳{summary.salesBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
           </div>
         </div>
-
-        {/* Search / Filter Card */}
-        <Card className="w-full bg-[#18181b] border-gray-800 text-gray-100 shadow-lg p-2">
-          <CardContent className="flex flex-col md:flex-row gap-6 p-0 items-end w-full">
-            <div className="flex flex-col flex-1 w-full">
-              <label htmlFor="search-category" className="text-xs text-gray-400 mb-1.5 font-medium">Supplier</label>
-              <select 
-                id="search-category" 
-                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 transition-colors w-full"
-                value={searchParams.supplier}
-                onChange={(e) => setSearchParams(prev => ({...prev, supplier: e.target.value}))}
-              >
-                <option value="">All Suppliers</option>
-                {uniqueSuppliers.map(sup => (
-                  <option key={sup} value={sup}>{sup}</option>
-                ))}
-              </select>
+        
+        {/* Vendor/Supplier Metrics */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-[#18181b] border-l-4 border-l-rose-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Supplier Expenses</div>
+            <div className="text-xl font-bold text-rose-400 mt-1">
+              ৳{summary.supplierCost.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
-
-            <div className="flex flex-col flex-1 w-full">
-              <label htmlFor="search-from" className="text-xs text-gray-400 mb-1.5 font-medium">From</label>
-              <input 
-                id="search-from"
-                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
-                type="date" 
-                value={searchParams.from}
-                onChange={(e) => setSearchParams(prev => ({...prev, from: e.target.value}))}
-              />
+          </div>
+          <div className="bg-[#18181b] border-l-4 border-l-rose-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Paid to Suppliers</div>
+            <div className="text-xl font-bold text-green-400 mt-1">
+              ৳{summary.supplierPaid.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
-          
-            <div className="flex flex-col flex-1 w-full">
-              <label htmlFor="search-to" className="text-xs text-gray-400 mb-1.5 font-medium">To</label>
-              <input 
-                id="search-to"
-                className="px-3 py-1 text-sm rounded-md bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500 [color-scheme:dark] w-full" 
-                type="date" 
-                value={searchParams.to}
-                onChange={(e) => setSearchParams(prev => ({...prev, to: e.target.value}))}
-              />
+          </div>
+          <div className="bg-[#18181b] border-l-4 border-l-rose-500 border border-gray-800 rounded-lg p-4 text-white shadow">
+            <div className="text-xs text-gray-400 font-semibold uppercase">Pending Payables</div>
+            <div className="text-xl font-bold text-amber-400 mt-1">
+              ৳{summary.supplierBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </div>
-          
-            <div className="flex w-full md:w-auto justify-end">
-              
-              <AnimatedIconButton 
-                icon={SearchIcon} 
-                title="Search"
-                variant="default"
-                className="bg-searchBtn hover:bg-searchHoverBtn text-black"
-                size="icon"
-                animationClass="anim-pop"
-                animationDuration={300}
-                onClick={handleSearchSubmit}
-                aria-label="Search"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Data Table */}
-        <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
-          <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-muted rounded-md">
-              <TableRow>
-                {isEditing && <TableHead className="w-[50px] text-center text-red-400">Action</TableHead>}
-                <TableHead className="text-gray-300 font-medium">Date</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Supplier</TableHead>
-                <TableHead className="text-gray-300 font-medium">Cost</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Paid</TableHead>
-                <TableHead className="text-gray-300 font-medium">Balance</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Note</TableHead>
-              </TableRow>
-            </TableHeader>
+          </div>
+        </div>
+      </div>
+      
+      {/* SEARCH CARD */}
+      <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
+        <CardContent className="p-3 items-center">
+          <div className="grid grid-cols-1 md:flex md:flex-row gap-3 items-end w-full">
             
-            <TableBody>
-              {filteredData.length > 0 ? (
-                filteredData.map((row) => (
-                  <TableRow key={row.id} className="border-b border-gray-800 hover:bg-[#27272a]/50 transition-colors">
-                    
-                    {/* Delete Column (Edit Mode Only) */}
-                    {isEditing && (
-                      <TableCell className="w-[50px] text-center">
-                        <AnimatedIconButton
-                          icon={RemoveIcon}
-                          title="Remove Entry"
-                          variant="secondary"
-                          className="!bg-red-600 hover:!bg-red-500 text-white h-7 w-7 p-0 flex items-center justify-center rounded mx-auto"
-                          size="icon"
-                          animationClass="anim-shake"
-                          animationDuration={300}
-                          onClick={() => handleRemoveRow(row.id)}
-                          aria-label="Remove Entry"
-                        />
-                      </TableCell>
+            <div className="flex flex-col w-full space-y-1 md:flex-1">
+              <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                Entity / Supplier Name
+              </label>
+              <SearchableSelect 
+                options={suppliersList}
+                value={searchParams.supplierName}
+                onChange={(val) => setSearchParams((prev) => ({ ...prev, supplierName: val }))}
+                placeholder="Search entity..."
+              />
+            </div>
+
+            <div className="flex flex-col w-full space-y-1 md:flex-1">
+              <label htmlFor="pl-from" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                From Date
+              </label>
+              <input 
+                type="date" 
+                id="pl-from" 
+                className="w-full px-3 py-1 text-sm rounded bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
+                value={searchParams.from}
+                onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))}
+              />
+            </div>
+
+            <div className="flex flex-col w-full space-y-1 md:flex-1">
+              <label htmlFor="pl-to" className="text-xs text-gray-400 font-semibold tracking-wide uppercase">
+                To Date
+              </label>
+              <input 
+                type="date" 
+                id="pl-to" 
+                className="w-full px-3 py-1 text-sm rounded bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:ring-1 focus:ring-blue-500 [color-scheme:dark]"
+                value={searchParams.to}
+                onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))}
+              />
+            </div>
+
+            <AnimatedIconButton 
+              icon={SearchIcon} 
+              title="Search"
+              className="bg-blue-600 hover:bg-blue-500 text-white"
+              onClick={() => setActiveSearch(searchParams)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+      
+      {/* DATA TABLE */}
+      <div className="overflow-x-auto rounded-md border border-gray-800 shadow-sm">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              {isEditing && <TableHead className="w-[50px] text-center">Action</TableHead>}
+              <TableHead>Type</TableHead>
+              <TableHead>Invoice #</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Entity / Supplier Name</TableHead>
+              <TableHead>Total (৳)</TableHead>
+              <TableHead>Paid (৳)</TableHead>
+              <TableHead>Balance (৳)</TableHead>
+              <TableHead>Note</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredData.length > 0 ? (
+              filteredData.map((row) => (
+                <TableRow key={row.id}>
+                  {isEditing && (
+                    <TableCell className="text-center">
+                      <AnimatedIconButton
+                        icon={RemoveIcon}
+                        title="Remove Entry"
+                        className="bg-red-600 hover:bg-red-500 text-white"
+                        onClick={() => handleRemoveRow(row)}
+                      />
+                    </TableCell>
+                  )}
+                  <TableCell>
+                    <span className={`px-2 py-1 text-xs rounded-full font-semibold ${row.sourceTable === 'sales_invoices' ? 'bg-blue-900/40 text-blue-400' : 'bg-rose-900/40 text-rose-400'}`}>
+                      {row.sourceTable === 'sales_invoices' ? 'Sales' : 'Supplier'}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-semibold text-slate-300">
+                    {row.invoice}
+                  </TableCell>
+                  <TableCell>
+                    {isEditing ? (
+                      <input 
+                        type="date" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm [color-scheme:dark]" 
+                        value={row.date} 
+                        onChange={(e) => handleRowChange(row.id, "date", e.target.value)} 
+                      />
+                    ) : (
+                      formatDateToDdMmmYyyy(row.date)
                     )}
-
-                    <TableCell className="font-mono text-xs text-gray-400">{row.date}</TableCell>
-                    
-                    {/* Editable Supplier (Dropdown) */}
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? (
-                        <SearchableSelect 
-                          options={uniqueSuppliers}
-                          value={row.supplier}
-                          onChange={(val) => handleDraftChange(row.id, 'supplier', val)}
-                        />
-                      ) : (
-                        <span className="font-medium text-gray-200">{row.supplier}</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell>৳ {Number(row.cost).toLocaleString()}</TableCell>
-
-                    {/* Editable Paid */}
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? (
-                        <input 
-                          type="number"
-                          value={row.paid}
-                          onChange={(e) => handleDraftChange(row.id, 'paid', e.target.value)}
-                          className="w-28 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500"
-                        />
-                      ) : (
-                        <span className="text-green-400 font-semibold">৳ {Number(row.paid).toLocaleString()}</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell className={`font-semibold ${row.balance > 0 ? "text-red-400" : row.balance < 0 ? "text-green-400" : "text-gray-300"}`}>
-                      ৳ {Number(row.balance).toLocaleString()}
-                    </TableCell>
-
-                    {/* Editable Note */}
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? (
-                        <input 
-                          type="text"
-                          value={row.note || ""}
-                          placeholder="Add note..."
-                          onChange={(e) => handleDraftChange(row.id, 'note', e.target.value)}
-                          className="w-full min-w-[150px] px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700 text-white focus:outline-none focus:border-blue-500"
-                        />
-                      ) : (
-                        <span className="text-gray-400 italic text-xs">{row.note || "--"}</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={isEditing ? 7 : 6} className="text-center py-10 text-gray-500">
-                    No ledger records found.
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {isEditing ? (
+                      <SearchableSelect 
+                        options={vendorOnlySuppliers} 
+                        value={row.supplierName} 
+                        onChange={(val) => handleRowChange(row.id, "supplierName", val)} 
+                        placeholder="Supplier Name"
+                        disabled={row.sourceTable === 'sales_invoices'}
+                      />
+                    ) : (
+                      row.supplierName
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {isEditing ? (
+                      <input 
+                        type="number" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
+                        value={row.cost} 
+                        onChange={(e) => handleRowChange(row.id, "cost", e.target.value)} 
+                      />
+                    ) : (
+                      `৳${Number(row.cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                    )}
+                  </TableCell>
+                  <TableCell className="text-green-500 font-medium">
+                    {isEditing ? (
+                      <input 
+                        type="number" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
+                        value={row.paid} 
+                        onChange={(e) => handleRowChange(row.id, "paid", e.target.value)} 
+                      />
+                    ) : (
+                      `৳${Number(row.paid).toLocaleString(undefined, { minimumFractionDigits: 2 })}`
+                    )}
+                  </TableCell>
+                  <TableCell className={`font-bold ${row.balance > 0 ? "text-red-400" : row.balance < 0 ? "text-green-400" : "text-gray-400"}`}>
+                    ৳{Number(row.balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className="text-gray-300">
+                    {isEditing ? (
+                      <input 
+                        type="text" 
+                        className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm" 
+                        value={row.note || ""} 
+                        onChange={(e) => handleRowChange(row.id, "note", e.target.value)} 
+                        placeholder="Add note..."
+                      />
+                    ) : (
+                      row.note || "-"
+                    )}
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={isEditing ? 9 : 8} className="text-center py-6 text-gray-500 font-medium">
+                  No records found matching the active criteria.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
-        {/* Payment Modal / Dialog */}
-        <Dialog open={isPaymentModalOpen} onOpenChange={setIsPaymentModalOpen}>
-          <DialogContent className="bg-[#18181b] border border-gray-800 text-white sm:max-w-md">
-            <form onSubmit={handlePaymentSubmit}>
-              <DialogHeader>
-                <DialogTitle className="text-xl font-semibold">Make Payment to Supplier</DialogTitle>
-              </DialogHeader>
+      {/* MAKE PAYMENT MODAL */}
+      <Dialog open={isMakePaymentOpen} onOpenChange={setIsMakePaymentOpen}>
+        <DialogContent className="bg-[#18181b] border border-gray-800 text-white sm:max-w-md">
+          <form onSubmit={handlePaymentSubmit}>
+            <DialogHeader>
+              <DialogTitle className="text-xl font-semibold">Make Payment to Supplier</DialogTitle>
+            </DialogHeader>
+            
+            <div className="flex flex-col gap-4 py-6">
               
-              <div className="flex flex-col gap-4 py-6">
-                
-                {/* Date Input */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-gray-400 font-semibold uppercase">Payment Date</label>
-                  <input 
-                    type="date" 
-                    className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white [color-scheme:dark] transition-colors"
-                    value={paymentForm.date}
-                    onChange={(e) => setPaymentForm({...paymentForm, date: e.target.value})}
-                    required
-                  />
-                </div>
-                
-                {/* Supplier Name Input */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-gray-400 font-semibold uppercase">Supplier Name</label>
-                  <input 
-                    type="text" 
-                    list="modal-supplier-options" 
-                    className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
-                    placeholder="Enter or select supplier..." 
-                    value={paymentForm.supplier}
-                    onChange={(e) => setPaymentForm({...paymentForm, supplier: e.target.value})}
-                    autoComplete="off"
-                    required
-                  />
-                  <datalist id="modal-supplier-options">
-                    {uniqueSuppliers.map(sup => (
-                      <option key={sup} value={sup} />
-                    ))}
-                  </datalist>
-                </div>
-
-                {/* Amount */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)</label>
-                  <input 
-                    type="number" 
-                    className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
-                    placeholder="e.g. 5000" 
-                    value={paymentForm.amount}
-                    onChange={(e) => setPaymentForm({...paymentForm, amount: e.target.value})}
-                    min="1"
-                    required
-                  />
-                </div>
-
-                {/* Remarks */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-gray-400 font-semibold uppercase">Note / Remarks</label>
-                  <input 
-                    type="text" 
-                    className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
-                    placeholder="Enter transaction details..." 
-                    value={paymentForm.remarks}
-                    onChange={(e) => setPaymentForm({...paymentForm, remarks: e.target.value})}
-                  />
-                </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-gray-400 font-semibold uppercase">Payment Date</label>
+                <input 
+                  type="date" 
+                  className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white [color-scheme:dark] transition-colors"
+                  value={paymentForm.date}
+                  onChange={(e) => setPaymentForm({...paymentForm, date: e.target.value})}
+                  required
+                />
+              </div>
+              
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-gray-400 font-semibold uppercase">Supplier Name</label>
+                <SearchableSelect 
+                  options={vendorOnlySuppliers}
+                  value={paymentForm.supplierName}
+                  onChange={(val) => setPaymentForm({...paymentForm, supplierName: val})}
+                  placeholder="Enter or select supplier..."
+                />
               </div>
 
-              <DialogFooter className="flex gap-2 sm:justify-end">
-                <Button 
-                  type="button" 
-                  onClick={() => setIsPaymentModalOpen(false)}
-                  className="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-md transition-colors"
-                >
-                  Save Payment
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-        
-      </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)</label>
+                <input 
+                  type="number" 
+                  className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
+                  placeholder="e.g. 5000" 
+                  value={paymentForm.amount}
+                  onChange={(e) => setPaymentForm({...paymentForm, amount: e.target.value})}
+                  min="1"
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-gray-400 font-semibold uppercase">Note / Remarks</label>
+                <input 
+                  type="text" 
+                  className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
+                  placeholder="Enter transaction details..." 
+                  value={paymentForm.note}
+                  onChange={(e) => setPaymentForm({...paymentForm, note: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="flex gap-2 sm:justify-end">
+              <Button 
+                type="button" 
+                onClick={() => setIsMakePaymentOpen(false)}
+                className="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-md transition-colors"
+                disabled={!paymentForm.supplierName}
+              >
+                Save Payment
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

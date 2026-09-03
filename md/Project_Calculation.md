@@ -177,60 +177,45 @@ Functionality: This page is designed for situations where the shop identifies a 
 
 
 
-Failed to run sql query: ERROR:  42703: column vri.original_purchase_qty does not exist
-LINE 7:   vri.original_purchase_qty AS "OriginalPurchaseQuantity",
-          ^
-
-The OriginalPurchaseQuantity should be retrieved from the original purchase invoice. qty_unit & bonus_unit
-
-create table public.vendor_invoices (
-  id uuid not null default gen_random_uuid (),
-  invoice_no text not null,
-  date date not null,
-  supplier text not null,
-  payment_method text null,
-  global_vat numeric null default 0,
-  global_discount numeric null default 0,
-  grand_total numeric not null,
-  amount_paid numeric null default 0,
-  balance_owed numeric GENERATED ALWAYS as ((grand_total - amount_paid)) STORED null,
-  status text GENERATED ALWAYS as (
-    case
-      when ((grand_total - amount_paid) <= (0)::numeric) then 'PAID'::text
-      else 'DUE'::text
-    end
-  ) STORED null,
-  created_at timestamp with time zone null default now(),
-  constraint vendor_invoices_pkey primary key (id)
-) TABLESPACE pg_default;
-
-create index IF not exists idx_vendor_invoices_date_supplier on public.vendor_invoices using btree (date, supplier) TABLESPACE pg_default;
 
 
-create table public.vendor_purchase_items (
-  id uuid not null default gen_random_uuid (),
-  invoice_id uuid null,
-  item_name text null,
-  category text null,
-  qty_unit numeric not null,
-  bonus_unit numeric null default 0,
-  wholesale_price numeric not null,
-  allocated_vat numeric null default 0,
-  allocated_discount numeric null default 0,
-  line_total numeric not null,
-  purchase_cost_per_unit numeric not null,
-  landed_cost_per_unit numeric null,
-  created_at timestamp with time zone null default now(),
-  constraint vendor_purchase_items_pkey primary key (id),
-  constraint vendor_purchase_items_invoice_id_fkey foreign KEY (invoice_id) references vendor_invoices (id) on delete CASCADE,
-  constraint vendor_purchase_items_item_name_fkey foreign KEY (item_name) references products (item_name) on delete RESTRICT,
-  constraint vendor_purchase_items_qty_unit_check check ((qty_unit > (0)::numeric))
-) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_purchase_items_invoice_id on public.vendor_purchase_items using btree (invoice_id) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_purchase_items_category on public.vendor_purchase_items using btree (category) TABLESPACE pg_default;
 
-create trigger after_purchase_insert
-after INSERT on vendor_purchase_items for EACH row
-execute FUNCTION increase_stock_on_purchase ();
+
+
+ 
+
+- Suggestions for improvements are welcome to help achieve the intended goal.  
+
+- The Sync button will synchronize data with the database.  
+
+- The Payment button will open a dialog in , allowing the user to make payments to farmers and save the payment details to the corresponding locations.  
+
+- Edit button functionality is already implemented on the page; the Save button will store any edited data.  
+
+- The page is intended to serve as an accounting ledger, functioning for both overall ledger management and individual farmer ledgers.  
+
+- A request is made to provide the complete and corrected code for implementation.  
+
+
+
+
+
+
+
+
+
+
+
+
+- Connect the `src\pages\Purchase_entry.jsx` file to the Supabase tables for data integration.
+- Retrieve data for the `Category` field from the `product_category` values located in the `dropdown_options` table.
+- Incorporate related tables including `suppliers`, `vendor_invoices`, `vendor_payments`, `vendor_purchase_items`, and `dropdown_options` for comprehensive functionality.
+- Reference the database schema as detailed in the `ALL_schema.md` file for accurate table structures and relationships.
+- Deliver the complete and corrected code, ensuring the page remains fully operational and functional without requiring additional changes at this time.
+
+
+
+
+This page is for creating an entry.

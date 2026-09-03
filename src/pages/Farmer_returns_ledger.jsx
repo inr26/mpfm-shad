@@ -276,9 +276,9 @@ export default function FarmerReturnsLedger() {
 
             {/* Search Filter Card */}
             <Card className="p-2">
-                <CardHeader className="py-2">
+                {/* <CardHeader className="py-2">
                     <CardTitle className="text-lg">Locate Customer Product Return Bill</CardTitle>
-                </CardHeader>
+                </CardHeader> */}
                 <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full pb-2">
                     {/* Invoice # */}
                     <div className="flex flex-col w-full">
