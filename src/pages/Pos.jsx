@@ -39,12 +39,15 @@ export default function POS() {
   
   // Database States
   const [customers, setCustomers] = useState([]);
+  const [farmerCycles, setFarmerCycles] = useState([]);
+  const [products, setProducts] = useState([]);
   const [inventory, setInventory] = useState([]);
   
   // Form States
   const [posDate, setPosDate] = useState(today);
   const [invoiceNo, setInvoiceNo] = useState('');
   const [selectedFarmerId, setSelectedFarmerId] = useState(null);
+  const [selectedCycleId, setSelectedCycleId] = useState(null);
   const [selectedFarmerCustomId, setSelectedFarmerCustomId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -60,7 +63,7 @@ export default function POS() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [itemName, setItemName] = useState('');
   const [itemQuantity, setItemQuantity] = useState('');
-  const [itemPrice, setItemPrice] = useState(''); // Corrected capitalization convention
+  const [itemPrice, setItemPrice] = useState('');
   const [qtyPlaceholder, setQtyPlaceholder] = useState("Enter quantity...");
   const [pricePlaceholder, setPricePlaceholder] = useState("Enter unit price...");
 
@@ -72,12 +75,32 @@ export default function POS() {
 
   const fetchInitialData = async () => {
     try {
-      const { data: farmerData } = await supabase.from('farmers').select('*');
+      // 1. Fetch Farmers
+      const { data: farmerData } = await supabase
+        .from('farmers')
+        .select('*')
+        .order('name');
       if (farmerData) setCustomers(farmerData);
 
-      // Fetches directly from view_inventory_summary as requested
-      const { data: invData } = await supabase.from('view_inventory_summary').select('*');
+      // 2. Fetch Farmer Cycles
+      const { data: cycleData } = await supabase
+        .from('farmer_cycles')
+        .select('*')
+        .order('start_date', { ascending: false });
+      if (cycleData) setFarmerCycles(cycleData);
+
+      // 3. Fetch Products
+      const { data: productData } = await supabase
+        .from('products')
+        .select('*');
+      if (productData) setProducts(productData);
+
+      // 4. Fetch Inventory Summary View
+      const { data: invData } = await supabase
+        .from('view_inventory_summary')
+        .select('*');
       if (invData) setInventory(invData);
+
     } catch (error) {
       console.error("Error fetching POS data:", error);
     }
@@ -105,35 +128,21 @@ export default function POS() {
   // Dynamic Placeholders & Price Auto-Fill
   useEffect(() => {
     const fetchDynamicPlaceholders = async () => {
-      // Find item in view_inventory_summary array
       const selectedProduct = inventory.find(
         (item) => item.item_name === itemName
       );
 
       if (selectedProduct) {
-        // Display closing_stock in quantity placeholder
         setQtyPlaceholder(`Available units: ${selectedProduct.closing_stock}`);
         
-        // Fetch specific purchase_cost_per_unit from vendor_purchase_items
-        const { data } = await supabase
-          .from('vendor_purchase_items')
-          .select('purchase_cost_per_unit')
-          .eq('item_name', itemName)
-          .order('created_at', { ascending: false }) // Getting the most recent purchase cost
-          .limit(1)
-          .single();
-          
-        if (data) {
-          setPricePlaceholder(`Cost: ৳${data.purchase_cost_per_unit}`);
-          setItemPrice(''); // Keeps input empty so the placeholder displays properly
+        if (selectedProduct.wholesale_rate) {
+          setPricePlaceholder(`Rate: ৳${selectedProduct.wholesale_rate}`);
         } else {
-          setPricePlaceholder("Cost not found...");
-          setItemPrice('');
+          setPricePlaceholder("Enter unit price...");
         }
       } else {
         setQtyPlaceholder("Enter quantity...");
         setPricePlaceholder("Enter unit price...");
-        setItemPrice('');
       }
     };
 
@@ -145,6 +154,19 @@ export default function POS() {
     (c) => customerName.trim() !== '' && c.name.trim().toLowerCase() === customerName.trim().toLowerCase()
   );
   const isFarmerMatched = matchingFarmers.length > 0;
+
+  const updateFarmerCycleSelection = (farmerId) => {
+    if (!farmerId) {
+      setSelectedCycleId(null);
+      return;
+    }
+    // Find active cycle (end_date is null) or latest cycle for farmer
+    const farmerActiveCycle = farmerCycles.find(
+      (c) => c.farmer_id === farmerId && !c.end_date
+    ) || farmerCycles.find((c) => c.farmer_id === farmerId);
+
+    setSelectedCycleId(farmerActiveCycle ? farmerActiveCycle.id : null);
+  };
 
   const handleCustomerChange = (e) => {
     const selectName = e.target.value;
@@ -160,9 +182,11 @@ export default function POS() {
       setSelectedFarmerId(firstMatch.id);
       setCustomerAddress(firstMatch.address || '');
       setCustomerCellNo(firstMatch.contact || '');
+      updateFarmerCycleSelection(firstMatch.id);
     } else {
       setSelectedFarmerCustomId('');
       setSelectedFarmerId(null);
+      setSelectedCycleId(null);
     }
   };
 
@@ -178,6 +202,10 @@ export default function POS() {
       setSelectedFarmerId(foundCustomer.id);
       setCustomerAddress(foundCustomer.address || '');
       setCustomerCellNo(foundCustomer.contact || '');
+      updateFarmerCycleSelection(foundCustomer.id);
+    } else {
+      setSelectedFarmerId(null);
+      setSelectedCycleId(null);
     }
   };
 
@@ -188,24 +216,24 @@ export default function POS() {
     
     if (!sanitizedItemName || !itemPrice) return;
 
-    // Validate against the sanitized input
     const selectedProduct = inventory.find(
       (item) => item.item_name.trim() === sanitizedItemName 
-    );
+    ) || products.find((p) => p.item_name.trim() === sanitizedItemName);
 
     if (!selectedProduct) {
       alert("Invalid selection. Please select an exact product from the list.");
       return;
     }
 
-    if (quantityToUse > Number(selectedProduct.closing_stock)) {
+    if (selectedProduct.closing_stock !== undefined && quantityToUse > Number(selectedProduct.closing_stock)) {
       alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).\n\nThe product has not been added to the cart to prevent overselling.`);
       return; 
     }
 
     const newItem = {
       cartId: Date.now(),
-      name: selectedProduct.item_name, // Exact database string
+      productId: selectedProduct.product_id || selectedProduct.id,
+      name: selectedProduct.item_name,
       quantity: quantityToUse,
       price: Number(itemPrice),
       total: quantityToUse * Number(itemPrice),
@@ -228,6 +256,7 @@ export default function POS() {
     setCustomerCellNo('');
     setSelectedFarmerCustomId('');
     setSelectedFarmerId(null);
+    setSelectedCycleId(null);
     setCart([]);
     setDiscount('');
     setAdvance('');
@@ -242,7 +271,8 @@ export default function POS() {
   const totalAmount = cart.reduce((sum, item) => sum + item.total, 0);
   const discountAmount = Number(discount) || 0;
   const advanceAmount = Number(advance) || 0;
-  const dueAmount = totalAmount - discountAmount - advanceAmount;
+  const grandTotal = totalAmount - discountAmount;
+  const dueAmount = grandTotal - advanceAmount;
 
   const handleSaveSale = async () => {
     if (!invoiceNo.trim()) {
@@ -258,14 +288,16 @@ export default function POS() {
     let createdInvoiceId = null;
 
     try {
+      // 1. Insert Sales Invoice
       const { data: invoiceData, error: invoiceError } = await supabase
         .from('sales_invoices')
         .insert({
           invoice_no: invoiceNo,
           date: posDate,
-          farmer_id: selectedFarmerId,
+          farmer_id: selectedFarmerId || null,
+          cycle_id: selectedCycleId || null,
           discount: discountAmount,
-          grand_total: totalAmount - discountAmount,
+          grand_total: grandTotal,
           amount_paid: advanceAmount,
           notes: note
         })
@@ -274,12 +306,12 @@ export default function POS() {
 
       if (invoiceError) throw invoiceError;
       
-      // Track the generated invoice ID for potential cleanup
       createdInvoiceId = invoiceData.id;
 
+      // 2. Insert Sales Items with required product_id foreign key
       const itemsToInsert = cart.map((item) => ({
         invoice_id: invoiceData.id,
-        item_name: item.name,
+        product_id: item.productId,
         qty: item.quantity,
         unit_price: item.price
       }));
@@ -288,15 +320,14 @@ export default function POS() {
         .from('sales_items')
         .insert(itemsToInsert);
 
-      // If items fail, throw the error to trigger the rollback
       if (itemsError) throw itemsError;
 
       alert("Sale saved successfully!");
       handleClearCart();
+      fetchInitialData();
     } catch (error) {
       console.error("Error saving sale:", error);
       
-      // Fallback: Delete the orphaned invoice if the item insertion failed
       if (createdInvoiceId) {
         await supabase.from('sales_invoices').delete().eq('id', createdInvoiceId);
       }
@@ -458,7 +489,7 @@ export default function POS() {
               <TableHead className="w-[37%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">পরিমাণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">দর</TableHead>
-              <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-right text-center">টাকা</TableHead>
+              <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-center">টাকা</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -588,9 +619,8 @@ export default function POS() {
                   className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <datalist id="product-datalist">
-                  {/* Pulls exclusively from view_inventory_summary items */}
                   {inventory.map((item) => (
-                    <option key={item.item_name} value={item.item_name} />
+                    <option key={item.product_id || item.item_name} value={item.item_name} />
                   ))}
                 </datalist>
               </div>

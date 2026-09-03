@@ -381,3 +381,34 @@ from
   left join sales_agg sa on p.id = sa.product_id
   left join latest_purchases lp on p.id = lp.product_id
   and lp.rn = 1;
+
+
+
+create view public.view_sales_ledger as
+select
+  si.id as sales_item_id,
+  inv.id as invoice_id,
+  inv.invoice_no as "Invoice Number",
+  inv.date as "Date",
+  f.id as farmer_id,
+  COALESCE(f.name, 'Walk-in Customer'::text) as "Farmer",
+  p.id as product_id,
+  p.item_name as "Item Name",
+  p.category as "Category",
+  si.qty as "Quantity",
+  si.unit_price as "Rate",
+  si.line_total as "Sub-Total",
+  inv.discount as "Discount",
+  inv.grand_total as "Total",
+  inv.amount_paid as "Payment",
+  COALESCE(
+    inv.balance_owed,
+    inv.grand_total - inv.amount_paid
+  ) as "Balance",
+  COALESCE(inv_sum.status, 'OK'::text) as "Stock Status"
+from
+  sales_items si
+  join sales_invoices inv on si.invoice_id = inv.id
+  left join farmers f on inv.farmer_id = f.id
+  join products p on si.product_id = p.id
+  left join view_inventory_summary inv_sum on p.id = inv_sum.product_id;

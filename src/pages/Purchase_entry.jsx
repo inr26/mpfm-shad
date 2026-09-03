@@ -4,18 +4,8 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
-  SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
-  EditIcon, 
-  SaveIcon, 
   RemoveIcon, 
-  UpdateIcon,
-  SearchIcon,
-  GoToIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-  PaymentIcon
+  GoToIcon 
 } from "../components/layout/Icons";
 
 import {
@@ -48,7 +38,7 @@ export default function Purchase_entry () {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const navigate = useNavigate();
     
-    // Dynamic Dropdown States
+    // Dynamic Dropdown & Reference States from Supabase
     const [suppliersList, setSuppliersList] = useState([]);
     const [productsList, setProductsList] = useState([]);
     const [paymentMethodsList, setPaymentMethodsList] = useState([]);
@@ -87,33 +77,25 @@ export default function Purchase_entry () {
         discount: ""  
     });
 
-    // --- FETCH EXISTING DROPDOWN DATA ON MOUNT ---
+    // --- FETCH DATA FROM SUPABASE ON MOUNT ---
     useEffect(() => {
         const fetchDropdownData = async () => {
             try {
-                // Fetch unique suppliers from previous invoices
+                // 1. Fetch suppliers from `suppliers` table
                 const { data: supData, error: supError } = await supabase
-                    .from('vendor_invoices')
-                    .select('supplier');
-                
+                    .from('suppliers')
+                    .select('id, name');
                 if (supError) throw supError;
-                if (supData) {
-                    const uniqueSuppliers = [...new Set(supData.map(item => item.supplier).filter(Boolean))];
-                    setSuppliersList(uniqueSuppliers);
-                }
+                if (supData) setSuppliersList(supData);
 
-                // Fetch existing product items from master products table
-                const { data: itemData, error: itemError } = await supabase
+                // 2. Fetch products from `products` table
+                const { data: prodData, error: prodError } = await supabase
                     .from('products')
-                    .select('item_name');
+                    .select('id, item_name, category');
+                if (prodError) throw prodError;
+                if (prodData) setProductsList(prodData);
 
-                if (itemError) throw itemError;
-                if (itemData) {
-                    const uniqueItems = [...new Set(itemData.map(item => item.item_name).filter(Boolean))];
-                    setProductsList(uniqueItems);
-                }
-
-                // Fetch options from centralized dropdown table
+                // 3. Fetch options from `dropdown_options` table for categories and payment methods
                 const { data: dropdownData, error: dropdownError } = await supabase
                     .from('dropdown_options')
                     .select('dropdown_category, dropdown_value');
@@ -133,7 +115,7 @@ export default function Purchase_entry () {
                 }
 
             } catch (error) {
-                console.error("Error fetching dropdown data:", error.message);
+                console.error("Error fetching initialization data:", error.message);
             }
         };
 
@@ -160,7 +142,6 @@ export default function Purchase_entry () {
         const lineDirectVat = itemVatPerUnit * unit;
         const lineDirectDiscount = itemDiscountPerUnit * unit;
 
-        // Formula: (Qty × Price) + (Qty × VAT/u) - (Qty × Disc/u)
         const productTotal = lineBaseValue + lineDirectVat - lineDirectDiscount;
 
         totalBaseValue += lineBaseValue;
@@ -216,6 +197,22 @@ export default function Purchase_entry () {
             "individual-vat": "vat",
             "individual-discount": "discount"
         };
+
+        // Auto-populate Category if an existing product name is selected
+        if (id === "item-name") {
+            const existingProduct = productsList.find(
+                p => p.item_name.toLowerCase() === value.toLowerCase()
+            );
+            if (existingProduct && existingProduct.category) {
+                setCurrentProduct((prev) => ({ 
+                    ...prev, 
+                    itemName: value, 
+                    category: existingProduct.category 
+                }));
+                return;
+            }
+        }
+
         setCurrentProduct((prev) => ({ ...prev, [keyMap[id]]: value }));
     };
 
@@ -257,71 +254,135 @@ export default function Purchase_entry () {
     };
 
     const handleSavePurchase = async () => {
-        let generatedInvoiceId = null;
+        let createdInvoiceId = null;
+        let createdPaymentId = null;
+
         try {
             if (calculatedCart.length === 0) {
                 alert("Cart is empty!");
                 return;
             }
 
-            if (!purchaseData.invoiceNo || !purchaseData.supplier) {
+            if (!purchaseData.invoiceNo.trim() || !purchaseData.supplier.trim()) {
                 alert("Please fill in the required fields (Invoice No & Supplier).");
                 return;
             }
 
-            // 1. AUTO-CREATE / UPSERT MISSING PRODUCTS IN PRODUCTS TABLE
-            // Prevents foreign key constraint violations for new items
-            const uniqueProducts = [];
-            const seenNames = new Set();
-            calculatedCart.forEach(item => {
-                const trimmedName = item.itemName?.trim();
-                if (trimmedName && !seenNames.has(trimmedName)) {
-                    seenNames.add(trimmedName);
-                    uniqueProducts.push({
-                        item_name: trimmedName,
-                        category: item.category || "Uncategorized"
-                    });
-                }
-            });
+            const supplierNameInput = purchaseData.supplier.trim();
 
-            if (uniqueProducts.length > 0) {
-                const { error: productUpsertError } = await supabase
-                    .from('products')
-                    .upsert(uniqueProducts, { onConflict: 'item_name', ignoreDuplicates: true });
+            // 1. Resolve Supplier ID directly from Database
+            let supplierId = null;
+            const { data: existingSups, error: supFindErr } = await supabase
+                .from('suppliers')
+                .select('id')
+                .ilike('name', supplierNameInput)
+                .limit(1);
 
-                if (productUpsertError) throw productUpsertError;
+            if (supFindErr) throw supFindErr;
+
+            if (existingSups && existingSups.length > 0) {
+                supplierId = existingSups[0].id;
+            } else {
+                const { data: newSupplier, error: supErr } = await supabase
+                    .from('suppliers')
+                    .insert([{ name: supplierNameInput }])
+                    .select('id, name')
+                    .single();
+
+                if (supErr) throw supErr;
+                supplierId = newSupplier.id;
+                setSuppliersList(prev => [...prev, newSupplier]);
             }
 
-            // 2. Insert the Invoice Header
+            // 2. Resolve Product IDs directly from Database
+            const productIdMap = {};
+            for (const item of calculatedCart) {
+                const nameTrimmed = item.itemName.trim();
+                if (productIdMap[nameTrimmed]) continue;
+
+                const { data: existingProds, error: findErr } = await supabase
+                    .from('products')
+                    .select('id')
+                    .ilike('item_name', nameTrimmed)
+                    .limit(1);
+
+                if (findErr) throw findErr;
+
+                if (existingProds && existingProds.length > 0) {
+                    productIdMap[nameTrimmed] = existingProds[0].id;
+                } else {
+                    const { data: newProd, error: prodErr } = await supabase
+                        .from('products')
+                        .insert([{
+                            item_name: nameTrimmed,
+                            category: item.category || "Uncategorized"
+                        }])
+                        .select('id, item_name, category')
+                        .single();
+
+                    if (prodErr) throw prodErr;
+                    productIdMap[nameTrimmed] = newProd.id;
+                    setProductsList(prev => [...prev, newProd]);
+                }
+            }
+
+            // Guard: Verify all products were resolved properly
+            for (const item of calculatedCart) {
+                const resolvedId = productIdMap[item.itemName.trim()];
+                if (!resolvedId) {
+                    throw new Error(`Failed to resolve product ID for "${item.itemName}".`);
+                }
+            }
+
+            // 3. Insert Invoice Header into `vendor_invoices`
+            const paidAmountNum = parseFloat(paidAmount) || 0;
+
             const { data: invoiceData, error: invoiceError } = await supabase
                 .from('vendor_invoices')
                 .insert([{
-                    invoice_no: purchaseData.invoiceNo,
+                    invoice_no: purchaseData.invoiceNo.trim(),
                     date: purchaseData.date,
-                    supplier: purchaseData.supplier,
-                    payment_method: purchaseData.paymentMethod,
+                    supplier_id: supplierId,
+                    payment_method: purchaseData.paymentMethod || null,
                     global_vat: globalVatNum,
                     global_discount: globalDiscountNum,
                     grand_total: grandTotal,
-                    amount_paid: parseFloat(paidAmount) || 0
+                    amount_paid: paidAmountNum
                 }])
-                .select(); 
+                .select('id')
+                .single();
 
             if (invoiceError) throw invoiceError;
+            createdInvoiceId = invoiceData.id;
 
-            generatedInvoiceId = invoiceData[0].id;
+            // 4. Record Vendor Payment in `vendor_payments` if amount_paid > 0
+            if (paidAmountNum > 0) {
+                const { data: paymentData, error: paymentError } = await supabase
+                    .from('vendor_payments')
+                    .insert([{
+                        supplier_id: supplierId,
+                        invoice_id: createdInvoiceId,
+                        date: purchaseData.date,
+                        paid_amount: paidAmountNum,
+                        notes: `Purchase Payment for Inv #${purchaseData.invoiceNo.trim()}`
+                    }])
+                    .select('id')
+                    .single();
 
-            // 3. Format and Insert the Line Items
+                if (paymentError) throw paymentError;
+                createdPaymentId = paymentData.id;
+            }
+
+            // 5. Insert Line Items into `vendor_purchase_items`
             const itemsToInsert = calculatedCart.map(item => ({
-                invoice_id: generatedInvoiceId,
-                item_name: item.itemName.trim(),
-                category: item.category || "Uncategorized", 
+                invoice_id: createdInvoiceId,
+                product_id: productIdMap[item.itemName.trim()],
                 qty_unit: item.unit,
                 bonus_unit: parseFloat(item.bonusUnit) || 0,
                 wholesale_price: item.unitPrice,
-                allocated_vat: item.lineDirectVat, 
+                allocated_vat: item.lineDirectVat,
                 allocated_discount: item.lineDirectDiscount,
-                line_total: item.productTotal, 
+                line_total: item.productTotal,
                 purchase_cost_per_unit: item.purchaseCostPerUnit
             }));
 
@@ -331,31 +392,17 @@ export default function Purchase_entry () {
 
             if (itemsError) throw itemsError;
 
-            alert("Purchase successfully saved to database!");
-
-            // Optimistic Updates for Local UI Datalists
-            if (purchaseData.supplier && !suppliersList.includes(purchaseData.supplier)) {
-                setSuppliersList(prev => [...prev, purchaseData.supplier]);
-            }
-
-            setProductsList(prev => {
-                const updatedList = [...prev];
-                calculatedCart.forEach(item => {
-                    const name = item.itemName.trim();
-                    if (name && !updatedList.includes(name)) {
-                        updatedList.push(name);
-                    }
-                });
-                return updatedList;
-            });
-
-            handleClearList(); 
+            alert("Purchase entry successfully saved!");
+            handleClearList();
 
         } catch (error) {
             console.error("Database save failed:", error.message);
-            // Rollback invoice creation if item insertion failed
-            if (generatedInvoiceId) {
-                await supabase.from('vendor_invoices').delete().eq('id', generatedInvoiceId);
+            // Rollback on error
+            if (createdPaymentId) {
+                await supabase.from('vendor_payments').delete().eq('id', createdPaymentId);
+            }
+            if (createdInvoiceId) {
+                await supabase.from('vendor_invoices').delete().eq('id', createdInvoiceId);
             }
             alert("Error saving data: " + error.message);
         }
@@ -442,7 +489,7 @@ export default function Purchase_entry () {
                             />
                             <datalist id="supplier-list">
                                 {suppliersList.map(sup => (
-                                    <option key={sup} value={sup} />
+                                    <option key={sup.id} value={sup.name} />
                                 ))}
                             </datalist>
                         </div>
@@ -626,7 +673,7 @@ export default function Purchase_entry () {
                                 />
                                 <datalist id="item-list">
                                     {productsList.map(prod => (
-                                        <option key={prod} value={prod} />
+                                        <option key={prod.id} value={prod.item_name} />
                                     ))}
                                 </datalist>
                             </div>

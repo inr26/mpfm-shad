@@ -84,24 +84,13 @@ export default function SalesRecords() {
 
             let query = supabase.from('view_sales_ledger').select('*');
 
-            // Filters
+            // Filters matching view columns
             if (category) query = query.ilike('Category', `%${category}%`);
-            
-            if (farmer) {
-                const matchedFarmers = farmers.filter(f => f.name.toLowerCase().includes(farmer.toLowerCase()));
-                const matchedIds = matchedFarmers.map(f => f.id);
-                
-                if (matchedIds.length > 0) {
-                    query = query.in('Farmer', matchedIds);
-                } else {
-                    query = query.eq('Farmer', '00000000-0000-0000-0000-000000000000');
-                }
-            }
-            
+            if (farmer) query = query.ilike('Farmer', `%${farmer}%`);
             if (fromDate) query = query.gte('Date', fromDate);
             if (toDate) query = query.lte('Date', toDate);
             
-            // Execute
+            // Execute query
             const { data, error } = await query;
             if (error) throw error;
             
@@ -141,17 +130,17 @@ export default function SalesRecords() {
 
                 // 1. Update Invoice Table (sales_invoices)
                 if (
-                    current['Invoice #'] !== original['Invoice #'] ||
+                    current['Invoice Number'] !== original['Invoice Number'] ||
                     current['Date'] !== original['Date'] ||
-                    current['Farmer'] !== original['Farmer'] ||
+                    current.farmer_id !== original.farmer_id ||
                     current['Discount'] !== original['Discount'] ||
                     current['Payment'] !== original['Payment']
                 ) {
                     await supabase.from('sales_invoices')
                         .update({
-                            invoice_no: current['Invoice #'],
+                            invoice_no: current['Invoice Number'],
                             date: current['Date'],
-                            farmer_id: current['Farmer'],
+                            farmer_id: current.farmer_id === "" ? null : current.farmer_id,
                             discount: parseFloat(current['Discount']) || 0,
                             amount_paid: parseFloat(current['Payment']) || 0
                         })
@@ -160,15 +149,13 @@ export default function SalesRecords() {
 
                 // 2. Update Items Table (sales_items)
                 if (
-                    current['Item Name'] !== original['Item Name'] ||
-                    current['Qty'] !== original['Qty']
+                    current['Quantity'] !== original['Quantity']
                 ) {
                     await supabase.from('sales_items')
                         .update({
-                            item_name: current['Item Name'],
-                            qty: parseFloat(current['Qty']) || 0
+                            qty: parseFloat(current['Quantity']) || 0
                         })
-                        .eq('id', current.item_id);
+                        .eq('id', current.sales_item_id);
                 }
             }
             
@@ -198,13 +185,10 @@ export default function SalesRecords() {
     // ------------- HELPER RENDERERS -------------
 
     const renderStockCheck = (status) => {
-        if (status === 'In Stock') return <span className="text-green-600 font-bold">✅ {status}</span>;
-        return <span className="text-red-500 font-bold">⚠️ {status}</span>;
-    };
-
-    const getFarmerName = (id) => {
-        const farmer = farmers.find(f => f.id === id);
-        return farmer ? farmer.name : id;
+        if (status === 'OK') return <span className="text-green-600 font-bold">✅ In Stock</span>;
+        if (status === 'Low') return <span className="text-yellow-600 font-bold">⚠️ Low Stock</span>;
+        if (status === 'Out') return <span className="text-red-500 font-bold">❌ Out of Stock</span>;
+        return <span>{status}</span>;
     };
 
     return (
@@ -251,7 +235,14 @@ export default function SalesRecords() {
                                 />
                             )}
                         </div>
-                        <AnimatedIconButton icon={GoToIcon} title="Process Return" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => navigate("/returns_refunds")}>Process Return</AnimatedIconButton>
+                        <AnimatedIconButton 
+                            icon={GoToIcon} 
+                            title="Process Return" 
+                            className="bg-blue-600 hover:bg-blue-700 text-white" 
+                            onClick={() => navigate("/returns_refunds")}
+                        >
+                            Process Return
+                        </AnimatedIconButton>
                     </div>
                 </div>
 
@@ -275,7 +266,12 @@ export default function SalesRecords() {
                             <label className="text-sm font-medium mb-1">To</label>
                             <input type="date" className="border rounded-md h-8 px-2 w-full bg-background" value={searchToDate} onChange={(e) => setSearchToDate(e.target.value)} />
                         </div>
-                        <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-searchBtn hover:bg-searchHoverBtn text-black" onClick={() => fetchSalesData()} />
+                        <AnimatedIconButton 
+                            icon={SearchIcon} 
+                            title="Search" 
+                            className="bg-searchBtn hover:bg-searchHoverBtn text-black" 
+                            onClick={() => fetchSalesData()} 
+                        />
                     </div>
                 </Card>
             </div>
@@ -302,18 +298,18 @@ export default function SalesRecords() {
                     </TableHeader>
                     <TableBody>
                         {salesData.map((row, i) => (
-                            <TableRow key={row.item_id}>
+                            <TableRow key={row.sales_item_id}>
                                 {isEditing && (
                                     <TableCell className="text-center">
-                                        <AnimatedIconButton
-                                            icon={RemoveIcon}
-                                            title="Remove Entry"
-                                            variant="secondary"
-                                            className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
-                                            size="icon"
-                                            animationClass="anim-shake"
-                                            animationDuration={300}
-                                            onClick={() => handleDeleteRow(row.item_id)} 
+                                        <AnimatedIconButton 
+                                            icon={RemoveIcon} 
+                                            title="Remove Entry" 
+                                            variant="secondary" 
+                                            className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white" 
+                                            size="icon" 
+                                            animationClass="anim-shake" 
+                                            animationDuration={300} 
+                                            onClick={() => handleDeleteRow(row.sales_item_id)} 
                                             aria-label="Remove Entry"
                                         />
                                     </TableCell>
@@ -322,43 +318,41 @@ export default function SalesRecords() {
                                 {/* Invoice No */}
                                 <TableCell>
                                     {isEditing ? (
-                                        <input className="w-24 border rounded p-1" value={row['Invoice #']} onChange={(e) => handleCellChange(i, 'Invoice #', e.target.value)} />
-                                    ) : row['Invoice #']}
+                                        <input className="w-24 border rounded p-1" value={row['Invoice Number'] || ''} onChange={(e) => handleCellChange(i, 'Invoice Number', e.target.value)} />
+                                    ) : row['Invoice Number']}
                                 </TableCell>
                                 
                                 {/* Date */}
                                 <TableCell>
                                     {isEditing ? (
-                                        <input type="date" className="w-32 border rounded p-1" value={row['Date']} onChange={(e) => handleCellChange(i, 'Date', e.target.value)} />
+                                        <input type="date" className="w-32 border rounded p-1" value={row['Date'] || ''} onChange={(e) => handleCellChange(i, 'Date', e.target.value)} />
                                     ) : row['Date']}
                                 </TableCell>
                                 
-                                {/* Farmer (UUID maps to Name) */}
+                                {/* Farmer */}
                                 <TableCell>
                                     {isEditing ? (
                                         <select 
                                             className="w-36 border rounded p-1" 
-                                            value={row['Farmer']} 
-                                            onChange={(e) => handleCellChange(i, 'Farmer', e.target.value)}
+                                            value={row.farmer_id || ''} 
+                                            onChange={(e) => handleCellChange(i, 'farmer_id', e.target.value)}
                                         >
-                                            <option value="">Select Farmer</option>
+                                            <option value="">Walk-in Customer</option>
                                             {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
                                         </select>
-                                    ) : getFarmerName(row['Farmer'])}
+                                    ) : row['Farmer']}
                                 </TableCell>
                                 
                                 {/* Item Name */}
                                 <TableCell>
-                                    {isEditing ? (
-                                        <input className="w-32 border rounded p-1" value={row['Item Name'] || ''} onChange={(e) => handleCellChange(i, 'Item Name', e.target.value)} />
-                                    ) : row['Item Name']}
+                                    {row['Item Name']}
                                 </TableCell>
                                 
                                 {/* Quantity */}
                                 <TableCell className="text-right">
                                     {isEditing ? (
-                                        <input type="number" className="w-16 border rounded p-1 text-right" value={row['Qty']} onChange={(e) => handleCellChange(i, 'Qty', e.target.value)} />
-                                    ) : row['Qty']}
+                                        <input type="number" className="w-16 border rounded p-1 text-right" value={row['Quantity'] || 0} onChange={(e) => handleCellChange(i, 'Quantity', e.target.value)} />
+                                    ) : row['Quantity']}
                                 </TableCell>
                                 
                                 {/* Rate & Sub-Total (Read Only) */}
@@ -368,7 +362,7 @@ export default function SalesRecords() {
                                 {/* Discount */}
                                 <TableCell className="text-right">
                                     {isEditing ? (
-                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Discount']} onChange={(e) => handleCellChange(i, 'Discount', e.target.value)} />
+                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Discount'] || 0} onChange={(e) => handleCellChange(i, 'Discount', e.target.value)} />
                                     ) : row['Discount']}
                                 </TableCell>
                                 
@@ -378,7 +372,7 @@ export default function SalesRecords() {
                                 {/* Payment */}
                                 <TableCell className="text-right">
                                     {isEditing ? (
-                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Payment']} onChange={(e) => handleCellChange(i, 'Payment', e.target.value)} />
+                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Payment'] || 0} onChange={(e) => handleCellChange(i, 'Payment', e.target.value)} />
                                     ) : row['Payment']}
                                 </TableCell>
                                 
