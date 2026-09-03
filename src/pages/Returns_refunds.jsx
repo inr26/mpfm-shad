@@ -288,7 +288,7 @@ export default function ReturnsRefunds() {
       {/* Header */}
       <div className="flex justify-between items-center w-full border-border">
         <div className="flex flex-col text-foreground">
-          <span className="text-2xl font-bold">Farmer Returns & Refunds</span>
+          <span className="text-2xl font-bold">Customer Returns & Refunds</span>
           <span className="text-sm text-muted-foreground">Process partial or full invoice returns</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 sm:w-auto">
