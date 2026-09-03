@@ -135,10 +135,11 @@ export default function POS() {
       if (selectedProduct) {
         setQtyPlaceholder(`Available units: ${selectedProduct.closing_stock}`);
         
+        const costInfo = selectedProduct.cost_per_unit ? ` | Cost: ৳${selectedProduct.cost_per_unit}` : '';
         if (selectedProduct.wholesale_rate) {
-          setPricePlaceholder(`Rate: ৳${selectedProduct.wholesale_rate}`);
+          setPricePlaceholder(`Wholesale: ৳${selectedProduct.wholesale_rate}${costInfo}`);
         } else {
-          setPricePlaceholder("Enter unit price...");
+          setPricePlaceholder(`Enter unit price...${costInfo}`);
         }
       } else {
         setQtyPlaceholder("Enter quantity...");
@@ -226,25 +227,26 @@ export default function POS() {
     }
 
     if (selectedProduct.closing_stock !== undefined && quantityToUse > Number(selectedProduct.closing_stock)) {
-      alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).\n\nThe product has not been added to the cart to prevent overselling.`);
+      alert(`Warning: Requested quantity (${quantityToUse}) exceeds available stock (${selectedProduct.closing_stock}).`);
       return; 
     }
 
-    const newItem = {
-      cartId: Date.now(),
-      productId: selectedProduct.product_id || selectedProduct.id,
-      name: selectedProduct.item_name,
-      quantity: quantityToUse,
-      price: Number(itemPrice),
-      total: quantityToUse * Number(itemPrice),
-    };
-
-    setCart((prev) => [...prev, newItem]);
-    setIsModalOpen(false);
-    setItemName('');
-    setItemQuantity('');
-    setItemPrice('');
+  const newItem = {
+    cartId: Date.now(),
+    productId: selectedProduct.product_id || selectedProduct.id,
+    name: selectedProduct.item_name,
+    quantity: quantityToUse,
+    costPerUnit: Number(selectedProduct.cost_per_unit || 0),
+    price: Number(itemPrice),
+    total: quantityToUse * Number(itemPrice),
   };
+
+  setCart((prev) => [...prev, newItem]);
+  setIsModalOpen(false);
+  setItemName('');
+  setItemQuantity('');
+  setItemPrice('');
+};
 
   const handleRemoveFromCart = (cartId) => {
     setCart((prev) => prev.filter((item) => item.cartId !== cartId));
