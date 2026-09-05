@@ -67,6 +67,7 @@ export default function VendorPurchase() {
     const [suppliers, setSuppliers] = useState([]);
 
     useEffect(() => {
+        fetchDropdownData();
         fetchPurchasesData();
         handleUpdateDate();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,6 +81,35 @@ export default function VendorPurchase() {
         setLastUpdated(`${day}-${month}-${year}`);
     };
 
+    // Retrieve categories from dropdown_options and suppliers from the suppliers table
+    const fetchDropdownData = async () => {
+        try {
+            if (!supabase) return;
+
+            // Retrieve Data for Category Field 
+            const { data: categoryData } = await supabase
+                .from('dropdown_options')
+                .select('dropdown_value')
+                .eq('dropdown_category', 'product_category');
+
+            if (categoryData) {
+                setCategories(categoryData.map(item => item.dropdown_value));
+            }
+
+            // Retrieve Active Suppliers
+            const { data: supplierData } = await supabase
+                .from('suppliers')
+                .select('name')
+                .eq('status', 'Active');
+            
+            if (supplierData) {
+                setSuppliers(supplierData.map(item => item.name));
+            }
+        } catch (error) {
+            console.error('Error fetching dropdown configuration data:', error.message);
+        }
+    };
+
     const fetchPurchasesData = async () => {
         try {
             if (!supabase) {
@@ -88,27 +118,47 @@ export default function VendorPurchase() {
                 return;
             }
             
-            // 1. Fetch Line Items and Join the Parent Invoice Header
+            // 1. Fetch Line Items and Join the Related Parent Tables (Products, Invoices, Suppliers, Payments)
             let query = supabase
                 .from('vendor_purchase_items')
                 .select(`
-                    *,
+                    id,
+                    invoice_id,
+                    qty_unit,
+                    bonus_unit,
+                    wholesale_price,
+                    allocated_vat,
+                    allocated_discount,
+                    line_total,
+                    purchase_cost_per_unit,
+                    created_at,
+                    products!inner (
+                        item_name,
+                        category
+                    ),
                     vendor_invoices!inner (
                         date,
                         invoice_no,
-                        supplier,
                         payment_method,
                         grand_total,
                         amount_paid,
                         balance_owed,
-                        status
+                        status,
+                        suppliers!inner (
+                            name
+                        ),
+                        vendor_payments (
+                            paid_amount,
+                            date,
+                            notes
+                        )
                     )
                 `)
                 .order('created_at', { ascending: false });
 
-            // Apply Filters (filtering on joined table requires specific syntax)
-            if (searchCategory) query = query.eq('category', searchCategory);
-            if (searchSupplier) query = query.eq('vendor_invoices.supplier', searchSupplier);
+            // Apply Filters via related schema bindings
+            if (searchCategory) query = query.eq('products.category', searchCategory);
+            if (searchSupplier) query = query.eq('vendor_invoices.suppliers.name', searchSupplier);
             if (searchFromDate) query = query.gte('vendor_invoices.date', searchFromDate);
             if (searchToDate) query = query.lte('vendor_invoices.date', searchToDate);
             
@@ -117,33 +167,30 @@ export default function VendorPurchase() {
             if (error) throw error;
             
             if (data && data.length > 0) {
-                // Flatten relational data for the UI Table
+                // Flatten relational database structures back for the UI Table
                 const formattedData = data.map(item => ({
                     id: item.id,
                     invoice_id: item.invoice_id,
-                    date: item.vendor_invoices.date,
-                    invoice: item.vendor_invoices.invoice_no,
-                    supplier: item.vendor_invoices.supplier,
-                    category: item.category,
-                    itemName: item.item_name,
+                    date: item.vendor_invoices?.date,
+                    invoice: item.vendor_invoices?.invoice_no,
+                    supplier: item.vendor_invoices?.suppliers?.name || "Unknown Supplier",
+                    category: item.products?.category || "Uncategorized",
+                    itemName: item.products?.item_name || "Unknown Item",
                     quantity: item.qty_unit,
                     bonus: item.bonus_unit,
                     wholesale: item.wholesale_price,
                     vatTotal: item.allocated_vat,
                     discount: item.allocated_discount,
                     totalAmount: item.line_total,
-                    amountPaid: item.vendor_invoices.amount_paid,
-                    balanceOwed: item.vendor_invoices.balance_owed,
-                    purchaseCostPerUnit: item.purchase_cost_per_unit, // <-- FIXED THIS LINE
-                    status: item.vendor_invoices.status,
-                    paymentMethod: item.vendor_invoices.payment_method
+                    amountPaid: item.vendor_invoices?.amount_paid,
+                    balanceOwed: item.vendor_invoices?.balance_owed,
+                    purchaseCostPerUnit: item.purchase_cost_per_unit,
+                    status: item.vendor_invoices?.status || "N/A",
+                    paymentMethod: item.vendor_invoices?.payment_method || "N/A",
+                    paymentHistory: item.vendor_invoices?.vendor_payments || [] 
                 }));
                 
                 setPurchases(formattedData);
-
-                // Populate dynamic dropdowns from fetched data
-                setCategories([...new Set(formattedData.map(item => item.category))]);
-                setSuppliers([...new Set(formattedData.map(item => item.supplier))]);
             } else {
                 setPurchases([]); 
             }
@@ -157,10 +204,8 @@ export default function VendorPurchase() {
         if (isEditing) {
             setIsSaving(true);
             try {
-                // Warning: Inline editing on relational data requires complex recalculations.
-                // Currently, this only saves changes locally for preview. 
-                // To update Supabase safely, you must trigger a full proration recalculation 
-                // or restrict editing to non-calculated fields (like item_name or category).
+                // Inline editing on relational data requires complex recalculations on the DB level.
+                // This updates local state for preview; push to DB will require an explicit update RPC.
                 setPurchases(editData);
                 handleUpdateDate();
             } catch (err) {
@@ -347,7 +392,7 @@ export default function VendorPurchase() {
                                 <TableCell>{activeData.invoice}</TableCell>
                                 <TableCell>{activeData.supplier}</TableCell>
 
-                                {/* Line Item Fields (Editable) */}
+                                {/* Line Item Fields (Editable locally for previews) */}
                                 <TableCell>
                                 {isEditing ? (
                                     <input type="text" className={baseInputStyle} value={activeData.category} onChange={(e) => handleInputChange(e, row.id, "category")} />

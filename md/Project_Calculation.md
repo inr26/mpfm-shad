@@ -215,6 +215,8 @@ Functionality: This page is designed for situations where the shop identifies a 
 - Reference the database schema as detailed in the `ALL_schema.md` file for accurate table structures and relationships.
 - Deliver the complete and corrected code, ensuring the page remains fully operational and functional without requiring additional changes at this time.
 
+- Provide Full corrected code.
+
 
 
 

@@ -56,15 +56,20 @@ export default function VendorReturns() {
   useEffect(() => {
     const fetchDatalists = async () => {
       try {
-        const { data: invoiceData } = await supabase.from('vendor_invoices').select('invoice_no, supplier');
-        const { data: itemData } = await supabase.from('vendor_purchase_items').select('item_name');
+        const { data: invoiceData } = await supabase
+          .from('vendor_invoices')
+          .select('invoice_no, suppliers(name)');
+          
+        const { data: productData } = await supabase
+          .from('products')
+          .select('item_name');
 
         if (invoiceData) {
           setUniqueBills([...new Set(invoiceData.map(i => i.invoice_no))]);
-          setUniqueVendors([...new Set(invoiceData.map(i => i.supplier))]);
+          setUniqueVendors([...new Set(invoiceData.map(i => i.suppliers?.name).filter(Boolean))]);
         }
-        if (itemData) {
-          setUniqueProducts([...new Set(itemData.map(i => i.item_name))]);
+        if (productData) {
+          setUniqueProducts([...new Set(productData.map(p => p.item_name))]);
         }
       } catch (error) {
         console.error("Error fetching datalists:", error.message);
@@ -84,59 +89,78 @@ export default function VendorReturns() {
     setSelectedBill(null);
 
     try {
-      // Base Query: Fetch invoices and their related items (including bonus_unit)
+      // 1. Fetch current stock levels from view_inventory_summary
+      const { data: invSummary } = await supabase
+        .from('view_inventory_summary')
+        .select('product_id, closing_stock');
+        
+      const stockMap = {};
+      if (invSummary) {
+        invSummary.forEach(row => {
+          stockMap[row.product_id] = row.closing_stock;
+        });
+      }
+
+      // 2. Base Query: Fetch invoices, supplier details, and related items
       let query = supabase
         .from('vendor_invoices')
         .select(`
           id,
           invoice_no,
           date,
-          supplier,
           grand_total,
           amount_paid, 
+          suppliers ( id, name ),
           vendor_purchase_items (
             id,
-            item_name,
+            product_id,
             qty_unit,
             bonus_unit,
             wholesale_price,
-            line_total
+            line_total,
+            products ( id, item_name )
           )
         `)
         .order('date', { ascending: false });
 
       if (searchBill) query = query.ilike('invoice_no', `%${searchBill}%`);
-      if (searchVendor) query = query.ilike('supplier', `%${searchVendor}%`);
       if (searchFrom) query = query.gte('date', searchFrom);
       if (searchTo) query = query.lte('date', searchTo);
 
       const { data, error } = await query;
       if (error) throw error;
 
-      // Map and filter locally for products
-      let filteredData = data;
+      // 3. Map and filter locally for supplier name and products
+      let filteredData = data || [];
+      if (searchVendor) {
+        filteredData = filteredData.filter(inv => 
+          inv.suppliers?.name?.toLowerCase().includes(searchVendor.toLowerCase())
+        );
+      }
+      
       if (searchProduct) {
-        filteredData = data.filter(inv => 
+        filteredData = filteredData.filter(inv => 
           inv.vendor_purchase_items.some(item => 
-            item.item_name.toLowerCase().includes(searchProduct.toLowerCase())
+            item.products?.item_name?.toLowerCase().includes(searchProduct.toLowerCase())
           )
         );
       }
 
-      // Format data for the UI
+      // 4. Format data for the UI
       const formattedResults = filteredData.map(inv => ({
         dbId: inv.id,
         billNo: inv.invoice_no,
         date: inv.date,
-        vendorName: inv.supplier,
+        vendorName: inv.suppliers?.name || 'Unknown Vendor',
         totalBillAmount: inv.grand_total,
         originalAmountPaid: inv.amount_paid,
         items: inv.vendor_purchase_items.map(item => ({
           id: item.id,
-          name: item.item_name,
+          productId: item.product_id,
+          name: item.products?.item_name || 'Unknown Item',
           purchasedQty: item.qty_unit,
           bonusQty: item.bonus_unit || 0,
-          currentStock: item.qty_unit, 
+          currentStock: stockMap[item.product_id] !== undefined ? stockMap[item.product_id] : item.qty_unit, 
           wholesaleRate: item.wholesale_price,
           lineTotal: item.line_total
         }))
@@ -219,7 +243,6 @@ export default function VendorReturns() {
         .from('vendor_returns')
         .insert([{
           invoice_id: selectedBill.dbId,
-          vendor_name: selectedBill.vendorName,
           total_debit_amount: totalDebitAmount,
           adjustment_method: compensationMethod,
           remarks: notes
@@ -229,60 +252,53 @@ export default function VendorReturns() {
       if (returnError) throw returnError;
       const returnId = returnHeader[0].id;
 
-      // 2. Prepare Items, Update Purchase Invoice Line Items, and Decrease Global Stock
+      // 2. Prepare Items and Update main 'products' table stock
       const returnItemsPayload = [];
       
       for (const item of itemsToReturn) {
         const qtyReturned = returnItems[item.id]?.returnQty || 0;
         const bonusQtyReturned = returnItems[item.id]?.returnBonusQty || 0;
-        
-        // Total physical units being returned to the vendor
         const totalUnitsReturned = qtyReturned + bonusQtyReturned;
-        
-        // Return amount calculated as receivable based on wholesale rate
         const debitValue = totalUnitsReturned * item.wholesaleRate;
-        
-        const remainingQty = item.purchasedQty - qtyReturned;
-        const remainingBonus = item.bonusQty - bonusQtyReturned;
-        const remainingLineTotal = remainingQty * item.wholesaleRate;
 
         returnItemsPayload.push({
           return_id: returnId,
           purchase_item_id: item.id,
-          item_name: item.name,
+          product_id: item.productId,
           qty_returned: qtyReturned,
           bonus_qty_returned: bonusQtyReturned,
-          wholesale_rate: item.wholesaleRate,
           debit_value: debitValue,
           return_reason: returnItems[item.id]?.returnReason
         });
 
-        // A. Update the original purchase line item quantity and bonus balance
-        const { error: itemUpdateError } = await supabase
-          .from('vendor_purchase_items')
-          .update({ 
-            qty_unit: remainingQty,
-            bonus_unit: remainingBonus,
-            line_total: remainingLineTotal 
-          })
-          .eq('id', item.id);
-        if (itemUpdateError) throw itemUpdateError;
+        // Decrease the stock in the main 'products' table directly
+        const { data: pData } = await supabase
+          .from('products')
+          .select('stock_quantity')
+          .eq('id', item.productId)
+          .single();
 
-        // B. Decrease the stock in the main 'products' table for all returned physical units
-        const { error: stockError } = await supabase.rpc('decrement_product_stock', {
-          p_item_name: item.name,
-          p_qty: totalUnitsReturned
-        });
-        if (stockError) throw stockError;
+        if (pData) {
+          const newStock = Math.max(0, pData.stock_quantity - totalUnitsReturned);
+          const { error: stockError } = await supabase
+            .from('products')
+            .update({ stock_quantity: newStock })
+            .eq('id', item.productId);
+            
+          if (stockError) throw stockError;
+        }
+        
+        // Note: We intentionally do NOT update vendor_purchase_items quantities here 
+        // to prevent double-deducting in view_inventory_summary.
       }
 
-      // Insert return items into debit note log
+      // 3. Insert return items into the log
       const { error: itemsInsertError } = await supabase
         .from('vendor_return_items')
         .insert(returnItemsPayload);
       if (itemsInsertError) throw itemsInsertError;
 
-      // 3. Financial Recalculation for the Invoice
+      // 4. Financial Recalculation for the Invoice
       const newGrandTotal = selectedBill.totalBillAmount - totalDebitAmount;
       let newAmountPaid = selectedBill.originalAmountPaid;
 
@@ -300,7 +316,7 @@ export default function VendorReturns() {
 
       if (invoiceUpdateError) throw invoiceUpdateError;
 
-      alert(`Successfully processed ৳${totalDebitAmount.toFixed(2)} vendor return. Original invoice and inventory updated.`);
+      alert(`Successfully processed ৳${totalDebitAmount.toFixed(2)} vendor return. Return items logged and inventory updated.`);
       handleSearch(); 
       handleClear();
       
@@ -372,9 +388,6 @@ export default function VendorReturns() {
 
       {/* MULTI-CRITERIA VENDOR SEARCH CARD */}
       <Card className="p-2">
-        {/* <CardHeader className="">
-          <CardTitle className="text-lg">Find Original Purchase Bill</CardTitle>
-        </CardHeader> */}
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full">
           {/* Bill */}
           <div className="flex flex-col w-full">
