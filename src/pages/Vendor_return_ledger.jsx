@@ -13,8 +13,6 @@ import {
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { 
   SyncIcon, 
@@ -58,14 +56,13 @@ export default function VendorReturnsLedger() {
             if (searchFrom) query = query.gte('Date', searchFrom);
             if (searchTo) query = query.lte('Date', searchTo);
 
-            // Order by date descending by default
             query = query.order('Date', { ascending: false });
 
             const { data, error } = await query;
             if (error) throw error;
             
             setRecords(data || []);
-            setEditedRows({}); // Clear any pending edits on sync
+            setEditedRows({});
         } catch (error) {
             console.error("Error fetching ledger data:", error.message);
             alert("Failed to sync data: " + error.message);
@@ -74,7 +71,6 @@ export default function VendorReturnsLedger() {
         }
     };
 
-    // Initial Load
     useEffect(() => {
         fetchData();
     }, []);
@@ -104,23 +100,7 @@ export default function VendorReturnsLedger() {
                 const index = parseInt(indexStr, 10);
                 const row = records[index];
 
-                // 1. Look up underlying invoice_id based on natural key
-                const { data: invData, error: invErr } = await supabase
-                    .from('vendor_invoices')
-                    .select('id')
-                    .eq('invoice_no', row.InvoiceID)
-                    .single();
-                if (invErr) throw invErr;
-
-                // 2. Look up the return header id
-                const { data: retData, error: retErr } = await supabase
-                    .from('vendor_returns')
-                    .select('id')
-                    .eq('invoice_id', invData.id)
-                    .single();
-                if (retErr) throw retErr;
-
-                // 3. Update Vendor Return Items Table
+                // 1. Update Vendor Return Items Table using direct primary key
                 const itemUpdates = {};
                 if (updates.ReturnedQuantity !== undefined) itemUpdates.qty_returned = updates.ReturnedQuantity;
                 if (updates.ReturnedBonusQuantity !== undefined) itemUpdates.bonus_qty_returned = updates.ReturnedBonusQuantity;
@@ -131,13 +111,12 @@ export default function VendorReturnsLedger() {
                     const { error: itemErr } = await supabase
                         .from('vendor_return_items')
                         .update(itemUpdates)
-                        .eq('return_id', retData.id)
-                        .eq('item_name', row.ProductName);
+                        .eq('id', row.ReturnItemID); // Highly efficient direct update
                     
                     if (itemErr) throw itemErr;
                 }
 
-                // 4. Update Vendor Returns (Header) Table
+                // 2. Update Vendor Returns (Header) Table using direct parent key
                 const headerUpdates = {};
                 if (updates.AdjustmentMethod !== undefined) headerUpdates.adjustment_method = updates.AdjustmentMethod;
                 if (updates.ReturnRemarksOrCourierInfo !== undefined) headerUpdates.remarks = updates.ReturnRemarksOrCourierInfo;
@@ -146,7 +125,7 @@ export default function VendorReturnsLedger() {
                     const { error: vrErr } = await supabase
                         .from('vendor_returns')
                         .update(headerUpdates)
-                        .eq('id', retData.id);
+                        .eq('id', row.ReturnID);
                     
                     if (vrErr) throw vrErr;
                 }
@@ -154,7 +133,7 @@ export default function VendorReturnsLedger() {
 
             alert("Data saved successfully!");
             setIsEditing(false);
-            fetchData(); // Refresh to get calculated views and clean states
+            fetchData(); 
 
         } catch (error) {
             console.error("Error saving updates:", error);
@@ -169,19 +148,11 @@ export default function VendorReturnsLedger() {
         
         const row = records[index];
         try {
-            // Find parent IDs based on invoice & return view link
-            const { data: invData, error: invErr } = await supabase.from('vendor_invoices').select('id').eq('invoice_no', row.InvoiceID).single();
-            if (invErr) throw invErr;
-
-            const { data: retData, error: retErr } = await supabase.from('vendor_returns').select('id').eq('invoice_id', invData.id).single();
-            if (retErr) throw retErr;
-            
-            // Delete the specific item
+            // Delete the specific item using the exact UUID from the view
             const { error: delErr } = await supabase
                 .from('vendor_return_items')
                 .delete()
-                .eq('return_id', retData.id)
-                .eq('item_name', row.ProductName);
+                .eq('id', row.ReturnItemID);
                 
             if (delErr) throw delErr;
             
@@ -242,9 +213,6 @@ export default function VendorReturnsLedger() {
 
             {/* Search Filter Card */}
             <Card className="p-2">
-                {/* <CardHeader className="py-2">
-                    <CardTitle className="text-lg">Locate Product Return Bill</CardTitle>
-                </CardHeader> */}
                 <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full pb-2">
                     <div className="flex flex-col w-full">
                         <label className="text-sm font-medium text-foreground mb-1">Purchase Bill #</label>
@@ -350,7 +318,6 @@ export default function VendorReturnsLedger() {
                             records.map((row, index) => {
                                 const editState = editedRows[index] || {};
                                 
-                                // Dynamic fallbacks to display current edited value or original DB value
                                 const currentRetQty = editState.ReturnedQuantity !== undefined ? editState.ReturnedQuantity : row.ReturnedQuantity;
                                 const currentRetBonus = editState.ReturnedBonusQuantity !== undefined ? editState.ReturnedBonusQuantity : row.ReturnedBonusQuantity;
                                 const currentTotalVal = editState.TotalReturnValue !== undefined ? editState.TotalReturnValue : row.TotalReturnValue;
@@ -358,11 +325,11 @@ export default function VendorReturnsLedger() {
                                 const currentAdjMethod = editState.AdjustmentMethod !== undefined ? editState.AdjustmentMethod : row.AdjustmentMethod;
                                 const currentNote = editState.ReturnRemarksOrCourierInfo !== undefined ? editState.ReturnRemarksOrCourierInfo : row.ReturnRemarksOrCourierInfo;
                                 
-                                // Recalculate remaining quantity live during edits
                                 const liveRemainingQty = row.OriginalPurchaseQuantity - currentRetQty;
 
+                                // The specific fix for the React Key error resides here
                                 return (
-                                    <TableRow key={`${row.InvoiceID}-${row.ProductName}`}>
+                                    <TableRow key={row.ReturnItemID || index}>
                                         {isEditing && (
                                             <TableCell className="text-center bg-red-50/10">
                                                 <AnimatedIconButton
@@ -384,7 +351,6 @@ export default function VendorReturnsLedger() {
                                         <TableCell className="text-center">{row.OriginalPurchaseQuantity}</TableCell>
                                         <TableCell className="text-center text-blue-600">{row.BonusUnits}</TableCell>
                                         
-                                        {/* Editable: Returned Qty */}
                                         <TableCell className="bg-orange-50/10 text-center">
                                             {isEditing ? (
                                                 <input 
@@ -397,7 +363,6 @@ export default function VendorReturnsLedger() {
                                             ) : <span className="font-bold">{row.ReturnedQuantity}</span>}
                                         </TableCell>
 
-                                        {/* Editable: Returned Bonus Qty */}
                                         <TableCell className="bg-orange-50/10 text-center">
                                             {isEditing ? (
                                                 <input 
@@ -413,7 +378,6 @@ export default function VendorReturnsLedger() {
                                         <TableCell className="text-center">{liveRemainingQty}</TableCell>
                                         <TableCell className="text-right">৳{Number(row.UnitPrice).toFixed(2)}</TableCell>
                                         
-                                        {/* Editable: Total Return Value */}
                                         <TableCell className="bg-blue-50/10 text-right">
                                             {isEditing ? (
                                                 <input 
@@ -426,7 +390,6 @@ export default function VendorReturnsLedger() {
                                             ) : <span className="font-bold">৳{Number(row.TotalReturnValue).toFixed(2)}</span>}
                                         </TableCell>
 
-                                        {/* Editable: Return Reason */}
                                         <TableCell>
                                             {isEditing ? (
                                                 <select 
@@ -442,7 +405,6 @@ export default function VendorReturnsLedger() {
                                             ) : row.ReturnReason}
                                         </TableCell>
 
-                                        {/* Editable: Adjustment Method */}
                                         <TableCell>
                                             {isEditing ? (
                                                 <select 
@@ -458,7 +420,6 @@ export default function VendorReturnsLedger() {
                                             ) : row.AdjustmentMethod}
                                         </TableCell>
 
-                                        {/* Editable: Note */}
                                         <TableCell>
                                             {isEditing ? (
                                                 <input 

@@ -7,7 +7,6 @@ create table public.dropdown_options (
   constraint dropdown_options_cat_val_key unique (dropdown_category, dropdown_value)
 ) TABLESPACE pg_default;
 
-
 create table public.farmer_cycles (
   id uuid not null default gen_random_uuid (),
   farmer_id uuid not null,
@@ -22,7 +21,6 @@ create table public.farmer_cycles (
 ) TABLESPACE pg_default;
 
 create index IF not exists idx_farmer_cycles_farmer_id on public.farmer_cycles using btree (farmer_id) TABLESPACE pg_default;
-
 
 create table public.farmer_payments (
   id uuid not null default gen_random_uuid (),
@@ -42,7 +40,6 @@ create index IF not exists idx_farmer_payments_farmer_id on public.farmer_paymen
 
 create index IF not exists idx_farmer_payments_cycle_id on public.farmer_payments using btree (cycle_id) TABLESPACE pg_default;
 
-
 create table public.farmer_return_items (
   id uuid not null default gen_random_uuid (),
   return_id uuid not null,
@@ -60,24 +57,21 @@ create table public.farmer_return_items (
 
 create index IF not exists idx_farmer_return_items_return_id on public.farmer_return_items using btree (return_id) TABLESPACE pg_default;
 
-
-create table public.farmer_return_items (
+create table public.farmer_returns (
   id uuid not null default gen_random_uuid (),
-  return_id uuid not null,
-  sales_item_id uuid not null,
-  product_id uuid not null,
-  qty_returned numeric not null default 0,
-  refund_value numeric not null default 0,
-  inventory_action text not null,
+  invoice_id uuid not null,
+  farmer_id uuid null,
+  return_date date not null default CURRENT_DATE,
+  total_refund_amount numeric null default 0,
+  compensation_method text not null,
+  notes text null,
   created_at timestamp with time zone null default now(),
-  constraint farmer_return_items_pkey primary key (id),
-  constraint farmer_return_items_product_id_fkey foreign KEY (product_id) references products (id) on delete RESTRICT,
-  constraint farmer_return_items_return_id_fkey foreign KEY (return_id) references farmer_returns (id) on delete CASCADE,
-  constraint farmer_return_items_sales_item_id_fkey foreign KEY (sales_item_id) references sales_items (id) on delete CASCADE
+  constraint farmer_returns_pkey primary key (id),
+  constraint farmer_returns_farmer_id_fkey foreign KEY (farmer_id) references farmers (id) on delete set null,
+  constraint farmer_returns_invoice_id_fkey foreign KEY (invoice_id) references sales_invoices (id) on delete CASCADE
 ) TABLESPACE pg_default;
 
-create index IF not exists idx_farmer_return_items_return_id on public.farmer_return_items using btree (return_id) TABLESPACE pg_default;
-
+create index IF not exists idx_farmer_returns_invoice_id on public.farmer_returns using btree (invoice_id) TABLESPACE pg_default;
 
 create table public.farmers (
   id uuid not null default gen_random_uuid (),
@@ -94,7 +88,6 @@ create table public.farmers (
 
 create index IF not exists idx_farmers_name on public.farmers using btree (name) TABLESPACE pg_default;
 
-
 create table public.products (
   id uuid not null default gen_random_uuid (),
   item_name text not null,
@@ -108,21 +101,25 @@ create table public.products (
 
 create index IF not exists idx_products_category on public.products using btree (category) TABLESPACE pg_default;
 
-
-create table public.products (
+create table public.sales_invoices (
   id uuid not null default gen_random_uuid (),
-  item_name text not null,
-  category text null,
-  stock_quantity numeric null default 0,
-  reorder_level numeric null default 0,
+  invoice_no text not null,
+  date date not null default CURRENT_DATE,
+  farmer_id uuid null,
+  cycle_id uuid null,
+  discount numeric null default 0,
+  grand_total numeric not null,
+  amount_paid numeric null default 0,
+  balance_owed numeric GENERATED ALWAYS as ((grand_total - amount_paid)) STORED null,
+  notes text null,
   created_at timestamp with time zone null default now(),
-  constraint products_pkey primary key (id),
-  constraint products_item_name_key unique (item_name)
+  constraint sales_invoices_pkey primary key (id),
+  constraint sales_invoices_invoice_no_key unique (invoice_no),
+  constraint sales_invoices_cycle_id_fkey foreign KEY (cycle_id) references farmer_cycles (id) on delete set null,
+  constraint sales_invoices_farmer_id_fkey foreign KEY (farmer_id) references farmers (id) on delete set null
 ) TABLESPACE pg_default;
 
-create index IF not exists idx_products_category on public.products using btree (category) TABLESPACE pg_default;
-
-
+create index IF not exists idx_sales_invoices_date on public.sales_invoices using btree (date) TABLESPACE pg_default;
 
 create table public.sales_items (
   id uuid not null default gen_random_uuid (),
@@ -143,7 +140,6 @@ create index IF not exists idx_sales_items_invoice_id on public.sales_items usin
 create index IF not exists idx_sales_items_product_id on public.sales_items using btree (product_id) TABLESPACE pg_default;
 
 
-
 create table public.suppliers (
   id uuid not null default gen_random_uuid (),
   supplier_custom_id text null,
@@ -159,21 +155,31 @@ create table public.suppliers (
 create index IF not exists idx_suppliers_name on public.suppliers using btree (name) TABLESPACE pg_default;
 
 
-
-create table public.suppliers (
+create table public.vendor_invoices (
   id uuid not null default gen_random_uuid (),
-  supplier_custom_id text null,
-  name text not null,
-  contact text null,
-  address text null,
-  status text null default 'Active'::text,
+  invoice_no text not null,
+  date date not null default CURRENT_DATE,
+  supplier_id uuid not null,
+  payment_method text null,
+  global_vat numeric null default 0,
+  global_discount numeric null default 0,
+  grand_total numeric not null,
+  amount_paid numeric null default 0,
+  balance_owed numeric GENERATED ALWAYS as ((grand_total - amount_paid)) STORED null,
+  status text GENERATED ALWAYS as (
+    case
+      when ((grand_total - amount_paid) <= (0)::numeric) then 'PAID'::text
+      else 'DUE'::text
+    end
+  ) STORED null,
   created_at timestamp with time zone null default now(),
-  constraint suppliers_pkey primary key (id),
-  constraint suppliers_name_key unique (name)
+  constraint vendor_invoices_pkey primary key (id),
+  constraint vendor_invoices_supplier_id_fkey foreign KEY (supplier_id) references suppliers (id) on delete RESTRICT
 ) TABLESPACE pg_default;
 
-create index IF not exists idx_suppliers_name on public.suppliers using btree (name) TABLESPACE pg_default;
+create index IF not exists idx_vendor_invoices_supplier on public.vendor_invoices using btree (supplier_id) TABLESPACE pg_default;
 
+create index IF not exists idx_vendor_invoices_date on public.vendor_invoices using btree (date) TABLESPACE pg_default;
 
 
 create table public.vendor_payments (
@@ -194,7 +200,6 @@ create index IF not exists idx_vendor_payments_supplier_id on public.vendor_paym
 create index IF not exists idx_vendor_payments_invoice_id on public.vendor_payments using btree (invoice_id) TABLESPACE pg_default;
 
 
-
 create table public.vendor_purchase_items (
   id uuid not null default gen_random_uuid (),
   invoice_id uuid not null,
@@ -219,30 +224,26 @@ create index IF not exists idx_vendor_purchase_items_invoice_id on public.vendor
 create index IF not exists idx_vendor_purchase_items_product_id on public.vendor_purchase_items using btree (product_id) TABLESPACE pg_default;
 
 
-
-create table public.vendor_purchase_items (
+create table public.vendor_return_items (
   id uuid not null default gen_random_uuid (),
-  invoice_id uuid not null,
+  return_id uuid not null,
+  purchase_item_id uuid not null,
   product_id uuid not null,
-  qty_unit numeric not null,
-  bonus_unit numeric null default 0,
-  wholesale_price numeric not null,
-  allocated_vat numeric null default 0,
-  allocated_discount numeric null default 0,
-  line_total numeric not null,
-  purchase_cost_per_unit numeric not null,
-  landed_cost_per_unit numeric null,
+  qty_returned numeric null default 0,
+  bonus_qty_returned numeric null default 0,
+  wholesale_rate numeric null default 0,
+  debit_value numeric null default 0,
+  return_reason text null,
   created_at timestamp with time zone null default now(),
-  constraint vendor_purchase_items_pkey primary key (id),
-  constraint vendor_purchase_items_invoice_id_fkey foreign KEY (invoice_id) references vendor_invoices (id) on delete CASCADE,
-  constraint vendor_purchase_items_product_id_fkey foreign KEY (product_id) references products (id) on delete RESTRICT,
-  constraint vendor_purchase_items_qty_unit_check check ((qty_unit > (0)::numeric))
+  constraint vendor_return_items_pkey primary key (id),
+  constraint vendor_return_items_product_id_fkey foreign KEY (product_id) references products (id) on delete RESTRICT,
+  constraint vendor_return_items_purchase_item_id_fkey foreign KEY (purchase_item_id) references vendor_purchase_items (id) on delete CASCADE,
+  constraint vendor_return_items_return_id_fkey foreign KEY (return_id) references vendor_returns (id) on delete CASCADE
 ) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_purchase_items_invoice_id on public.vendor_purchase_items using btree (invoice_id) TABLESPACE pg_default;
+create index IF not exists idx_vendor_return_items_return_id on public.vendor_return_items using btree (return_id) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_purchase_items_product_id on public.vendor_purchase_items using btree (product_id) TABLESPACE pg_default;
-
+create index IF not exists idx_vendor_return_items_product_id on public.vendor_return_items using btree (product_id) TABLESPACE pg_default;
 
 
 create table public.vendor_returns (
@@ -258,8 +259,6 @@ create table public.vendor_returns (
 ) TABLESPACE pg_default;
 
 create index IF not exists idx_vendor_returns_invoice_id on public.vendor_returns using btree (invoice_id) TABLESPACE pg_default;
-
-
 
 create view public.view_business_ledger
 with
@@ -279,8 +278,9 @@ from
   join suppliers s on vi.supplier_id = s.id;
 
 
-
-  create view public.view_inventory_summary as
+  create view public.view_inventory_summary
+with
+  (security_invoker = on) as
 with
   purchases_agg as (
     select
@@ -318,6 +318,7 @@ with
       vpi.product_id,
       s.name as supplier_name,
       vpi.landed_cost_per_unit,
+      vpi.purchase_cost_per_unit,
       vpi.wholesale_price,
       row_number() over (
         partition by
@@ -351,13 +352,16 @@ select
   end as status,
   COALESCE(
     lp.landed_cost_per_unit,
+    lp.purchase_cost_per_unit,
     lp.wholesale_price,
     0::numeric
-  ) as wholesale_rate,
+  ) as cost_per_unit,
+  COALESCE(lp.wholesale_price, 0::numeric) as wholesale_rate,
   (
     COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) - COALESCE(sa.total_out, 0::numeric)
   ) * COALESCE(
     lp.landed_cost_per_unit,
+    lp.purchase_cost_per_unit,
     lp.wholesale_price,
     0::numeric
   ) as stock_value
@@ -370,8 +374,9 @@ from
   and lp.rn = 1;
 
 
-
-create view public.view_sales_ledger as
+  create view public.view_sales_ledger
+with
+  (security_invoker = on) as
 select
   si.id as sales_item_id,
   inv.id as invoice_id,
@@ -399,3 +404,56 @@ from
   left join farmers f on inv.farmer_id = f.id
   join products p on si.product_id = p.id
   left join view_inventory_summary inv_sum on p.id = inv_sum.product_id;
+
+  create view public.view_farmer_returns_detail
+with
+  (security_invoker = on) as
+select
+  fri.id as "ReturnItemID",
+  fr.id as "ReturnID",
+  fr.return_date as "Date",
+  si.invoice_no as "InvoiceID",
+  p.item_name as "ProductName",
+  COALESCE(f.name, 'Walk-in Customer'::text) as "FarmerName",
+  s_items.qty as "OriginalSalesQuantity",
+  fri.qty_returned as "ReturnedQuantity",
+  s_items.unit_price as "UnitPrice",
+  fri.refund_value as "TotalRefundValue",
+  fri.inventory_action as "InventoryAction",
+  fr.compensation_method as "CompensationMethod",
+  fr.notes as "Notes"
+from
+  farmer_return_items fri
+  join farmer_returns fr on fri.return_id = fr.id
+  join sales_items s_items on fri.sales_item_id = s_items.id
+  join sales_invoices si on fr.invoice_id = si.id
+  left join farmers f on fr.farmer_id = f.id
+  join products p on fri.product_id = p.id;
+
+
+  create view public.view_vendor_returns_detail
+with
+  (security_invoker = on) as
+select
+  vri.id as "ReturnItemID",
+  vr.id as "ReturnID",
+  vr.return_date as "Date",
+  vi.invoice_no as "InvoiceID",
+  p.item_name as "ProductName",
+  s.name as "CompanyName",
+  vpi.qty_unit as "OriginalPurchaseQuantity",
+  COALESCE(vpi.bonus_unit, 0::numeric) as "BonusUnits",
+  vri.qty_returned as "ReturnedQuantity",
+  vri.bonus_qty_returned as "ReturnedBonusQuantity",
+  vri.wholesale_rate as "UnitPrice",
+  vri.debit_value as "TotalReturnValue",
+  vri.return_reason as "ReturnReason",
+  vr.adjustment_method as "AdjustmentMethod",
+  vr.remarks as "ReturnRemarksOrCourierInfo"
+from
+  vendor_return_items vri
+  join vendor_returns vr on vri.return_id = vr.id
+  join vendor_purchase_items vpi on vri.purchase_item_id = vpi.id
+  join vendor_invoices vi on vr.invoice_id = vi.id
+  join suppliers s on vi.supplier_id = s.id
+  join products p on vri.product_id = p.id;

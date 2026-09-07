@@ -13,8 +13,6 @@ import {
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { 
   SyncIcon, 
@@ -93,14 +91,15 @@ export default function FarmerReturnsLedger() {
         try {
             let query = supabase.from('view_farmer_returns_detail').select('*');
 
+            // Corrected to match SQL View column aliases
             if (searchInvoice.trim()) {
-                query = query.ilike('Invoice #', `%${searchInvoice.trim()}%`);
+                query = query.ilike('InvoiceID', `%${searchInvoice.trim()}%`);
             }
             if (searchFarmer.trim()) {
-                query = query.ilike('Company Name', `%${searchFarmer.trim()}%`);
+                query = query.ilike('FarmerName', `%${searchFarmer.trim()}%`);
             }
             if (searchProduct.trim()) {
-                query = query.ilike('Product Name', `%${searchProduct.trim()}%`);
+                query = query.ilike('ProductName', `%${searchProduct.trim()}%`);
             }
             if (searchFrom) {
                 query = query.gte('Date', searchFrom);
@@ -185,7 +184,7 @@ export default function FarmerReturnsLedger() {
                     const { error: headErr } = await supabase
                         .from('farmer_returns')
                         .update(headerUpdates)
-                        .eq('id', row.ReturnHeaderID);
+                        .eq('id', row.ReturnID); // Corrected to ReturnID matching SQL view
                     
                     if (headErr) throw headErr;
                 }
@@ -276,9 +275,6 @@ export default function FarmerReturnsLedger() {
 
             {/* Search Filter Card */}
             <Card className="p-2">
-                {/* <CardHeader className="py-2">
-                    <CardTitle className="text-lg">Locate Customer Product Return Bill</CardTitle>
-                </CardHeader> */}
                 <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[repeat(5,minmax(0,1fr))_auto] gap-2 items-end w-full pb-2">
                     {/* Invoice # */}
                     <div className="flex flex-col w-full">
@@ -411,14 +407,15 @@ export default function FarmerReturnsLedger() {
                             records.map((row) => {
                                 const editState = editedRows[row.ReturnItemID] || {};
                                 
-                                const currentRetQty = editState.ReturnedQuantity !== undefined ? editState.ReturnedQuantity : row["Returned Quantity"];
-                                const currentReturnValue = editState.TotalReturnValue !== undefined ? editState.TotalReturnValue : row["Total Return Value"];
-                                const currentReason = editState.ReturnReason !== undefined ? editState.ReturnReason : row["Return Reason"];
-                                const currentAdjMethod = editState.AdjustmentMethod !== undefined ? editState.AdjustmentMethod : row["Adjustment Method"];
-                                const currentNote = editState.Note !== undefined ? editState.Note : row["Note"];
+                                // Map variables accurately to the SQL view aliases
+                                const currentRetQty = editState.ReturnedQuantity !== undefined ? editState.ReturnedQuantity : row.ReturnedQuantity;
+                                const currentReturnValue = editState.TotalReturnValue !== undefined ? editState.TotalReturnValue : row.TotalRefundValue;
+                                const currentReason = editState.ReturnReason !== undefined ? editState.ReturnReason : row.InventoryAction;
+                                const currentAdjMethod = editState.AdjustmentMethod !== undefined ? editState.AdjustmentMethod : row.CompensationMethod;
+                                const currentNote = editState.Note !== undefined ? editState.Note : row.Notes;
                                 
                                 // Live recalculation of remaining quantity during editing
-                                const liveRemainingQty = (Number(row["Original Invoice Quantity"]) || 0) - (Number(currentRetQty) || 0);
+                                const liveRemainingQty = (Number(row.OriginalSalesQuantity) || 0) - (Number(currentRetQty) || 0);
 
                                 return (
                                     <TableRow key={row.ReturnItemID}>
@@ -438,10 +435,10 @@ export default function FarmerReturnsLedger() {
                                             </TableCell>
                                         )}
                                         <TableCell>{row.Date}</TableCell>
-                                        <TableCell className="font-medium">{row["Invoice #"]}</TableCell>
-                                        <TableCell>{row["Company Name"] || "Walk-in Customer"}</TableCell>
-                                        <TableCell className="font-medium text-primary">{row["Product Name"]}</TableCell>
-                                        <TableCell className="text-center">{row["Original Invoice Quantity"]}</TableCell>
+                                        <TableCell className="font-medium">{row.InvoiceID}</TableCell>
+                                        <TableCell>{row.FarmerName}</TableCell>
+                                        <TableCell className="font-medium text-primary">{row.ProductName}</TableCell>
+                                        <TableCell className="text-center">{row.OriginalSalesQuantity}</TableCell>
                                         
                                         {/* Returned Quantity Cell */}
                                         <TableCell className="bg-orange-50/10 text-center">
@@ -449,13 +446,13 @@ export default function FarmerReturnsLedger() {
                                                 <input 
                                                     type="number" 
                                                     min="0"
-                                                    max={row["Original Invoice Quantity"]}
+                                                    max={row.OriginalSalesQuantity}
                                                     value={currentRetQty}
                                                     onChange={(e) => handleEditChange(row.ReturnItemID, 'ReturnedQuantity', e.target.value)}
                                                     className="w-16 border border-input rounded p-1 text-sm focus:ring-1 focus:ring-primary text-center mx-auto"
                                                 />
                                             ) : (
-                                                <span className="font-bold">{row["Returned Quantity"]}</span>
+                                                <span className="font-bold">{row.ReturnedQuantity}</span>
                                             )}
                                         </TableCell>
 
@@ -463,7 +460,7 @@ export default function FarmerReturnsLedger() {
                                         <TableCell className="text-center font-medium">{liveRemainingQty}</TableCell>
                                         
                                         {/* Unit Price */}
-                                        <TableCell className="text-right">৳{Number(row["Unit Price"]).toFixed(2)}</TableCell>
+                                        <TableCell className="text-right">৳{Number(row.UnitPrice).toFixed(2)}</TableCell>
                                         
                                         {/* Total Return Value Cell */}
                                         <TableCell className="bg-blue-50/10 text-right">
@@ -476,7 +473,7 @@ export default function FarmerReturnsLedger() {
                                                     className="w-24 border border-input rounded p-1 text-sm focus:ring-1 focus:ring-primary text-right ml-auto"
                                                 />
                                             ) : (
-                                                <span className="font-bold">৳{Number(row["Total Return Value"]).toFixed(2)}</span>
+                                                <span className="font-bold">৳{Number(row.TotalRefundValue).toFixed(2)}</span>
                                             )}
                                         </TableCell>
 
@@ -493,7 +490,7 @@ export default function FarmerReturnsLedger() {
                                                     <option value="expired">Expired</option>
                                                 </select>
                                             ) : (
-                                                row["Return Reason"]
+                                                row.InventoryAction
                                             )}
                                         </TableCell>
 
@@ -510,7 +507,7 @@ export default function FarmerReturnsLedger() {
                                                     <option value="credit_note">Store Credit / Note</option>
                                                 </select>
                                             ) : (
-                                                row["Adjustment Method"]
+                                                row.CompensationMethod
                                             )}
                                         </TableCell>
 
@@ -525,7 +522,7 @@ export default function FarmerReturnsLedger() {
                                                     placeholder="Remarks..."
                                                 />
                                             ) : (
-                                                row["Note"]
+                                                row.Notes
                                             )}
                                         </TableCell>
                                     </TableRow>
