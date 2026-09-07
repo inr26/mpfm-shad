@@ -265,19 +265,6 @@ create view public.view_business_ledger
 with
   (security_invoker = on) as
 select
-  si.id as record_id,
-  'sales_invoices'::text as source_table,
-  si.date as "Date",
-  si.invoice_no as "Invoice Number",
-  'Customer Sales'::text as "Party",
-  si.grand_total as "Cost",
-  si.amount_paid as "Paid",
-  si.balance_owed as "Balance",
-  si.notes as "Note"
-from
-  sales_invoices si
-union all
-select
   vi.id as record_id,
   'vendor_invoices'::text as source_table,
   vi.date as "Date",

@@ -255,7 +255,6 @@ export default function Purchase_entry () {
 
     const handleSavePurchase = async () => {
         let createdInvoiceId = null;
-        let createdPaymentId = null;
 
         try {
             if (calculatedCart.length === 0) {
@@ -355,25 +354,11 @@ export default function Purchase_entry () {
             if (invoiceError) throw invoiceError;
             createdInvoiceId = invoiceData.id;
 
-            // 4. Record Vendor Payment in `vendor_payments` if amount_paid > 0
-            if (paidAmountNum > 0) {
-                const { data: paymentData, error: paymentError } = await supabase
-                    .from('vendor_payments')
-                    .insert([{
-                        supplier_id: supplierId,
-                        invoice_id: createdInvoiceId,
-                        date: purchaseData.date,
-                        paid_amount: paidAmountNum,
-                        notes: `Purchase Payment for Inv #${purchaseData.invoiceNo.trim()}`
-                    }])
-                    .select('id')
-                    .single();
+            // Note: We intentionally do NOT insert the upfront payment into `vendor_payments` here.
+            // The initial payment is securely recorded in the `vendor_invoices.amount_paid` column, 
+            // preventing the ledger view from deducting the amount twice.
 
-                if (paymentError) throw paymentError;
-                createdPaymentId = paymentData.id;
-            }
-
-            // 5. Insert Line Items into `vendor_purchase_items`
+            // 4. Insert Line Items into `vendor_purchase_items`
             const itemsToInsert = calculatedCart.map(item => ({
                 invoice_id: createdInvoiceId,
                 product_id: productIdMap[item.itemName.trim()],
@@ -398,9 +383,6 @@ export default function Purchase_entry () {
         } catch (error) {
             console.error("Database save failed:", error.message);
             // Rollback on error
-            if (createdPaymentId) {
-                await supabase.from('vendor_payments').delete().eq('id', createdPaymentId);
-            }
             if (createdInvoiceId) {
                 await supabase.from('vendor_invoices').delete().eq('id', createdInvoiceId);
             }

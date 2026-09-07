@@ -221,3 +221,15 @@ Functionality: This page is designed for situations where the shop identifies a 
 
 
 This page is for creating an entry.
+
+
+- Remove the `type` column from the ledger display.  
+- Restrict the page to display only vendor ledger information, excluding customer-related data.  
+- Integrate related tables for enhanced functionality, including:  
+    - `suppliers`  
+    - `vendor_invoices`  
+    - `vendor_payments`  
+    - `vendor_purchase_items`  
+    - `dropdown_options`  
+- Maintain all other existing functionalities without changes.  
+- Provide the complete and corrected code reflecting these updates.  
