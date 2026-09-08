@@ -2,26 +2,15 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { PaymentFarmerModal } from "@/components/layout/Payment_farmer_modal";
 import { supabase } from "@/lib/supabase";
-import { Button } from "@/components/ui/button";
 import { 
-  SyncIcon, EditIcon, SaveIcon, RemoveIcon, UpdateIcon,
-  SearchIcon, PaymentIcon, AddIcon, CollectPaymentIcon,
+  SyncIcon, EditIcon, SaveIcon, RemoveIcon, 
+  SearchIcon, PaymentIcon, CollectPaymentIcon,
 } from "../components/layout/Icons";
 
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent } from "@/components/ui/card";
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter
-} from "@/components/ui/dialog"
 
 function SearchableFarmerSelect({ options, value, onChange }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -122,22 +111,65 @@ export default function FarmerCycleP_L() {
   const handleToggleEditSave = async () => {
     if (isEditing) {
       try {
-        const updates = draftData.map(row => ({
-          id: row.id, 
-          start_date: row.start_date,
-          closing_date: row.closing_date,
-          revenue_collected: row.revenue_collected,
-          paid_to_farmer: row.paid_to_farmer,
-          remarks: row.remarks
-        }));
+        for (const row of draftData) {
+          // 1. Update cycle start and end dates on farmer_cycles table
+          const { error: cycleErr } = await supabase
+            .from('farmer_cycles')
+            .update({
+              start_date: row.start_date,
+              end_date: row.closing_date || null
+            })
+            .eq('id', row.id);
 
-        const { error } = await supabase.from('farmer_cycles').upsert(updates);
-        if (error) throw error;
-        
+          if (cycleErr) throw cycleErr;
+
+          // 2. Check if a payment record exists for this cycle to update collected/paid/remarks
+          const { data: existingPayments } = await supabase
+            .from('farmer_payments')
+            .select('id, farmer_id')
+            .eq('cycle_id', row.id);
+
+          if (existingPayments && existingPayments.length > 0) {
+            const { error: payErr } = await supabase
+              .from('farmer_payments')
+              .update({
+                received_after_sales: row.revenue_collected || 0,
+                paid_amount: row.paid_to_farmer || 0,
+                notes: row.remarks || null
+              })
+              .eq('id', existingPayments[0].id);
+
+            if (payErr) throw payErr;
+          } else if (row.revenue_collected > 0 || row.paid_to_farmer > 0 || row.remarks) {
+            // Get farmer_id from cycle table if creating new payment
+            const { data: cycleData } = await supabase
+              .from('farmer_cycles')
+              .select('farmer_id')
+              .eq('id', row.id)
+              .single();
+
+            if (cycleData?.farmer_id) {
+              const { error: payErr } = await supabase
+                .from('farmer_payments')
+                .insert({
+                  farmer_id: cycleData.farmer_id,
+                  cycle_id: row.id,
+                  received_after_sales: row.revenue_collected || 0,
+                  paid_amount: row.paid_to_farmer || 0,
+                  notes: row.remarks || null,
+                  date: row.closing_date || row.start_date || new Date().toISOString().split('T')[0]
+                });
+
+              if (payErr) throw payErr;
+            }
+          }
+        }
+
         await fetchData(); 
       } catch (error) {
-        console.error("Failed to save updates", error);
-        alert("Failed to save changes.");
+        console.error("Failed to save updates:", error);
+        alert("Failed to save changes: " + (error.message || "Unknown error"));
+        return;
       }
     } else {
       setDraftData(JSON.parse(JSON.stringify(data)));
@@ -155,13 +187,18 @@ export default function FarmerCycleP_L() {
         if (row.id === id) {
           const updatedRow = { ...row, [field]: formattedValue };
           
-          if ((field === "start_date" || field === "closing_date") && updatedRow.start_date && updatedRow.closing_date) {
-            const diffTime = Math.abs(new Date(updatedRow.closing_date) - new Date(updatedRow.start_date));
-            updatedRow.duration_days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          if ((field === "start_date" || field === "closing_date") && updatedRow.start_date) {
+            const endDateVal = updatedRow.closing_date ? new Date(updatedRow.closing_date) : new Date();
+            const startDateVal = new Date(updatedRow.start_date);
+            const diffTime = endDateVal - startDateVal;
+            updatedRow.duration_days = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
           }
 
           if (field === "revenue_collected" || field === "paid_to_farmer") {
-            updatedRow.net_p_and_l = Number(updatedRow.revenue_collected) - (Number(updatedRow.total_investment) + Number(updatedRow.paid_to_farmer));
+            const totalInv = Number(updatedRow.total_investment || 0);
+            const paid = Number(updatedRow.paid_to_farmer || 0);
+            const rev = Number(updatedRow.revenue_collected || 0);
+            updatedRow.net_p_and_l = (totalInv + paid) - rev;
           }
           return updatedRow;
         }
@@ -173,16 +210,23 @@ export default function FarmerCycleP_L() {
   const handleDeleteRow = async (id) => {
     if (!window.confirm(`Remove cycle record?`)) return;
     const { error } = await supabase.from('farmer_cycles').delete().eq('id', id);
-    if (!error) setDraftData((prev) => prev.filter((row) => row.id !== id));
+    if (!error) {
+      setDraftData((prev) => prev.filter((row) => row.id !== id));
+      setData((prev) => prev.filter((row) => row.id !== id));
+    } else {
+      alert("Error deleting record: " + error.message);
+    }
   };
 
   const activeDataList = isEditing ? draftData : data;
   const filteredData = useMemo(() => {
     return activeDataList.filter((row) => {
-      const nameMatch = activeSearch.name ? row.farmer_name.toLowerCase().includes(activeSearch.name.toLowerCase()) : true;
-      const rowDate = new Date(row.start_date);
-      const fromMatch = activeSearch.from ? rowDate >= new Date(activeSearch.from) : true;
-      const toMatch = activeSearch.to ? rowDate <= new Date(activeSearch.to) : true;
+      const nameMatch = activeSearch.name 
+        ? row.farmer_name?.toLowerCase().includes(activeSearch.name.toLowerCase()) 
+        : true;
+      const rowDate = row.start_date ? new Date(row.start_date) : null;
+      const fromMatch = activeSearch.from && rowDate ? rowDate >= new Date(activeSearch.from) : true;
+      const toMatch = activeSearch.to && rowDate ? rowDate <= new Date(activeSearch.to) : true;
       return nameMatch && fromMatch && toMatch;
     });
   }, [activeDataList, activeSearch]);
@@ -207,7 +251,7 @@ export default function FarmerCycleP_L() {
                 className="bg-cartBtn hover:bg-cartHoverBtn text-white"
                 animationClass="anim-bounce-click"
                 animationDuration={300}
-                onClick={() => console.log("Collecting payment...")}
+                onClick={() => setIsModalOpen(true)}
               />
             </div>
             <div className="flex items-center gap-1">
@@ -319,7 +363,7 @@ export default function FarmerCycleP_L() {
                     
                     {/* Timeline */}
                     <TableCell className="px-3 bg-blue-950/10">
-                      {isEditing ? <input type="date" value={row.start_date} onChange={(e) => handleDraftFieldChange(row.id, 'start_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.start_date}</span>}
+                      {isEditing ? <input type="date" value={row.start_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'start_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.start_date}</span>}
                     </TableCell>
                     <TableCell className="px-3 bg-blue-950/10">
                       {isEditing ? <input type="date" value={row.closing_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'closing_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.closing_date || "--"}</span>}
