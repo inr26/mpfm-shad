@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { supabase } from "@/lib/supabase"; // Ensure path matches your Supabase client setup
+import { supabase } from "@/lib/supabase"; 
 
 import { 
   SyncIcon, 
   AddIcon, 
-  CreateIcon, 
   EditIcon, 
   SaveIcon, 
   RemoveIcon, 
-  UpdateIcon,
   SearchIcon 
 } from "../components/layout/Icons";
+
+import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
+import { Button } from "@/components/ui/button";
 
 import {
   Table,
@@ -33,42 +31,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-
-// Dummy dataset for initial rendering and fallback
-const DUMMY_EXPENSES = [
-  { id: 'exp-1', date: "2026-08-16", category: "Transport", farmerName: "", description: "Delivery to farm", amount: 1500, remarks: "Paid in cash" },
-  { id: 'exp-2', date: "2026-08-15", category: "Utility", farmerName: "", description: "Electricity bill", amount: 2000, remarks: "" },
-  { id: 'exp-3', date: "2026-08-14", category: "Advance", farmerName: "Saikat Mia", description: "Advance for feed", amount: 5000, remarks: "Deducted next cycle" },
-];
-
-const DUMMY_CATEGORIES = [
-  "Rent",
-  "Utilities",
-  "Wages",
-  "Transport",
-  "Miscellaneous",
-  "Farmer-Specific",
-  "Advance"
-];
-
-const DUMMY_FARMERS = [
-  "John Doe",
-  "Jane Smith",
-  "Robert Johnson",
-  "Michael Brown",
-  "Emily Davis",
-  "David Chen",
-  "Saikat Mia"
-];
+import { Card } from "@/components/ui/card";
 
 export default function Expense() {
     const [lastUpdated, setLastUpdated] = useState("dd-mmm-yyyy");
@@ -90,15 +53,15 @@ export default function Expense() {
     };
 
     // Component States
-    const [expenses, setExpenses] = useState(DUMMY_EXPENSES);
+    const [expenses, setExpenses] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [editedExpenses, setEditedExpenses] = useState([]);
 
-    // Dropdown States (Initialized with Dummy Data)
-    const [categories, setCategories] = useState(DUMMY_CATEGORIES);
-    const [farmers, setFarmers] = useState(DUMMY_FARMERS);
+    // Master Dropdown States
+    const [categories, setCategories] = useState([]);
+    const [farmersList, setFarmersList] = useState([]); // Objects containing { id, name }
 
     // Search & Filter States
     const [searchCategory, setSearchCategory] = useState("");
@@ -116,94 +79,127 @@ export default function Expense() {
         remarks: ""
     });
 
-    // Fetch and Filter data from Supabase
+    // 1. Fetch Dropdown Options (Farmers & Categories)
+    const fetchMasterOptions = async () => {
+        try {
+            // Fetch Farmers from database
+            const { data: farmerData, error: farmerErr } = await supabase
+                .from('farmers')
+                .select('id, name')
+                .order('name', { ascending: true });
+            
+            if (farmerErr) throw farmerErr;
+            if (farmerData) setFarmersList(farmerData);
+
+            // Fetch Expense Categories from dropdown_options
+            const { data: catData, error: catErr } = await supabase
+                .from('dropdown_options')
+                .select('dropdown_value')
+                .eq('dropdown_category', 'Expense Category');
+
+            if (!catErr && catData && catData.length > 0) {
+                setCategories(catData.map(c => c.dropdown_value));
+            } else {
+                // Default fallback categories
+                setCategories(["Rent", "Utilities", "Wages", "Transport", "Miscellaneous", "Farmer-Specific", "Advance"]);
+            }
+        } catch (error) {
+            console.error("Error loading master options:", error.message);
+        }
+    };
+
+    // 2. Fetch and Filter Expenses from Supabase View
     const fetchExpenses = async () => {
         try {
-            if (supabase) {
-                // Initialize the base query
-                let query = supabase
-                    .from('expenses')
-                    .select('*')
-                    .order('date', { ascending: false });
+            let query = supabase
+                .from('view_expenses_detail')
+                .select('*')
+                .order('date', { ascending: false });
 
-                // Dynamically append filters if they exist
-                if (searchCategory) {
-                    query = query.eq('category', searchCategory);
-                }
-                if (searchFarmer) {
-                    query = query.eq('farmerName', searchFarmer);
-                }
-                if (searchFromDate) {
-                    query = query.gte('date', searchFromDate);
-                }
-                if (searchToDate) {
-                    query = query.lte('date', searchToDate);
-                }
+            if (searchCategory) {
+                query = query.eq('category', searchCategory);
+            }
+            if (searchFarmer) {
+                query = query.ilike('farmer_name', `%${searchFarmer}%`);
+            }
+            if (searchFromDate) {
+                query = query.gte('date', searchFromDate);
+            }
+            if (searchToDate) {
+                query = query.lte('date', searchToDate);
+            }
 
-                // Execute the query
-                const { data: expenseData, error } = await query;
-                if (error) throw error;
-                
-                if (expenseData) {
-                    setExpenses(expenseData);
-                }
-            } else {
-                // Fallback: Local filtering for DUMMY_EXPENSES if Supabase is not initialized
-                let filteredDummy = [...DUMMY_EXPENSES];
-                if (searchCategory) filteredDummy = filteredDummy.filter(e => e.category === searchCategory);
-                if (searchFarmer) filteredDummy = filteredDummy.filter(e => e.farmerName === searchFarmer);
-                if (searchFromDate) filteredDummy = filteredDummy.filter(e => new Date(e.date) >= new Date(searchFromDate));
-                if (searchToDate) filteredDummy = filteredDummy.filter(e => new Date(e.date) <= new Date(searchToDate));
-                setExpenses(filteredDummy);
+            const { data, error } = await query;
+            if (error) throw error;
+            
+            if (data) {
+                // Format mapped properties
+                const formatted = data.map(item => ({
+                    id: item.id,
+                    date: item.date,
+                    category: item.category,
+                    farmerId: item.farmer_id,
+                    farmerName: item.farmer_name || "",
+                    description: item.description || "",
+                    amount: item.amount,
+                    remarks: item.remarks || ""
+                }));
+                setExpenses(formatted);
             }
 
             handleUpdateDate();
         } catch (error) {
-            console.error('Error fetching data from Supabase:', error.message);
+            console.error('Error fetching expenses:', error.message);
         }
     };
 
     useEffect(() => {
+        fetchMasterOptions();
         fetchExpenses();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); 
+    }, []);
 
-    // 1. Sync Data
+    // Helper: Map farmer name string to farmer_id UUID
+    const getFarmerIdByName = (name) => {
+        if (!name) return null;
+        const match = farmersList.find(f => f.name.trim().toLowerCase() === name.trim().toLowerCase());
+        return match ? match.id : null;
+    };
+
+    // Sync Action
     const handleSync = (e) => {
         const btn = e.currentTarget;
         btn.classList.add('running');
         setTimeout(() => btn.classList.remove('running'), 1200);
-        console.log("Synchronizing expenses with Supabase...");
+        fetchMasterOptions();
         fetchExpenses();
     };
 
-    // 2. Add New Expense (Modal)
+    // Modal Input Handlers
     const handleModalInputChange = (e) => {
         const { name, value } = e.target;
         setNewExpense(prev => ({ ...prev, [name]: value }));
     };
 
+    // Create New Expense
     const handleSaveNewExpense = async (e) => {
         e.preventDefault();
         
-        const newExp = {
-            id: `exp-${Date.now()}`, 
+        const farmerId = getFarmerIdByName(newExpense.farmerName);
+
+        const payload = {
             date: newExpense.date,
             category: newExpense.category,
-            farmerName: newExpense.farmerName,
+            farmer_id: farmerId,
             description: newExpense.description,
             amount: parseFloat(newExpense.amount) || 0,
             remarks: newExpense.remarks
         };
 
         try {
-            if (supabase) {
-                // Supabase insert logic...
-            }
+            const { error } = await supabase.from('expenses').insert([payload]);
+            if (error) throw error;
             
-            setExpenses(prev => [newExp, ...prev]);
-            handleUpdateDate();
-            
+            await fetchExpenses();
             setNewExpense({ date: getTodayDate(), category: "", farmerName: "", description: "", amount: "", remarks: "" });
             setIsModalOpen(false);
         } catch (error) {
@@ -211,17 +207,26 @@ export default function Expense() {
         }
     };
 
-    // 3. Edit Existing Expenses
+    // Toggle Edit / Save Mode
     const toggleEditMode = async () => {
         if (isEditing) {
             setIsSaving(true);
             try {
-                if (supabase) {
-                    // Supabase upsert logic...
-                }
-                setExpenses(editedExpenses);
-                handleUpdateDate();
-                console.log("Successfully saved updated expense table to Supabase!");
+                // Upsert/Update edited rows back to the expenses base table
+                const updates = editedExpenses.map(item => ({
+                    id: item.id,
+                    date: item.date,
+                    category: item.category,
+                    farmer_id: getFarmerIdByName(item.farmerName),
+                    description: item.description,
+                    amount: parseFloat(item.amount) || 0,
+                    remarks: item.remarks
+                }));
+
+                const { error } = await supabase.from('expenses').upsert(updates);
+                if (error) throw error;
+
+                await fetchExpenses();
             } catch (err) {
                 console.error("Supabase update failed:", err.message);
             } finally {
@@ -237,15 +242,14 @@ export default function Expense() {
         setEditedExpenses(prev => prev.map(exp => exp.id === id ? { ...exp, [field]: value } : exp));
     };
 
-    // 4. Delete Expense Row
+    // Delete Row
     const handleDelete = async (id) => {
         try {
-            if (supabase) {
-                // Supabase delete logic...
-            }
+            const { error } = await supabase.from('expenses').delete().eq('id', id);
+            if (error) throw error;
+
             setEditedExpenses(prev => prev.filter(exp => exp.id !== id));
             setExpenses(prev => prev.filter(exp => exp.id !== id));
-            console.log(`Successfully deleted expense ID: ${id}`);
         } catch (error) {
             console.error("Failed to delete expense:", error.message);
         }
@@ -265,7 +269,7 @@ export default function Expense() {
         return `${yyyy}-${mm}-${dd}`;
     };
 
-    return  (
+    return (
         <div className="space-y-4 max-w-[98%] mx-auto">
             <div className="flex flex-col w-full items-center justify-between gap-4">
                 <div className="flex justify-between items-center w-full px-2">
@@ -297,7 +301,7 @@ export default function Expense() {
                         <AnimatedIconButton 
                             icon={isEditing ? SaveIcon : EditIcon} 
                             title={isEditing ? 'Save' : 'Edit'}
-                            variant={isEditing ? "default" : "default"}
+                            variant="default"
                             disabled={isSaving}
                             className={isEditing ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"}
                             animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
@@ -309,9 +313,8 @@ export default function Expense() {
 
                 {/* Filter / Search Bar */}
                 <Card className="w-full p-2">
-                    {/* The responsive layout here specifically stacks pairs nicely on mobile and strings them inline on desktop */}
                     <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
-                        {/* Searchable Category Dropdown using Datalist */}
+                        {/* Category Dropdown Filter */}
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
                             <input 
@@ -329,7 +332,7 @@ export default function Expense() {
                             </datalist>
                         </div>
                         
-                        {/* Searchable Farmer Dropdown using Datalist */}
+                        {/* Farmer Dropdown Filter */}
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-farmer" className="text-sm font-medium text-gray-600 mb-1">Farmer</label>
                             <input 
@@ -341,8 +344,8 @@ export default function Expense() {
                                 placeholder="All Farmers"
                             />
                             <datalist id="filter-farmer-options">
-                                {farmers.map((farmer, index) => (
-                                    <option key={index} value={farmer} />
+                                {farmersList.map((farmer) => (
+                                    <option key={farmer.id} value={farmer.name} />
                                 ))}
                             </datalist>
                         </div>
@@ -380,13 +383,13 @@ export default function Expense() {
                                 animationDuration={300}
                                 onClick={fetchExpenses}
                                 aria-label="Search"
-                                />                            
+                            />                            
                         </div>
                     </div>
                 </Card>
             </div>
             
-            {/* Table */}
+            {/* Expense Data Table */}
             <div className="mt-4 overflow-x-auto rounded-md">
                 <Table className="expense-table table-body">
                     <TableHeader className="bg-muted">
@@ -436,19 +439,56 @@ export default function Expense() {
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.category} onChange={(e) => handleRowChange(row.id, 'category', e.target.value)} /> : row.category}
+                                        {isEditing ? (
+                                            <input 
+                                                type="text" 
+                                                list="filter-category-options"
+                                                className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" 
+                                                value={row.category} 
+                                                onChange={(e) => handleRowChange(row.id, 'category', e.target.value)} 
+                                            />
+                                        ) : row.category}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.farmerName} onChange={(e) => handleRowChange(row.id, 'farmerName', e.target.value)} /> : row.farmerName}
+                                        {isEditing ? (
+                                            <input 
+                                                type="text" 
+                                                list="filter-farmer-options"
+                                                className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" 
+                                                value={row.farmerName} 
+                                                onChange={(e) => handleRowChange(row.id, 'farmerName', e.target.value)} 
+                                            />
+                                        ) : row.farmerName}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.description} onChange={(e) => handleRowChange(row.id, 'description', e.target.value)} /> : row.description}
+                                        {isEditing ? (
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" 
+                                                value={row.description} 
+                                                onChange={(e) => handleRowChange(row.id, 'description', e.target.value)} 
+                                            />
+                                        ) : row.description}
                                     </TableCell>
                                     <TableCell className="text-right font-medium">
-                                        {isEditing ? <input type="number" className="w-full text-right bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.amount} onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)} /> : `৳${row.amount}`}
+                                        {isEditing ? (
+                                            <input 
+                                                type="number" 
+                                                className="w-full text-right bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" 
+                                                value={row.amount} 
+                                                onChange={(e) => handleRowChange(row.id, 'amount', e.target.value)} 
+                                            />
+                                        ) : `৳${row.amount}`}
                                     </TableCell>
                                     <TableCell>
-                                        {isEditing ? <input type="text" className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" value={row.remarks} onChange={(e) => handleRowChange(row.id, 'remarks', e.target.value)} /> : row.remarks}
+                                        {isEditing ? (
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-transparent border-b focus:border-border hover:border-border/50 focus:outline-none px-1 py-0.5 transition-colors" 
+                                                value={row.remarks} 
+                                                onChange={(e) => handleRowChange(row.id, 'remarks', e.target.value)} 
+                                            />
+                                        ) : row.remarks}
                                     </TableCell>
                                 </TableRow>
                             ))
@@ -457,7 +497,7 @@ export default function Expense() {
                 </Table>
             </div>
             
-            {/* Modal */}
+            {/* Modal Dialog */}
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogContent>
                     <form onSubmit={handleSaveNewExpense}>
@@ -471,6 +511,7 @@ export default function Expense() {
                                 className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                                 value={newExpense.date} 
                                 onChange={handleModalInputChange} 
+                                required
                             />
                             
                             <input 
@@ -482,6 +523,7 @@ export default function Expense() {
                                 value={newExpense.category} 
                                 onChange={handleModalInputChange} 
                                 autoComplete="off"
+                                required
                             />
                             <datalist id="category-options">
                                 {categories.map((category, index) => (
@@ -500,8 +542,8 @@ export default function Expense() {
                                 autoComplete="off"
                             />
                             <datalist id="farmer-options">
-                                {farmers.map((farmer, index) => (
-                                    <option key={index} value={farmer} />
+                                {farmersList.map((farmer) => (
+                                    <option key={farmer.id} value={farmer.name} />
                                 ))}
                             </datalist>
 
@@ -531,7 +573,7 @@ export default function Expense() {
                                 onChange={handleModalInputChange} 
                             />
                         </DialogDescription>
-                        <DialogFooter className="flex flex-row justify-end">
+                        <DialogFooter className="flex flex-row justify-end gap-2">
                             <Button 
                                 type="button" 
                                 onClick={() => setIsModalOpen(false)}

@@ -190,6 +190,8 @@ export default function FarmerCycleP_L() {
   return (
     <div className="min-h-screen text-gray-100 p-2 font-sans">
       <div className="space-y-6 max-w-[98%] mx-auto pb-10">
+        
+        {/* Header Section */}
         <div className="flex justify-between items-center">
           <div className="flex flex-col text-white">
             <span className="text-xl sm:text-2xl font-bold tracking-tight">Farmer Cycle P&L</span>
@@ -209,7 +211,6 @@ export default function FarmerCycleP_L() {
               />
             </div>
             <div className="flex items-center gap-1">
-              
               <AnimatedIconButton icon={PaymentIcon} title="Make Payment" className="bg-okBtn hover:bg-okHoverBtn text-white" onClick={() => setIsModalOpen(true)} />
               <AnimatedIconButton 
                 icon={isEditing ? SaveIcon : EditIcon} 
@@ -221,99 +222,162 @@ export default function FarmerCycleP_L() {
           </div>
         </div>
 
+        {/* Filters */}
         <Card className="w-full bg-[#18181b] border border-gray-800 text-gray-100 shadow-md overflow-visible rounded-xl">
-          <CardContent className="p-2 items-center">
-            <div className="grid grid-cols-2 md:flex md:flex-row gap-2 items-end w-full">
-              <div className="flex flex-col w-full space-y-2 md:flex-1">
+          <CardContent className="p-3 items-center">
+            <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
+              <div className="flex flex-col w-full space-y-1.5 md:flex-1">
                 <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">Farmer Name</label>
                 <SearchableFarmerSelect options={uniqueFarmers} value={searchParams.name} onChange={(val) => setSearchParams((prev) => ({ ...prev, name: val }))} />
               </div>
-              <div className="flex flex-col w-full space-y-2 md:flex-1">
+              <div className="flex flex-col w-full space-y-1.5 md:flex-1">
                 <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">From Date</label>
-                <input type="date" className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white" value={searchParams.from} onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))} />
+                <input type="date" className="w-full px-3 py-1.5 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500/50" value={searchParams.from} onChange={(e) => setSearchParams((prev) => ({ ...prev, from: e.target.value }))} />
               </div>
-              <div className="flex flex-col w-full space-y-2 md:flex-1">
+              <div className="flex flex-col w-full space-y-1.5 md:flex-1">
                 <label className="text-xs text-gray-400 font-semibold tracking-wide uppercase">To Date</label>
-                <input type="date" className="w-full px-3 py-1 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white" value={searchParams.to} onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))} />
+                <input type="date" className="w-full px-3 py-1.5 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500/50" value={searchParams.to} onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))} />
               </div>
-              <AnimatedIconButton icon={SearchIcon} title="Search" className="bg-searchBtn hover:bg-searchHoverBtn text-black" size="icon" onClick={() => setActiveSearch(searchParams)} />
+              <div className="w-full md:w-auto">
+                <AnimatedIconButton icon={SearchIcon} title="Search" className="w-full bg-searchBtn hover:bg-searchHoverBtn text-black py-2.5" size="icon" onClick={() => setActiveSearch(searchParams)} />
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <div className="rounded-lg border border-gray-800 overflow-x-auto bg-[#18181b]">
-          <Table className="w-full text-sm whitespace-nowrap">
-            <TableHeader className="bg-muted border-b border-gray-800">
-              <TableRow className="border-b border-gray-800 hover:bg-transparent">
-                {isEditing && <TableHead className="w-[50px] border-r border-gray-700 text-center text-red-400">Remove</TableHead>}
-                <TableHead className="text-gray-300 font-medium">Cycle ID</TableHead>
-                <TableHead className="text-gray-300 font-medium">Farmer Name</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Start Date</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Closing Date</TableHead>
-                <TableHead className="text-gray-300 font-medium text-center">Duration (Days)</TableHead>
-                <TableHead className="text-gray-300 font-medium">Chicks</TableHead>
-                <TableHead className="text-gray-300 font-medium">Feed</TableHead>
-                <TableHead className="text-gray-300 font-medium">Medicine</TableHead>
-                <TableHead className="text-gray-300 font-medium">Supplies</TableHead>
-                <TableHead className="text-gray-300 font-medium">Farmer-Specific</TableHead>
-                <TableHead className="text-gray-300 font-medium">Total Investment</TableHead>
-                <TableHead className="text-gray-300 font-medium">Total Receivable</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Revenue Collected</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Paid to Farmer</TableHead>
-                <TableHead className="text-gray-300 font-medium">Net Profit & Loss</TableHead>
-                <TableHead className="text-gray-300 font-medium">Rolled Over Revenue</TableHead>
-                <TableHead className="text-gray-300 font-medium">Closing Mth Grp</TableHead>
-                <TableHead className="text-gray-300 font-medium bg-blue-950/30">Remarks</TableHead>
+        {/* Table Section */}
+        <div className="rounded-xl border border-gray-800 shadow-lg overflow-x-auto bg-[#18181b]">
+          <Table className="w-full text-sm whitespace-nowrap border-collapse">
+            <TableHeader className="bg-muted">
+              
+              {/* Row 1: High-Level Groupings */}
+              <TableRow className="h-10 border-b border-gray-700 hover:bg-transparent">
+                <TableHead colSpan={isEditing ? 3 : 2} className="border-r border-gray-700/60 text-center text-xs font-semibold uppercase text-gray-400 tracking-wider py-2">Record Info</TableHead>
+                <TableHead colSpan={3} className="border-r border-gray-700/60 text-center text-xs font-semibold uppercase text-gray-400 tracking-wider py-2">Cycle Timeline</TableHead>
+                <TableHead colSpan={10} className="border-r border-gray-700/60 text-center text-xs font-semibold uppercase text-gray-400 tracking-wider py-2">Cycle Investment & Cost (By Category)</TableHead>
+                <TableHead colSpan={5} className="border-r border-gray-700/60 text-center text-xs font-semibold uppercase text-gray-400 tracking-wider py-2">Profit/Loss p/cycle</TableHead>
+                <TableHead colSpan={2} className="text-center text-xs font-semibold uppercase text-gray-400 tracking-wider py-2">Meta</TableHead>
+              </TableRow>
+              
+              {/* Row 2: Parent Category Headers */}
+              <TableRow className="bg-[#27272a] border-b border-gray-700 hover:bg-transparent text-xs">
+                {isEditing && <TableHead rowSpan={2} className="w-[50px] border-r border-gray-700/60 text-center text-red-400 font-medium px-2">Remove</TableHead>}
+                <TableHead rowSpan={2} className="text-gray-300 font-medium px-3 border-r border-gray-700/30">Cycle ID</TableHead>
+                <TableHead rowSpan={2} className="border-r border-gray-700/60 text-gray-300 font-medium px-4">Farmer Name</TableHead>
+                
+                <TableHead rowSpan={2} className="text-gray-300 font-medium px-3 bg-blue-950/20">Start Date</TableHead>
+                <TableHead rowSpan={2} className="text-gray-300 font-medium px-3 bg-blue-950/20">Closing Date</TableHead>
+                <TableHead rowSpan={2} className="border-r border-gray-700/60 text-center text-gray-300 font-medium px-3">Duration (Days)</TableHead>
+                
+                <TableHead colSpan={2} className="border-r border-gray-700/30 text-center text-gray-200 font-semibold px-2 py-1 bg-gray-800/40">Chicks</TableHead>
+                <TableHead colSpan={2} className="border-r border-gray-700/30 text-center text-gray-200 font-semibold px-2 py-1 bg-gray-800/40">Feed</TableHead>
+                <TableHead colSpan={2} className="border-r border-gray-700/30 text-center text-gray-200 font-semibold px-2 py-1 bg-gray-800/40">Medicine</TableHead>
+                <TableHead colSpan={2} className="border-r border-gray-700/30 text-center text-gray-200 font-semibold px-2 py-1 bg-gray-800/40">Supplies</TableHead>
+
+                <TableHead rowSpan={2} className="text-right text-gray-300 font-medium px-3 border-r border-gray-700/30">Farmer-Specific</TableHead>
+                <TableHead rowSpan={2} className="border-r border-gray-700/60 text-right text-gray-100 font-bold px-3 bg-gray-800/60">Total Investment</TableHead>
+                
+                <TableHead rowSpan={2} className="text-right text-gray-300 font-medium px-3">Total Receivable</TableHead>
+                <TableHead rowSpan={2} className="text-right text-blue-300 font-medium px-3 bg-blue-950/20">Revenue Collected</TableHead>
+                <TableHead rowSpan={2} className="text-right text-blue-300 font-medium px-3 bg-blue-950/20">Paid to Farmer</TableHead>
+                <TableHead rowSpan={2} className="text-right text-gray-100 font-bold px-3">Net Profit & Loss</TableHead>
+                <TableHead rowSpan={2} className="border-r border-gray-700/60 text-right text-gray-300 font-medium px-3">Rolled Over Revenue</TableHead>
+                
+                <TableHead rowSpan={2} className="text-gray-300 font-medium px-3">Closing Mth Grp</TableHead>
+                <TableHead rowSpan={2} className="text-gray-300 font-medium px-4 bg-blue-950/20">Remarks</TableHead>
+              </TableRow>
+
+              {/* Row 3: Sub-Headers (Invested / Receivable) */}
+              <TableRow className="bg-[#212124] border-b border-gray-700 hover:bg-transparent text-[11px]">
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/20">Invested</TableHead>
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/40">Receivable</TableHead>
+                
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/20">Invested</TableHead>
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/40">Receivable</TableHead>
+
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/20">Invested</TableHead>
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/40">Receivable</TableHead>
+
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/20">Invested</TableHead>
+                <TableHead className="text-right text-white font-normal px-2 py-1 border-r border-gray-700/40">Receivable</TableHead>
               </TableRow>
             </TableHeader>
+            
             <TableBody>
               {filteredData.length > 0 ? (
                 filteredData.map((row) => (
-                  <TableRow key={row.id} className="border-b border-gray-800 hover:bg-[#27272a]/50">
+                  <TableRow key={row.id} className="border-b border-gray-800/60 hover:bg-[#27272a]/50 transition-colors">
+                    
+                    {/* Record Info */}
                     {isEditing && (
-                      <TableCell className="w-[50px] text-center">
-                        <AnimatedIconButton icon={RemoveIcon} variant="destructive" className="!bg-red-600 hover:!bg-red-500 text-white h-7 w-7 p-0 rounded mx-auto" size="icon" onClick={() => handleDeleteRow(row.id)} />
+                      <TableCell className="text-center px-2 border-r border-gray-800/60">
+                        <AnimatedIconButton icon={RemoveIcon} variant="destructive" className="!bg-red-600/80 hover:!bg-red-500 text-white h-7 w-7 p-0 rounded mx-auto" size="icon" onClick={() => handleDeleteRow(row.id)} />
                       </TableCell>
                     )}
-                    <TableCell className="font-mono text-xs text-blue-400">{row.cycle_id}</TableCell>
-                    <TableCell className="font-medium text-gray-200">{row.farmer_name}</TableCell>
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? <input type="date" value={row.start_date} onChange={(e) => handleDraftFieldChange(row.id, 'start_date', e.target.value)} className="px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700" /> : row.start_date}
+                    <TableCell className="font-mono text-xs text-blue-400/90 px-3">{row.cycle_id}</TableCell>
+                    <TableCell className="font-medium text-gray-200 border-r border-gray-800/60 px-4">{row.farmer_name}</TableCell>
+                    
+                    {/* Timeline */}
+                    <TableCell className="px-3 bg-blue-950/10">
+                      {isEditing ? <input type="date" value={row.start_date} onChange={(e) => handleDraftFieldChange(row.id, 'start_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.start_date}</span>}
                     </TableCell>
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? <input type="date" value={row.closing_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'closing_date', e.target.value)} className="px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700" /> : row.closing_date}
+                    <TableCell className="px-3 bg-blue-950/10">
+                      {isEditing ? <input type="date" value={row.closing_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'closing_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.closing_date || "--"}</span>}
                     </TableCell>
-                    <TableCell className="text-center font-mono">{row.duration_days}</TableCell>
-                    <TableCell>৳ {Number(row.chicks_investment).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.feed_investment).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.medicine_investment).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.supplies_investment).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.farmer_specific).toLocaleString()}</TableCell>
-                    <TableCell className="font-semibold">৳ {Number(row.total_investment).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.total_receivable).toLocaleString()}</TableCell>
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? <input type="number" value={row.revenue_collected} onChange={(e) => handleDraftFieldChange(row.id, 'revenue_collected', e.target.value)} className="w-28 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700" /> : `৳ ${Number(row.revenue_collected).toLocaleString()}`}
+                    <TableCell className="text-center font-mono text-gray-400 border-r border-gray-800/60 px-3">{row.duration_days}</TableCell>
+                    
+                    {/* Chicks */}
+                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.chicks_investment || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.chicks_receivable || 0).toLocaleString()}</TableCell>
+
+                    {/* Feed */}
+                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.feed_investment || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.feed_receivable || 0).toLocaleString()}</TableCell>
+
+                    {/* Medicine */}
+                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.medicine_investment || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.medicine_receivable || 0).toLocaleString()}</TableCell>
+
+                    {/* Supplies */}
+                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.supplies_investment || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.supplies_receivable || 0).toLocaleString()}</TableCell>
+
+                    {/* Investment Summary */}
+                    <TableCell className="text-right text-gray-300 px-3 border-r border-gray-800/40">৳ {Number(row.farmer_specific || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-semibold text-gray-100 bg-gray-800/20 border-r border-gray-800/60 px-3">৳ {Number(row.total_investment || 0).toLocaleString()}</TableCell>
+                    
+                    {/* Financials */}
+                    <TableCell className="text-right text-gray-300 px-3">৳ {Number(row.total_receivable || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right px-3 bg-blue-950/10">
+                      {isEditing ? <input type="number" value={row.revenue_collected} onChange={(e) => handleDraftFieldChange(row.id, 'revenue_collected', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.revenue_collected || 0).toLocaleString()}</span>}
                     </TableCell>
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? <input type="number" value={row.paid_to_farmer} onChange={(e) => handleDraftFieldChange(row.id, 'paid_to_farmer', e.target.value)} className="w-28 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700" /> : `৳ ${Number(row.paid_to_farmer).toLocaleString()}`}
+                    <TableCell className="text-right px-3 bg-blue-950/10">
+                      {isEditing ? <input type="number" value={row.paid_to_farmer} onChange={(e) => handleDraftFieldChange(row.id, 'paid_to_farmer', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.paid_to_farmer || 0).toLocaleString()}</span>}
                     </TableCell>
-                    <TableCell className={`font-semibold ${row.net_p_and_l >= 0 ? "text-green-400" : "text-red-400"}`}>৳ {Number(row.net_p_and_l).toLocaleString()}</TableCell>
-                    <TableCell>৳ {Number(row.rolled_over_revenue).toLocaleString()}</TableCell>
-                    <TableCell>{row.closing_mth_grp}</TableCell>
-                    <TableCell className="bg-blue-950/10">
-                      {isEditing ? <input type="text" value={row.remarks || ""} onChange={(e) => handleDraftFieldChange(row.id, 'remarks', e.target.value)} className="w-44 px-2 py-1 text-xs rounded bg-[#09090b] border border-gray-700" /> : <span className="text-gray-400 italic text-xs">{row.remarks || "--"}</span>}
+                    <TableCell className={`text-right font-semibold px-3 ${row.net_p_and_l > 0 ? "text-emerald-400" : row.net_p_and_l < 0 ? "text-red-400" : "text-gray-300"}`}>
+                      ৳ {Number(row.net_p_and_l || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/60 px-3">৳ {Number(row.rolled_over_revenue || 0).toLocaleString()}</TableCell>
+                    
+                    {/* Meta */}
+                    <TableCell className="text-gray-400 px-3">{row.closing_mth_grp || "--"}</TableCell>
+                    <TableCell className="px-4 bg-blue-950/10">
+                      {isEditing ? <input type="text" value={row.remarks || ""} onChange={(e) => handleDraftFieldChange(row.id, 'remarks', e.target.value)} className="w-full min-w-[140px] px-2 py-0.5 text-left text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" placeholder="Notes..." /> : <span className="text-gray-500 italic text-xs truncate block max-w-[180px]">{row.remarks || "--"}</span>}
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={19} className="text-center py-10 text-gray-500">No matching records found.</TableCell>
+                  <TableCell colSpan={isEditing ? 23 : 22} className="text-center py-12 text-gray-500 text-sm">
+                    No cycle records found matching your filters.
+                  </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </div>
       </div>
+      
       <PaymentFarmerModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} farmers={uniqueFarmers} cycleIds={uniqueCycleIds} />
     </div>
   );
