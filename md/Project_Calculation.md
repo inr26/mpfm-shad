@@ -249,3 +249,11 @@ This page is for creating an entry.
 - Use the attached schema `.md` files to align the data structures and relationships accurately with the Supabase configuration.  
 - Implement full corrections for both relevant `.jsx` files, ensuring consistent and accurate integration with Supabase.  
 - Confirm that all other existing functions remain operational without changes.  
+
+
+
+
+- Given both the dashboard and Supabase schema, establish connections to all required tables for the dashboard page to ensure seamless data integration.
+- Implement a KPI card displaying the most frequently returned products by customers, providing clear visual representation of return trends.
+- Include an additional KPI card at the bottom highlighting the most frequently returned products by shop, offering comparative insights.
+- Deliver a fully corrected, updated, and professional-quality dashboard code that incorporates these enhancements while maintaining optimal performance and design standards.

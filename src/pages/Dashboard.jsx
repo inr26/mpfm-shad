@@ -11,32 +11,17 @@ import {
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   Area, AreaChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, 
-  PieChart, Pie, Cell, Legend, BarChart, Bar 
+  PieChart, Pie, Cell, Legend
 } from "recharts";
 import { 
   TrendingUp, CreditCard, DollarSign, Users, Package, Activity,
   Trophy, AlertTriangle, ChevronRight, Plus, ShoppingCart,
   ArrowUpRight, ArrowDownRight, CalendarDays, ShoppingBag,
-  Percent, Receipt, BarChart3, ArrowRight, Wallet
+  Percent, Receipt, BarChart3, ArrowRight, Wallet, RefreshCcw
 } from "lucide-react";
 import { DashboardIcon } from "@/components/layout/SvgIcons";
 
-
-import { 
-  SyncIcon, 
-  AddIcon, 
-  CreateIcon, 
-  EditIcon, 
-  SaveIcon, 
-  RemoveIcon, 
-  UpdateIcon,
-  SearchIcon,
-  GoToIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-  PaymentIcon,
-  CollectPaymentIcon
-} from "../components/layout/Icons";
+import { SyncIcon } from "../components/layout/Icons";
 
 // ==========================================
 // 1. UTILITY FUNCTIONS (Outside Component)
@@ -157,6 +142,9 @@ const useDashboardData = (dateRange) => {
   const [topFarmers, setTopFarmers] = useState([]);
   const [topSellingItems, setTopSellingItems] = useState([]);
   const [inventoryAlerts, setInventoryAlerts] = useState([]);
+  const [topCustomerReturn, setTopCustomerReturn] = useState({ name: 'No Returns', qty: 0 });
+  const [topShopReturn, setTopShopReturn] = useState({ name: 'No Returns', qty: 0 });
+  
   const [lastUpdated, setLastUpdated] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -210,7 +198,6 @@ const useDashboardData = (dateRange) => {
       if (tData[m]) tData[m].revenue += Number(s.grand_total || 0);
     });
 
-    // Combine vendor purchases and general expenses for trend expense line
     vendorData?.forEach(v => {
       const d = new Date(v.date);
       const m = getMonthYearKey(d);
@@ -224,6 +211,21 @@ const useDashboardData = (dateRange) => {
     });
 
     return Object.values(tData);
+  };
+
+  const processTopReturn = (data) => {
+    if (!data || data.length === 0) return { name: 'No Returns', qty: 0 };
+    const map = {};
+    data.forEach(row => {
+      const name = row.products?.item_name || 'Unknown Item';
+      const qty = Number(row.qty_returned || 0) + Number(row.bonus_qty_returned || 0);
+      map[name] = (map[name] || 0) + qty;
+    });
+    
+    const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    return sorted.length > 0 && sorted[0][1] > 0 
+      ? { name: sorted[0][0], qty: sorted[0][1] } 
+      : { name: 'No Returns', qty: 0 };
   };
 
   const fetchDashboardData = useCallback(async () => {
@@ -248,7 +250,7 @@ const useDashboardData = (dateRange) => {
           .gte('date', start)
           .lte('date', end),
         supabase
-          .from('expenses') // Fetching general expenses
+          .from('expenses')
           .select('date, amount')
           .gte('date', start)
           .lte('date', end),
@@ -266,6 +268,16 @@ const useDashboardData = (dateRange) => {
         supabase
           .from('farmers')
           .select('id', { count: 'exact', head: true }),
+        supabase
+          .from('farmer_return_items')
+          .select('qty_returned, products(item_name), farmer_returns!inner(return_date)')
+          .gte('farmer_returns.return_date', start)
+          .lte('farmer_returns.return_date', end),
+        supabase
+          .from('vendor_return_items')
+          .select('qty_returned, bonus_qty_returned, products(item_name), vendor_returns!inner(return_date)')
+          .gte('vendor_returns.return_date', start)
+          .lte('vendor_returns.return_date', end)
       ];
 
       // Parallel fetch for PREVIOUS period (trend indicators)
@@ -288,20 +300,15 @@ const useDashboardData = (dateRange) => {
       ];
 
       const [
-        [salesRes, vendorRes, expenseRes, ledgerRes, invRes, farmersRes],
+        [salesRes, vendorRes, expenseRes, ledgerRes, invRes, farmersRes, farmerReturnsRes, vendorReturnsRes],
         [prevSalesRes, prevVendorRes, prevExpenseRes]
       ] = await Promise.all([
         Promise.all(currentPromises),
         Promise.all(prevPromises)
       ]);
 
-      // Handle errors (allow expenses to fail gracefully if table is missing initially)
       if (salesRes.error) throw new Error(`Sales: ${salesRes.error.message}`);
       if (vendorRes.error) throw new Error(`Vendor: ${vendorRes.error.message}`);
-      if (expenseRes.error) console.warn('General Expenses fetch warning:', expenseRes.error);
-      if (ledgerRes.error) console.warn('Ledger fetch warning:', ledgerRes.error);
-      if (invRes.error) console.warn('Inventory fetch warning:', invRes.error);
-      if (farmersRes.error) console.warn('Farmers count warning:', farmersRes.error);
 
       // Calculate Current KPIs
       const currentKpis = calculateKpis(salesRes.data, vendorRes.data, expenseRes.data || []);
@@ -347,6 +354,10 @@ const useDashboardData = (dateRange) => {
       // Calculate Trends
       setTrendData(calculateTrends(salesRes.data, vendorRes.data, expenseRes.data || [], dateRange));
 
+      // Calculate Returns KPIs
+      setTopCustomerReturn(processTopReturn(farmerReturnsRes.data));
+      setTopShopReturn(processTopReturn(vendorReturnsRes.data));
+
       // Top Farmers
       const fMap = {};
       salesRes.data?.forEach(s => {
@@ -371,11 +382,9 @@ const useDashboardData = (dateRange) => {
         const itemMap = {};
         
         ledgerRes.data.forEach(item => {
-          // Category aggregation
           const cat = item.Category || 'Others';
           catMap[cat] = (catMap[cat] || 0) + Number(item['Sub-Total'] || 0);
 
-          // Top items aggregation (defensive check for column existence)
           if (item.item_name) {
             const key = `${item.item_name}|${item.Category || 'Others'}`;
             if (!itemMap[key]) {
@@ -404,7 +413,6 @@ const useDashboardData = (dateRange) => {
         );
       }
 
-      // Inventory Alerts
       if (invRes.data) {
         setInventoryAlerts(invRes.data);
       }
@@ -423,7 +431,7 @@ const useDashboardData = (dateRange) => {
 
   return {
     kpis, metrics, trendData, categoryData, topFarmers, 
-    topSellingItems, inventoryAlerts,
+    topSellingItems, inventoryAlerts, topCustomerReturn, topShopReturn,
     lastUpdated, loading, error, refetch: fetchDashboardData
   };
 };
@@ -527,28 +535,6 @@ const EmptyChartState = ({ message }) => (
   </div>
 );
 
-// const KpiCard = ({ title, value, subtitle, icon: Icon, iconColor, borderColor, trend, onClick, loading }) => {
-//   if (loading) return <SkeletonCard />;
-  
-//   return (
-//     <Card 
-//       className={`border-l-4 shadow-sm hover:shadow-md transition-all cursor-pointer group ${borderColor}`}
-//       onClick={onClick}
-//     >
-//       <CardHeader className="flex flex-row items-center justify-between pb-2">
-//         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-//         <Icon className={`h-4 w-4 ${iconColor}`} />
-//       </CardHeader>
-//       <CardContent>
-//         <div className="text-2xl font-bold">{value}</div>
-//         {trend}
-//         <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
-//       </CardContent>
-//     </Card>
-//   );
-// };
-
-
 const KpiCard = ({ title, value, subtitle, icon: Icon, iconColor, borderColor, trend, onClick, loading }) => {
   if (loading) return <SkeletonCard />;
   
@@ -581,18 +567,16 @@ export default function Dashboard() {
   
   const {
     kpis, metrics, trendData, categoryData, topFarmers, 
-    topSellingItems, inventoryAlerts,
+    topSellingItems, inventoryAlerts, topCustomerReturn, topShopReturn,
     lastUpdated, loading, error, refetch
   } = useDashboardData(dateRange);
 
-  // Show error toast
   useEffect(() => {
     if (error) {
       setToast({ message: error, type: 'error' });
     }
   }, [error]);
 
-  // Memoized values
   const totalCategoryValue = useMemo(() => 
     categoryData.reduce((sum, item) => sum + item.value, 0),
   [categoryData]);
@@ -621,7 +605,6 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 pb-10">
       
-      {/* Toast Notification */}
       {toast && (
         <Toast 
           message={toast.message} 
@@ -670,7 +653,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* --- KPI CARDS ROW 1: Financial Overview (Updated to 5 Columns) --- */}
+      {/* --- KPI CARDS ROW 1: Financial Overview --- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <KpiCard
           title="Total Sales Value"
@@ -1137,6 +1120,29 @@ export default function Dashboard() {
           </button>
         </CardFooter>
       </Card>
+
+      {/* --- KPI CARDS ROW 3: Return Insights --- */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
+        <KpiCard
+          title="Most Returned by Customers"
+          value={topCustomerReturn.name}
+          subtitle={topCustomerReturn.qty > 0 ? `${formatNumber(topCustomerReturn.qty)} units returned in period` : "No returns"}
+          icon={RefreshCcw}
+          iconColor="text-rose-500"
+          borderColor="border-l-rose-500"
+          loading={loading}
+        />
+        <KpiCard
+          title="Most Returned to Shop (Vendors)"
+          value={topShopReturn.name}
+          subtitle={topShopReturn.qty > 0 ? `${formatNumber(topShopReturn.qty)} units returned in period` : "No returns"}
+          icon={RefreshCcw}
+          iconColor="text-indigo-500"
+          borderColor="border-l-indigo-500"
+          loading={loading}
+        />
+      </div>
+
     </div>
   );
 }
