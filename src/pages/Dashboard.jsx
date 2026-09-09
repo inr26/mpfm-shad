@@ -11,17 +11,32 @@ import {
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { 
   Area, AreaChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, 
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell, Legend, BarChart, Bar 
 } from "recharts";
 import { 
   TrendingUp, CreditCard, DollarSign, Users, Package, Activity,
   Trophy, AlertTriangle, ChevronRight, Plus, ShoppingCart,
   ArrowUpRight, ArrowDownRight, CalendarDays, ShoppingBag,
-  Percent, Receipt, BarChart3, ArrowRight, Wallet, RefreshCcw
+  Percent, Receipt, BarChart3, ArrowRight, Wallet, RotateCcw
 } from "lucide-react";
 import { DashboardIcon } from "@/components/layout/SvgIcons";
 
-import { SyncIcon } from "../components/layout/Icons";
+
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+  PaymentIcon,
+  CollectPaymentIcon
+} from "../components/layout/Icons";
 
 // ==========================================
 // 1. UTILITY FUNCTIONS (Outside Component)
@@ -142,9 +157,8 @@ const useDashboardData = (dateRange) => {
   const [topFarmers, setTopFarmers] = useState([]);
   const [topSellingItems, setTopSellingItems] = useState([]);
   const [inventoryAlerts, setInventoryAlerts] = useState([]);
-  const [topCustomerReturn, setTopCustomerReturn] = useState({ name: 'No Returns', qty: 0 });
-  const [topShopReturn, setTopShopReturn] = useState({ name: 'No Returns', qty: 0 });
-  
+  const [topCustomerReturns, setTopCustomerReturns] = useState([]);
+  const [topShopReturns, setTopShopReturns] = useState([]);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -213,21 +227,6 @@ const useDashboardData = (dateRange) => {
     return Object.values(tData);
   };
 
-  const processTopReturn = (data) => {
-    if (!data || data.length === 0) return { name: 'No Returns', qty: 0 };
-    const map = {};
-    data.forEach(row => {
-      const name = row.products?.item_name || 'Unknown Item';
-      const qty = Number(row.qty_returned || 0) + Number(row.bonus_qty_returned || 0);
-      map[name] = (map[name] || 0) + qty;
-    });
-    
-    const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
-    return sorted.length > 0 && sorted[0][1] > 0 
-      ? { name: sorted[0][0], qty: sorted[0][1] } 
-      : { name: 'No Returns', qty: 0 };
-  };
-
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -237,7 +236,7 @@ const useDashboardData = (dateRange) => {
     const { start: prevStart, end: prevEnd } = bounds.previous;
 
     try {
-      // Parallel fetch for CURRENT period
+      // Parallel fetch for CURRENT period including returns tables/views
       const currentPromises = [
         supabase
           .from('sales_invoices')
@@ -269,15 +268,15 @@ const useDashboardData = (dateRange) => {
           .from('farmers')
           .select('id', { count: 'exact', head: true }),
         supabase
-          .from('farmer_return_items')
-          .select('qty_returned, products(item_name), farmer_returns!inner(return_date)')
-          .gte('farmer_returns.return_date', start)
-          .lte('farmer_returns.return_date', end),
+          .from('view_farmer_returns_detail')
+          .select('"ProductName", "ReturnedQuantity", "Date"')
+          .gte('Date', start)
+          .lte('Date', end),
         supabase
-          .from('vendor_return_items')
-          .select('qty_returned, bonus_qty_returned, products(item_name), vendor_returns!inner(return_date)')
-          .gte('vendor_returns.return_date', start)
-          .lte('vendor_returns.return_date', end)
+          .from('view_vendor_returns_detail')
+          .select('"ProductName", "ReturnedQuantity", "Date"')
+          .gte('Date', start)
+          .lte('Date', end),
       ];
 
       // Parallel fetch for PREVIOUS period (trend indicators)
@@ -309,6 +308,12 @@ const useDashboardData = (dateRange) => {
 
       if (salesRes.error) throw new Error(`Sales: ${salesRes.error.message}`);
       if (vendorRes.error) throw new Error(`Vendor: ${vendorRes.error.message}`);
+      if (expenseRes.error) console.warn('General Expenses fetch warning:', expenseRes.error);
+      if (ledgerRes.error) console.warn('Ledger fetch warning:', ledgerRes.error);
+      if (invRes.error) console.warn('Inventory fetch warning:', invRes.error);
+      if (farmersRes.error) console.warn('Farmers count warning:', farmersRes.error);
+      if (farmerReturnsRes.error) console.warn('Farmer returns fetch warning:', farmerReturnsRes.error);
+      if (vendorReturnsRes.error) console.warn('Vendor returns fetch warning:', vendorReturnsRes.error);
 
       // Calculate Current KPIs
       const currentKpis = calculateKpis(salesRes.data, vendorRes.data, expenseRes.data || []);
@@ -353,10 +358,6 @@ const useDashboardData = (dateRange) => {
 
       // Calculate Trends
       setTrendData(calculateTrends(salesRes.data, vendorRes.data, expenseRes.data || [], dateRange));
-
-      // Calculate Returns KPIs
-      setTopCustomerReturn(processTopReturn(farmerReturnsRes.data));
-      setTopShopReturn(processTopReturn(vendorReturnsRes.data));
 
       // Top Farmers
       const fMap = {};
@@ -413,8 +414,41 @@ const useDashboardData = (dateRange) => {
         );
       }
 
+      // Inventory Alerts
       if (invRes.data) {
         setInventoryAlerts(invRes.data);
+      }
+
+      // Top Customer Returns (Top 5)
+      if (farmerReturnsRes.data) {
+        const custReturnMap = {};
+        farmerReturnsRes.data.forEach(item => {
+          const name = item.ProductName;
+          if (name) {
+            custReturnMap[name] = (custReturnMap[name] || 0) + Number(item.ReturnedQuantity || 0);
+          }
+        });
+        const sortedCustReturns = Object.entries(custReturnMap)
+          .map(([product_name, qty]) => ({ product_name, qty }))
+          .sort((a, b) => b.qty - a.qty)
+          .slice(0, 5);
+        setTopCustomerReturns(sortedCustReturns);
+      }
+
+      // Top Shop Returns (Top 5)
+      if (vendorReturnsRes.data) {
+        const shopReturnMap = {};
+        vendorReturnsRes.data.forEach(item => {
+          const name = item.ProductName;
+          if (name) {
+            shopReturnMap[name] = (shopReturnMap[name] || 0) + Number(item.ReturnedQuantity || 0);
+          }
+        });
+        const sortedShopReturns = Object.entries(shopReturnMap)
+          .map(([product_name, qty]) => ({ product_name, qty }))
+          .sort((a, b) => b.qty - a.qty)
+          .slice(0, 5);
+        setTopShopReturns(sortedShopReturns);
       }
 
       setLastUpdated(new Date());
@@ -431,7 +465,7 @@ const useDashboardData = (dateRange) => {
 
   return {
     kpis, metrics, trendData, categoryData, topFarmers, 
-    topSellingItems, inventoryAlerts, topCustomerReturn, topShopReturn,
+    topSellingItems, inventoryAlerts, topCustomerReturns, topShopReturns,
     lastUpdated, loading, error, refetch: fetchDashboardData
   };
 };
@@ -567,7 +601,7 @@ export default function Dashboard() {
   
   const {
     kpis, metrics, trendData, categoryData, topFarmers, 
-    topSellingItems, inventoryAlerts, topCustomerReturn, topShopReturn,
+    topSellingItems, inventoryAlerts, topCustomerReturns, topShopReturns,
     lastUpdated, loading, error, refetch
   } = useDashboardData(dateRange);
 
@@ -605,6 +639,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 pb-10">
       
+      {/* Toast Notification */}
       {toast && (
         <Toast 
           message={toast.message} 
@@ -625,16 +660,16 @@ export default function Dashboard() {
           </span>
         </div>
         
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex justify-end flex-wrap items-center gap-2">
           <button 
-            onClick={() => navigate('/sales/new')}
+            onClick={() => navigate('/pos')}
             className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
           >
             <Plus className="h-4 w-4" />
             POS
           </button>
           <button 
-            onClick={() => navigate('/purchases/new')}
+            onClick={() => navigate('/purchase_entry')}
             className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
           >
             <ShoppingCart className="h-4 w-4" />
@@ -654,7 +689,7 @@ export default function Dashboard() {
       </div>
 
       {/* --- KPI CARDS ROW 1: Financial Overview --- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 md:grid-cols-5 gap-4">
         <KpiCard
           title="Total Sales Value"
           value={formatCurrency(kpis.revenue)}
@@ -714,7 +749,7 @@ export default function Dashboard() {
       </div>
 
       {/* --- KPI CARDS ROW 2: Operational Metrics --- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 md:grid-cols-4 gap-4">
         <KpiCard
           title="Active Farmers"
           value={formatNumber(metrics.activeFarmers)}
@@ -863,7 +898,7 @@ export default function Dashboard() {
       </div>
 
       {/* --- TABLES ROW 1: Farmers & Inventory --- */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 md:grid-cols-2  gap-6">
         
         {/* Top 5 Farmers Table */}
         <Card className="shadow-sm p-2">
@@ -921,9 +956,9 @@ export default function Dashboard() {
               </TableBody>
             </Table>
           </CardContent>
-          <CardFooter className="border-t bg-muted/30 px-6 py-3">
+          <CardFooter className="border-t bg-muted/30 px-6 py-3 justify-end">
             <button 
-              onClick={() => navigate('/farmers')}
+              onClick={() => navigate('/farmer_list')}
               className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
             >
               View All Farmers <ChevronRight className="h-3 w-3" />
@@ -1001,7 +1036,7 @@ export default function Dashboard() {
               </TableBody>
             </Table>
           </CardContent>
-          <CardFooter className="border-t bg-muted/30 px-6 py-3">
+          <CardFooter className="border-t bg-muted/30 px-6 py-3 justify-end">
             <button 
               onClick={() => navigate('/inventory')}
               className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
@@ -1113,7 +1148,7 @@ export default function Dashboard() {
             {topSellingItems.length > 0 && `Showing top ${topSellingItems.length} items by revenue`}
           </span>
           <button 
-            onClick={() => navigate('/products')}
+            onClick={() => navigate('/inventory')}
             className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
           >
             View All Products <ArrowRight className="h-3 w-3" />
@@ -1121,28 +1156,136 @@ export default function Dashboard() {
         </CardFooter>
       </Card>
 
-      {/* --- KPI CARDS ROW 3: Return Insights --- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4">
-        <KpiCard
-          title="Most Returned by Customers"
-          value={topCustomerReturn.name}
-          subtitle={topCustomerReturn.qty > 0 ? `${formatNumber(topCustomerReturn.qty)} units returned in period` : "No returns"}
-          icon={RefreshCcw}
-          iconColor="text-rose-500"
-          borderColor="border-l-rose-500"
-          loading={loading}
-        />
-        <KpiCard
-          title="Most Returned to Shop (Vendors)"
-          value={topShopReturn.name}
-          subtitle={topShopReturn.qty > 0 ? `${formatNumber(topShopReturn.qty)} units returned in period` : "No returns"}
-          icon={RefreshCcw}
-          iconColor="text-indigo-500"
-          borderColor="border-l-indigo-500"
-          loading={loading}
-        />
-      </div>
+      {/* --- TABLES ROW 3: Return Trends (Customer Returns & Shop Returns) --- */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 md:grid-cols-2 gap-6">
+      {/* <div className="flex flex-col sm:flex-row w-full gap-4"> */}
+      
+        
+        {/* Top 5 Frequently Returned Products by Customers */}
+        <Card className="shadow-sm border-t-4 border-t-rose-500 p-2">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <RotateCcw className="h-5 w-5 text-rose-500" />
+                Top 5 Customer Returns
+              </CardTitle>
+              <CardDescription>Most frequently returned products by customers</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="w-[60px]">Rank</TableHead>
+                  <TableHead>Product Name</TableHead>
+                  <TableHead className="text-right">Qty Returned</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-6" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-36" /></TableCell>
+                      <TableCell className="text-right"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : topCustomerReturns.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+                      <div className="flex flex-col items-center gap-2">
+                        <RotateCcw className="h-8 w-8 opacity-40" />
+                        <span>No customer return data for this period.</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  topCustomerReturns.map((item, index) => (
+                    <TableRow key={index} className="hover:bg-muted/50 transition-colors">
+                      <TableCell className="font-medium text-muted-foreground">#{index + 1}</TableCell>
+                      <TableCell className="font-medium">{item.product_name}</TableCell>
+                      <TableCell className="text-right font-bold text-rose-600">
+                        {formatNumber(item.qty)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+          <CardFooter className="border-t bg-muted/30 px-6 py-3 justify-end">
+            <button 
+              onClick={() => navigate('farmer_returns_ledger')}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
+            >
+              View All Customer Returns <ChevronRight className="h-3 w-3" />
+            </button>
+          </CardFooter>
+        </Card>
 
+        {/* Top 5 Frequently Returned Products by Shop (to Vendors) */}
+        <Card className="shadow-sm border-t-4 border-t-purple-500 p-2">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <RotateCcw className="h-5 w-5 text-purple-500" />
+                Top 5 Shop Returns to Vendors
+              </CardTitle>
+              <CardDescription>Most frequently returned products to suppliers</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="w-[60px]">Rank</TableHead>
+                  <TableHead>Product Name</TableHead>
+                  <TableHead className="text-right">Qty Returned</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell><Skeleton className="h-4 w-6" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-36" /></TableCell>
+                      <TableCell className="text-right"><Skeleton className="h-4 w-12 ml-auto" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : topShopReturns.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+                      <div className="flex flex-col items-center gap-2">
+                        <RotateCcw className="h-8 w-8 opacity-40" />
+                        <span>No vendor return data for this period.</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  topShopReturns.map((item, index) => (
+                    <TableRow key={index} className="hover:bg-muted/50 transition-colors">
+                      <TableCell className="font-medium text-muted-foreground">#{index + 1}</TableCell>
+                      <TableCell className="font-medium">{item.product_name}</TableCell>
+                      <TableCell className="text-right font-bold text-purple-600">
+                        {formatNumber(item.qty)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+          <CardFooter className="border-t bg-muted/30 px-6 py-3 justify-end">
+            <button 
+              onClick={() => navigate('/vendor_returns_ledger')}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors"
+            >
+              View All Vendor Returns <ChevronRight className="h-3 w-3" />
+            </button>
+          </CardFooter>
+        </Card>
+
+      </div>
     </div>
   );
 }
