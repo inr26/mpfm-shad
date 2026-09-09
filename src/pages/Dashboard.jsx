@@ -9,7 +9,6 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
 } from "@/components/ui/table";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { SyncIcon } from "../components/layout/Icons";
 import { 
   Area, AreaChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer, 
   PieChart, Pie, Cell, Legend, BarChart, Bar 
@@ -21,6 +20,23 @@ import {
   Percent, Receipt, BarChart3, ArrowRight, Wallet
 } from "lucide-react";
 import { DashboardIcon } from "@/components/layout/SvgIcons";
+
+
+import { 
+  SyncIcon, 
+  AddIcon, 
+  CreateIcon, 
+  EditIcon, 
+  SaveIcon, 
+  RemoveIcon, 
+  UpdateIcon,
+  SearchIcon,
+  GoToIcon,
+  ChevronRightIcon,
+  ChevronDownIcon,
+  PaymentIcon,
+  CollectPaymentIcon
+} from "../components/layout/Icons";
 
 // ==========================================
 // 1. UTILITY FUNCTIONS (Outside Component)
@@ -490,12 +506,12 @@ const TrendBadge = ({ current, previous, label, inverse = false }) => {
 };
 
 const DateRangePicker = ({ value, onChange }) => (
-  <div className="flex items-center gap-2 bg-muted/50 rounded-lg p-1 border border-border/50">
-    <CalendarDays className="h-4 w-4 text-muted-foreground ml-2" />
+  <div className="flex items-center gap-2 bg-[#18181b] rounded-lg px-2 py-1.5 border border-gray-700/80 shadow-sm hover:border-gray-600 transition-colors">
+    <CalendarDays className="h-4 w-4 text-blue-400 shrink-0" />
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-transparent text-sm font-medium outline-none py-1 pr-2 cursor-pointer"
+      className="bg-transparent text-sm font-medium text-gray-200 outline-none py-0.5 pr-2 cursor-pointer [&>option]:bg-[#18181b] [&>option]:text-gray-200"
     >
       {DATE_RANGES.map(r => (
         <option key={r.id} value={r.id}>{r.label}</option>
@@ -511,12 +527,34 @@ const EmptyChartState = ({ message }) => (
   </div>
 );
 
+// const KpiCard = ({ title, value, subtitle, icon: Icon, iconColor, borderColor, trend, onClick, loading }) => {
+//   if (loading) return <SkeletonCard />;
+  
+//   return (
+//     <Card 
+//       className={`border-l-4 shadow-sm hover:shadow-md transition-all cursor-pointer group ${borderColor}`}
+//       onClick={onClick}
+//     >
+//       <CardHeader className="flex flex-row items-center justify-between pb-2">
+//         <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+//         <Icon className={`h-4 w-4 ${iconColor}`} />
+//       </CardHeader>
+//       <CardContent>
+//         <div className="text-2xl font-bold">{value}</div>
+//         {trend}
+//         <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
+//       </CardContent>
+//     </Card>
+//   );
+// };
+
+
 const KpiCard = ({ title, value, subtitle, icon: Icon, iconColor, borderColor, trend, onClick, loading }) => {
   if (loading) return <SkeletonCard />;
   
   return (
     <Card 
-      className={`border-l-4 shadow-sm hover:shadow-md transition-all cursor-pointer group ${borderColor}`}
+      className={`border-l-4 shadow-sm hover:shadow-md transition-all cursor-pointer group ${borderColor} p-2`}
       onClick={onClick}
     >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -593,7 +631,7 @@ export default function Dashboard() {
       )}
 
       {/* --- HEADER --- */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mt-4">
+      <div className="flex flex-col sm:flex-row lg:flex-row justify-between items-start lg:items-center gap-4 mt-4">
         <div className="flex flex-col">
           <div className="flex items-center gap-2 text-2xl font-bold text-foreground">
             <DashboardIcon className="h-6 w-6 shrink-0" />          
@@ -610,7 +648,7 @@ export default function Dashboard() {
             className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
           >
             <Plus className="h-4 w-4" />
-            New Sale
+            POS
           </button>
           <button 
             onClick={() => navigate('/purchases/new')}
@@ -624,8 +662,9 @@ export default function Dashboard() {
           
           <AnimatedIconButton 
             icon={SyncIcon} 
-            title="Refresh Data" 
-            className="bg-blue-600 hover:bg-blue-700 text-white shadow-md" 
+            title="Sync Database"
+            animationClass="anim-spin-once"
+            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
             onClick={handleRefresh} 
           />
         </div>
@@ -741,7 +780,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Trend Line Chart */}
-        <Card className="lg:col-span-2 shadow-sm">
+        <Card className="lg:col-span-2 shadow-sm p-2">
           <CardHeader>
             <CardTitle>Revenue vs Total Expenses Trend</CardTitle>
             <CardDescription>Financial performance over the selected period</CardDescription>
@@ -796,7 +835,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Sales Distribution Pie Chart */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm p-2">
           <CardHeader>
             <CardTitle>Sales by Category</CardTitle>
             <CardDescription>Revenue distribution across products</CardDescription>
@@ -844,7 +883,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Top 5 Farmers Table */}
-        <Card className="shadow-sm">
+        <Card className="shadow-sm p-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -910,7 +949,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Inventory Alerts Table */}
-        <Card className="shadow-sm border-t-4 border-t-amber-500">
+        <Card className="shadow-sm border-t-4 border-t-amber-500 p-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -991,7 +1030,7 @@ export default function Dashboard() {
       </div>
 
       {/* --- TABLES ROW 2: Top Selling Items (Full Width) --- */}
-      <Card className="shadow-sm">
+      <Card className="shadow-sm p-2">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
