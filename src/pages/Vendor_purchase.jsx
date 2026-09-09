@@ -233,6 +233,13 @@ export default function VendorPurchase() {
 
     return (
         <div className="space-y-4 max-w-[98%] mx-auto">
+            {/* Datalist globally available for searchable inputs */}
+            <datalist id="category-options">
+                {categories.map((cat, index) => (
+                    <option key={index} value={cat} />
+                ))}
+            </datalist>
+
             <div>
                 <div className="flex justify-between items-center w-full px-2">
                     <div className="flex flex-col text-xl font-bold text-foreground">
@@ -284,17 +291,14 @@ export default function VendorPurchase() {
                     <div className="grid grid-cols-2 md:flex md:flex-row gap-4 items-end w-full">
                         <div className="flex flex-col flex-1 w-full">
                             <label htmlFor="search-category" className="text-sm font-medium text-gray-600 mb-1">Category</label>
-                            <select 
+                            <input 
                                 id="search-category" 
+                                list="category-options"
+                                placeholder="All Categories"
                                 className="border rounded-md h-7 px-1 bg-background text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full"
                                 value={searchCategory}
                                 onChange={(e) => setSearchCategory(e.target.value)}
-                            >
-                                <option value="">All Categories</option>
-                                {categories.map((cat, index) => (
-                                    <option key={index} value={cat}>{cat}</option>
-                                ))}
-                            </select>
+                            />
                         </div>
                         
                         <div className="flex flex-col flex-1 w-full">
@@ -395,7 +399,13 @@ export default function VendorPurchase() {
                                 {/* Line Item Fields (Editable locally for previews) */}
                                 <TableCell>
                                 {isEditing ? (
-                                    <input type="text" className={baseInputStyle} value={activeData.category} onChange={(e) => handleInputChange(e, row.id, "category")} />
+                                    <input 
+                                        type="text" 
+                                        list="category-options"
+                                        className={baseInputStyle} 
+                                        value={activeData.category} 
+                                        onChange={(e) => handleInputChange(e, row.id, "category")} 
+                                    />
                                 ) : (
                                     activeData.category
                                 )}
