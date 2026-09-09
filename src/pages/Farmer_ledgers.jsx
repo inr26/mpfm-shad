@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { PaymentFarmerModal, PaymentReceiptModal } from "../components/layout/Payment_farmer_modal";
+import { ReceivePaymentModal, PayFarmerModal } from "@/components/layout/Payment_farmer_modal";
+
 import { 
   SyncIcon, 
   EditIcon, 
@@ -744,7 +745,7 @@ export default function FarmerLedgers() {
       </div>
 
       {/* MAKE PAYMENT MODAL INSTANCE */}
-      <PaymentFarmerModal 
+      <PayFarmerModal 
         isOpen={isMakePaymentOpen}
         onClose={() => setIsMakePaymentOpen(false)}
         onSaveSuccess={fetchDatabase}
@@ -753,7 +754,7 @@ export default function FarmerLedgers() {
       />
 
       {/* COLLECT PAYMENT RECEIPT MODAL INSTANCE */}
-      <PaymentReceiptModal
+      <ReceivePaymentModal
         isOpen={isCollectPaymentOpen}
         onClose={() => setIsCollectPaymentOpen(false)}
         onSaveSuccess={fetchDatabase}

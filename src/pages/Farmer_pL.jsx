@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
-import { PaymentFarmerModal } from "@/components/layout/Payment_farmer_modal";
+import { ReceivePaymentModal, PayFarmerModal } from "@/components/layout/Payment_farmer_modal";
 import { supabase } from "@/lib/supabase";
 import { 
   SyncIcon, EditIcon, SaveIcon, RemoveIcon, 
@@ -76,9 +76,18 @@ function SearchableFarmerSelect({ options, value, onChange }) {
 export default function FarmerCycleP_L() {
   const [data, setData] = useState([]);
   const [draftData, setDraftData] = useState([]);
+  
+  // Data lists for the standalone modals
+  const [farmers, setFarmers] = useState([]);
+  const [cycles, setCycles] = useState([]);
+
   const [lastUpdated, setLastUpdated] = useState("");
   const [isEditing, setIsEditing] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Split modal states
+  const [isReceiveModalOpen, setIsReceiveModalOpen] = useState(false);
+  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  
   const [searchParams, setSearchParams] = useState({ name: "", from: "", to: "" });
   const [activeSearch, setActiveSearch] = useState({ name: "", from: "", to: "" });
 
@@ -88,12 +97,36 @@ export default function FarmerCycleP_L() {
 
   const fetchData = async () => {
     try {
-      const { data: supabaseData, error } = await supabase
+      // 1. Fetch main P&L view
+      const { data: supabaseData, error: plError } = await supabase
         .from('view_farmer_cycle_pl')
         .select('*');
-      
-      if (error) throw error;
-      setData(supabaseData || []);
+      if (plError) throw plError;
+
+      // 2. Fetch farmers for dropdowns in modals
+      const { data: farmersData, error: fError } = await supabase
+        .from('farmers')
+        .select('id, name, farmer_custom_id');
+      if (fError) throw fError;
+
+      // 3. Fetch cycles for dropdowns in modals
+      const { data: cyclesData, error: cError } = await supabase
+        .from('farmer_cycles')
+        .select('id, farmer_id, cycle_custom_id');
+      if (cError) throw cError;
+
+      // Calculate duration days dynamically to keep data state accurate
+      const enrichedData = (supabaseData || []).map(row => {
+        const endDateVal = row.end_date ? new Date(row.end_date) : new Date();
+        const startDateVal = new Date(row.start_date);
+        const diffTime = endDateVal - startDateVal;
+        const duration_days = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+        return { ...row, duration_days };
+      });
+
+      setData(enrichedData);
+      setFarmers(farmersData || []);
+      setCycles(cyclesData || []);
       handleUpdateDate();
     } catch (error) {
       console.error("Error fetching P&L data:", error);
@@ -106,7 +139,6 @@ export default function FarmerCycleP_L() {
   };
 
   const uniqueFarmers = useMemo(() => Array.from(new Set(data.map((d) => d.farmer_name).filter(Boolean))), [data]);
-  const uniqueCycleIds = useMemo(() => Array.from(new Set(data.map((d) => d.cycle_id).filter(Boolean))), [data]);
 
   const handleToggleEditSave = async () => {
     if (isEditing) {
@@ -117,9 +149,9 @@ export default function FarmerCycleP_L() {
             .from('farmer_cycles')
             .update({
               start_date: row.start_date,
-              end_date: row.closing_date || null
+              end_date: row.end_date || null
             })
-            .eq('id', row.id);
+            .eq('id', row.cycle_id);
 
           if (cycleErr) throw cycleErr;
 
@@ -127,25 +159,28 @@ export default function FarmerCycleP_L() {
           const { data: existingPayments } = await supabase
             .from('farmer_payments')
             .select('id, farmer_id')
-            .eq('cycle_id', row.id);
+            .eq('cycle_id', row.cycle_id);
 
           if (existingPayments && existingPayments.length > 0) {
             const { error: payErr } = await supabase
               .from('farmer_payments')
               .update({
-                received_after_sales: row.revenue_collected || 0,
-                paid_amount: row.paid_to_farmer || 0,
+                // To safely calculate generated "received_after_sales", we assign the 
+                // revenue into price_per_kg and set chicken_sold_kg to 1.
+                chicken_sold_kg: 1, 
+                price_per_kg: row.total_harvest_revenue || 0,
+                paid_amount: row.total_paid_amount || 0,
                 notes: row.remarks || null
               })
               .eq('id', existingPayments[0].id);
 
             if (payErr) throw payErr;
-          } else if (row.revenue_collected > 0 || row.paid_to_farmer > 0 || row.remarks) {
+          } else if (row.total_harvest_revenue > 0 || row.total_paid_amount > 0 || row.remarks) {
             // Get farmer_id from cycle table if creating new payment
             const { data: cycleData } = await supabase
               .from('farmer_cycles')
               .select('farmer_id')
-              .eq('id', row.id)
+              .eq('id', row.cycle_id)
               .single();
 
             if (cycleData?.farmer_id) {
@@ -153,11 +188,12 @@ export default function FarmerCycleP_L() {
                 .from('farmer_payments')
                 .insert({
                   farmer_id: cycleData.farmer_id,
-                  cycle_id: row.id,
-                  received_after_sales: row.revenue_collected || 0,
-                  paid_amount: row.paid_to_farmer || 0,
+                  cycle_id: row.cycle_id,
+                  chicken_sold_kg: 1,
+                  price_per_kg: row.total_harvest_revenue || 0,
+                  paid_amount: row.total_paid_amount || 0,
                   notes: row.remarks || null,
-                  date: row.closing_date || row.start_date || new Date().toISOString().split('T')[0]
+                  date: row.end_date || row.start_date || new Date().toISOString().split('T')[0]
                 });
 
               if (payErr) throw payErr;
@@ -178,27 +214,28 @@ export default function FarmerCycleP_L() {
   };
 
   const handleDraftFieldChange = (id, field, value) => {
-    const formattedValue = (field === "revenue_collected" || field === "paid_to_farmer") 
+    const formattedValue = (field === "total_harvest_revenue" || field === "total_paid_amount") 
       ? (value === "" ? 0 : Number(value)) 
       : value;
 
     setDraftData((prev) =>
       prev.map((row) => {
-        if (row.id === id) {
+        if (row.cycle_id === id) {
           const updatedRow = { ...row, [field]: formattedValue };
           
-          if ((field === "start_date" || field === "closing_date") && updatedRow.start_date) {
-            const endDateVal = updatedRow.closing_date ? new Date(updatedRow.closing_date) : new Date();
+          if ((field === "start_date" || field === "end_date") && updatedRow.start_date) {
+            const endDateVal = updatedRow.end_date ? new Date(updatedRow.end_date) : new Date();
             const startDateVal = new Date(updatedRow.start_date);
             const diffTime = endDateVal - startDateVal;
             updatedRow.duration_days = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
           }
 
-          if (field === "revenue_collected" || field === "paid_to_farmer") {
-            const totalInv = Number(updatedRow.total_investment || 0);
-            const paid = Number(updatedRow.paid_to_farmer || 0);
-            const rev = Number(updatedRow.revenue_collected || 0);
-            updatedRow.net_p_and_l = (totalInv + paid) - rev;
+          if (field === "total_harvest_revenue" || field === "total_paid_amount") {
+            const opening = Number(updatedRow.opening_debt || 0);
+            const totalInv = Number(updatedRow.total_supplies_invoiced || 0);
+            const paid = Number(updatedRow.total_paid_amount || 0);
+            const rev = Number(updatedRow.total_harvest_revenue || 0);
+            updatedRow.net_cycle_balance = (opening + totalInv) - (rev + paid);
           }
           return updatedRow;
         }
@@ -211,8 +248,8 @@ export default function FarmerCycleP_L() {
     if (!window.confirm(`Remove cycle record?`)) return;
     const { error } = await supabase.from('farmer_cycles').delete().eq('id', id);
     if (!error) {
-      setDraftData((prev) => prev.filter((row) => row.id !== id));
-      setData((prev) => prev.filter((row) => row.id !== id));
+      setDraftData((prev) => prev.filter((row) => row.cycle_id !== id));
+      setData((prev) => prev.filter((row) => row.cycle_id !== id));
     } else {
       alert("Error deleting record: " + error.message);
     }
@@ -251,11 +288,16 @@ export default function FarmerCycleP_L() {
                 className="bg-cartBtn hover:bg-cartHoverBtn text-white"
                 animationClass="anim-bounce-click"
                 animationDuration={300}
-                onClick={() => setIsModalOpen(true)}
+                onClick={() => setIsReceiveModalOpen(true)}
               />
             </div>
             <div className="flex items-center gap-1">
-              <AnimatedIconButton icon={PaymentIcon} title="Make Payment" className="bg-okBtn hover:bg-okHoverBtn text-white" onClick={() => setIsModalOpen(true)} />
+              <AnimatedIconButton 
+                icon={PaymentIcon} 
+                title="Make Payment" 
+                className="bg-okBtn hover:bg-okHoverBtn text-white" 
+                onClick={() => setIsPayModalOpen(true)} 
+              />
               <AnimatedIconButton 
                 icon={isEditing ? SaveIcon : EditIcon} 
                 title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
@@ -283,7 +325,17 @@ export default function FarmerCycleP_L() {
                 <input type="date" className="w-full px-3 py-1.5 text-sm rounded-lg bg-[#27272a] border border-gray-700 text-white focus:outline-none focus:border-blue-500/50" value={searchParams.to} onChange={(e) => setSearchParams((prev) => ({ ...prev, to: e.target.value }))} />
               </div>
               <div className="w-full md:w-auto">
-                <AnimatedIconButton icon={SearchIcon} title="Search" className="w-full bg-searchBtn hover:bg-searchHoverBtn text-black py-2.5" size="icon" onClick={() => setActiveSearch(searchParams)} />
+                <AnimatedIconButton 
+                  icon={SearchIcon} 
+                  title="Search"
+                  variant="default"
+                  className="bg-searchBtn hover:bg-searchHoverBtn text-black"
+                  size="icon"
+                  animationClass="anim-pop"
+                  animationDuration={300}
+                  onClick={() => setActiveSearch(searchParams)}
+                  aria-label="Search"
+                />
               </div>
             </div>
           </CardContent>
@@ -350,63 +402,67 @@ export default function FarmerCycleP_L() {
             <TableBody>
               {filteredData.length > 0 ? (
                 filteredData.map((row) => (
-                  <TableRow key={row.id} className="border-b border-gray-800/60 hover:bg-[#27272a]/50 transition-colors">
+                  <TableRow key={row.cycle_id} className="border-b border-gray-800/60 hover:bg-[#27272a]/50 transition-colors">
                     
                     {/* Record Info */}
                     {isEditing && (
                       <TableCell className="text-center px-2 border-r border-gray-800/60">
-                        <AnimatedIconButton icon={RemoveIcon} variant="destructive" className="!bg-red-600/80 hover:!bg-red-500 text-white h-7 w-7 p-0 rounded mx-auto" size="icon" onClick={() => handleDeleteRow(row.id)} />
+                        <AnimatedIconButton icon={RemoveIcon} variant="destructive" className="!bg-red-600/80 hover:!bg-red-500 text-white h-7 w-7 p-0 rounded mx-auto" size="icon" onClick={() => handleDeleteRow(row.cycle_id)} />
                       </TableCell>
                     )}
-                    <TableCell className="font-mono text-xs text-blue-400/90 px-3">{row.cycle_id}</TableCell>
+                    <TableCell className="font-mono text-xs text-blue-400/90 px-3">{row.cycle_custom_id}</TableCell>
                     <TableCell className="font-medium text-gray-200 border-r border-gray-800/60 px-4">{row.farmer_name}</TableCell>
                     
                     {/* Timeline */}
                     <TableCell className="px-3 bg-blue-950/10">
-                      {isEditing ? <input type="date" value={row.start_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'start_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.start_date}</span>}
+                      {isEditing ? <input type="date" value={row.start_date || ""} onChange={(e) => handleDraftFieldChange(row.cycle_id, 'start_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.start_date}</span>}
                     </TableCell>
                     <TableCell className="px-3 bg-blue-950/10">
-                      {isEditing ? <input type="date" value={row.closing_date || ""} onChange={(e) => handleDraftFieldChange(row.id, 'closing_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.closing_date || "--"}</span>}
+                      {isEditing ? <input type="date" value={row.end_date || ""} onChange={(e) => handleDraftFieldChange(row.cycle_id, 'end_date', e.target.value)} className="w-full px-1.5 py-0.5 text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" /> : <span className="text-gray-300">{row.end_date || "--"}</span>}
                     </TableCell>
                     <TableCell className="text-center font-mono text-gray-400 border-r border-gray-800/60 px-3">{row.duration_days}</TableCell>
                     
                     {/* Chicks */}
-                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.chicks_investment || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.chicks_receivable || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-300 px-2">--</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">--</TableCell>
 
                     {/* Feed */}
-                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.feed_investment || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.feed_receivable || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-300 px-2">--</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">--</TableCell>
 
                     {/* Medicine */}
-                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.medicine_investment || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.medicine_receivable || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-300 px-2">--</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">--</TableCell>
 
                     {/* Supplies */}
-                    <TableCell className="text-right text-gray-300 px-2">৳ {Number(row.supplies_investment || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">৳ {Number(row.supplies_receivable || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-300 px-2">--</TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/40 px-2">--</TableCell>
 
                     {/* Investment Summary */}
-                    <TableCell className="text-right text-gray-300 px-3 border-r border-gray-800/40">৳ {Number(row.farmer_specific || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right font-semibold text-gray-100 bg-gray-800/20 border-r border-gray-800/60 px-3">৳ {Number(row.total_investment || 0).toLocaleString()}</TableCell>
+                    <TableCell className="text-right text-gray-300 px-3 border-r border-gray-800/40">--</TableCell>
+                    <TableCell className="text-right font-semibold text-gray-100 bg-gray-800/20 border-r border-gray-800/60 px-3">
+                      ৳ {Number(row.total_supplies_invoiced || 0).toLocaleString()}
+                    </TableCell>
                     
                     {/* Financials */}
-                    <TableCell className="text-right text-gray-300 px-3">৳ {Number(row.total_receivable || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right px-3 bg-blue-950/10">
-                      {isEditing ? <input type="number" value={row.revenue_collected} onChange={(e) => handleDraftFieldChange(row.id, 'revenue_collected', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.revenue_collected || 0).toLocaleString()}</span>}
+                    <TableCell className="text-right text-gray-300 px-3">
+                      ৳ {Number(row.total_supplies_invoiced || 0).toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right px-3 bg-blue-950/10">
-                      {isEditing ? <input type="number" value={row.paid_to_farmer} onChange={(e) => handleDraftFieldChange(row.id, 'paid_to_farmer', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.paid_to_farmer || 0).toLocaleString()}</span>}
+                      {isEditing ? <input type="number" value={row.total_harvest_revenue} onChange={(e) => handleDraftFieldChange(row.cycle_id, 'total_harvest_revenue', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.total_harvest_revenue || 0).toLocaleString()}</span>}
                     </TableCell>
-                    <TableCell className={`text-right font-semibold px-3 ${row.net_p_and_l > 0 ? "text-emerald-400" : row.net_p_and_l < 0 ? "text-red-400" : "text-gray-300"}`}>
-                      ৳ {Number(row.net_p_and_l || 0).toLocaleString()}
+                    <TableCell className="text-right px-3 bg-blue-950/10">
+                      {isEditing ? <input type="number" value={row.total_paid_amount} onChange={(e) => handleDraftFieldChange(row.cycle_id, 'total_paid_amount', e.target.value)} className="w-full min-w-[80px] px-1.5 py-0.5 text-right text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-blue-200" /> : <span className="text-blue-300 font-medium">৳ {Number(row.total_paid_amount || 0).toLocaleString()}</span>}
                     </TableCell>
-                    <TableCell className="text-right text-gray-400 border-r border-gray-800/60 px-3">৳ {Number(row.rolled_over_revenue || 0).toLocaleString()}</TableCell>
+                    <TableCell className={`text-right font-semibold px-3 ${row.net_cycle_balance > 0 ? "text-emerald-400" : row.net_cycle_balance < 0 ? "text-red-400" : "text-gray-300"}`}>
+                      ৳ {Number(row.net_cycle_balance || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right text-gray-400 border-r border-gray-800/60 px-3">--</TableCell>
                     
                     {/* Meta */}
-                    <TableCell className="text-gray-400 px-3">{row.closing_mth_grp || "--"}</TableCell>
+                    <TableCell className="text-gray-400 px-3">--</TableCell>
                     <TableCell className="px-4 bg-blue-950/10">
-                      {isEditing ? <input type="text" value={row.remarks || ""} onChange={(e) => handleDraftFieldChange(row.id, 'remarks', e.target.value)} className="w-full min-w-[140px] px-2 py-0.5 text-left text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" placeholder="Notes..." /> : <span className="text-gray-500 italic text-xs truncate block max-w-[180px]">{row.remarks || "--"}</span>}
+                      {isEditing ? <input type="text" value={row.remarks || ""} onChange={(e) => handleDraftFieldChange(row.cycle_id, 'remarks', e.target.value)} className="w-full min-w-[140px] px-2 py-0.5 text-left text-xs rounded bg-[#09090b] border border-gray-600 focus:border-blue-500 outline-none text-gray-200" placeholder="Notes..." /> : <span className="text-gray-500 italic text-xs truncate block max-w-[180px]">{row.remarks || "--"}</span>}
                     </TableCell>
                   </TableRow>
                 ))
@@ -422,7 +478,21 @@ export default function FarmerCycleP_L() {
         </div>
       </div>
       
-      <PaymentFarmerModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} farmers={uniqueFarmers} cycleIds={uniqueCycleIds} />
+      <ReceivePaymentModal 
+        isOpen={isReceiveModalOpen} 
+        onClose={() => setIsReceiveModalOpen(false)} 
+        onSaveSuccess={fetchData} 
+        farmers={farmers}
+        cycles={cycles}
+      />
+
+      <PayFarmerModal 
+        isOpen={isPayModalOpen} 
+        onClose={() => setIsPayModalOpen(false)} 
+        onSaveSuccess={fetchData} 
+        farmers={farmers}
+        cycles={cycles}
+      />
     </div>
   );
 }

@@ -233,3 +233,19 @@ This page is for creating an entry.
     - `dropdown_options`  
 - Maintain all other existing functionalities without changes.  
 - Provide the complete and corrected code reflecting these updates.  
+
+
+- Maintain separation of modal components for clarity and modularity in the code structure.
+- Calculation formula:  
+  received_after_sales = Amount of 🐔 sold (in kg) * Price of 🐔 (৳ per kg)
+- Deliver a fully corrected version of the code, ensuring seamless integration with the backend system.
+
+
+
+
+
+- In the Farmer Cycle P&L page, update the reference so that `Cycle ID` corresponds to the `cycle_custom_id` field in the database table.  
+- Apply the necessary corrections to ensure the calculation for modals logic and modal connections have been moved to the `Payment_farmer_modal.jsx` modal page.  
+- Use the attached schema `.md` files to align the data structures and relationships accurately with the Supabase configuration.  
+- Implement full corrections for both relevant `.jsx` files, ensuring consistent and accurate integration with Supabase.  
+- Confirm that all other existing functions remain operational without changes.  
