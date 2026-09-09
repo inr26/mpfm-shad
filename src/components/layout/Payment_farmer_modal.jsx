@@ -214,8 +214,8 @@ export function ReceivePaymentModal({
 
           <div className="flex flex-col gap-4 py-4">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Payment Date
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Payment Date <span className="text-red-600">*</span>
               </label>
               <input
                 type="date"
@@ -228,8 +228,8 @@ export function ReceivePaymentModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Farmer
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Farmer <span className="text-red-600">*</span>
               </label>
               <SearchableSelect
                 options={farmerOptions}
@@ -240,8 +240,8 @@ export function ReceivePaymentModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Cycle ID
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Cycle ID <span className="text-red-600">*</span>
               </label>
               <SearchableSelect
                 options={cycleOptions}
@@ -254,8 +254,8 @@ export function ReceivePaymentModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-gray-400 font-semibold uppercase">
-                  Amount of 🐔 sold (kg)
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                  Amount of 🐔 sold (kg) <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="number"
@@ -271,8 +271,8 @@ export function ReceivePaymentModal({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-gray-400 font-semibold uppercase">
-                  Price of 🐔 (৳ p/kg)
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                  Price of 🐔 (৳ p/kg) <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="number"
@@ -457,9 +457,9 @@ export function PayFarmerModal({
 
           <div className="flex flex-col gap-4 py-4">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Payment Date
-              </label>
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Payment Date<span className="text-red-600">*</span>
+              </label> 
               <input
                 type="date"
                 name="date"
@@ -471,8 +471,8 @@ export function PayFarmerModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Farmer
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Farmer<span className="text-red-600">*</span>
               </label>
               <SearchableSelect
                 options={farmerOptions}
@@ -483,8 +483,8 @@ export function PayFarmerModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Cycle ID
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Cycle ID<span className="text-red-600">*</span>
               </label>
               <SearchableSelect
                 options={cycleOptions}
@@ -496,8 +496,8 @@ export function PayFarmerModal({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-400 font-semibold uppercase">
-                Payment made to farmer (৳)
+              <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">
+                Payment made to farmer (৳)<span className="text-red-600">*</span>
               </label>
               <input
                 type="number"
