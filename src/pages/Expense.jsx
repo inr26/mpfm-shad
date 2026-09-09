@@ -505,6 +505,7 @@ export default function Expense() {
                             <DialogTitle>Add New Expense</DialogTitle>
                         </DialogHeader>
                         <DialogDescription className="flex flex-col gap-4 py-4 text-foreground">
+                            <label className="flex gap-1">Date<span className="text-red-600">*</span></label>
                             <input 
                                 type="date" 
                                 name="date" 
@@ -513,7 +514,8 @@ export default function Expense() {
                                 onChange={handleModalInputChange} 
                                 required
                             />
-                            
+
+                            <label className="flex gap-1">Expense Category<span className="text-red-600">*</span></label>
                             <input 
                                 type="text" 
                                 name="category" 
@@ -531,6 +533,8 @@ export default function Expense() {
                                 ))}
                             </datalist>
 
+
+                            <label className="flex gap-1">Farmer's Name<span className="text-red-600">*</span></label>
                             <input 
                                 type="text" 
                                 name="farmerName" 
@@ -547,31 +551,42 @@ export default function Expense() {
                                 ))}
                             </datalist>
 
-                            <input 
-                                type="text" 
-                                name="description" 
-                                className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                placeholder="Expense Description" 
-                                value={newExpense.description} 
-                                onChange={handleModalInputChange} 
+                            <div className="flex flex-col gap-1">
+                                <label className="flex gap-1">Expense Details<span className="text-red-600">*</span></label>
+                                <input 
+                                    type="text" 
+                                    name="description" 
+                                    className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                    placeholder="Expense Description" 
+                                    value={newExpense.description} 
+                                    onChange={handleModalInputChange} 
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label className="flex gap-1">Amount (৳)<span className="text-red-600">*</span></label>
+                                <input 
+                                    type="number" 
+                                    name="amount" 
+                                    className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                    placeholder="Expense Amount (৳)" 
+                                    value={newExpense.amount} 
+                                    onChange={handleModalInputChange} 
+                                    required
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label className="flex gap-1">Remarks</label>
+                                <input 
+                                    type="text" 
+                                    name="remarks" 
+                                    className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                                    placeholder="Remarks" 
+                                    value={newExpense.remarks} 
+                                    onChange={handleModalInputChange} 
                             />
-                            <input 
-                                type="number" 
-                                name="amount" 
-                                className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                placeholder="Expense Amount (৳)" 
-                                value={newExpense.amount} 
-                                onChange={handleModalInputChange} 
-                                required
-                            />
-                            <input 
-                                type="text" 
-                                name="remarks" 
-                                className="w-full p-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
-                                placeholder="Remarks" 
-                                value={newExpense.remarks} 
-                                onChange={handleModalInputChange} 
-                            />
+                            </div>
                         </DialogDescription>
                         <DialogFooter className="flex flex-row justify-end gap-2">
                             <Button 
