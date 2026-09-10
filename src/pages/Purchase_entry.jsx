@@ -550,7 +550,7 @@ export default function Purchase_entry () {
                     <TableHeader className="bg-muted">
                         <TableRow>
                             {/* <TableHead className="w-[4%] text-center"></TableHead> */}
-                            <TableHead className="text-center w-[4%]" colSpan="2">#</TableHead>
+                            <TableHead className="text-center w-[8%]" colSpan="2">#</TableHead>
                             <TableHead className="w-[20%]">Item Description</TableHead>
                             <TableHead className="w-[8%] text-center">Unit</TableHead>
                             <TableHead className="w-[8%] text-center">Bonus</TableHead>
@@ -573,7 +573,7 @@ export default function Purchase_entry () {
                         ) : (
                             calculatedCart.map((item, index) => (
                                 <TableRow key={index}>
-                                    <TableCell className="text-center">
+                                    <TableCell className="text-center w-fit">
                                         <AnimatedIconButton
                                             icon={RemoveIcon}
                                             title="Remove Product"
@@ -586,7 +586,7 @@ export default function Purchase_entry () {
                                             aria-label="Remove Entry"
                                         />
                                     </TableCell>
-                                    <TableCell className="text-center">{index + 1}</TableCell>
+                                    <TableCell className="text-center w-[10px]">{index + 1}</TableCell>
                                     <TableCell className="font-medium">
                                         {item.itemName}
                                         {item.calcVatWithBonus && (
