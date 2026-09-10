@@ -77,7 +77,8 @@ export default function Purchase_entry () {
         unitPrice: "",
         vat: "",      
         discount: "",
-        calcVatWithBonus: false
+        calcVatWithBonus: false,
+        calcDiscountWithBonus: false
     });
 
     // --- FETCH DATA FROM SUPABASE ON MOUNT ---
@@ -139,6 +140,7 @@ export default function Purchase_entry () {
         const itemVatPerUnit = parseFloat(item.vat) || 0;
         const itemDiscountPerUnit = parseFloat(item.discount) || 0;
         const calcVatWithBonus = item.calcVatWithBonus || false;
+        const calcDiscountWithBonus = item.calcDiscountWithBonus || false;
         
         const lineBaseValue = unit * price;
         
@@ -146,8 +148,9 @@ export default function Purchase_entry () {
         const effectiveVatQty = calcVatWithBonus ? (unit + bonusUnit) : unit;
         const lineDirectVat = itemVatPerUnit * effectiveVatQty;
         
-        // Discount ALWAYS includes bonus qty
-        const lineDirectDiscount = itemDiscountPerUnit * (unit + bonusUnit);
+        // Discount calculates based on checkbox
+        const effectiveDiscountQty = calcDiscountWithBonus ? (unit + bonusUnit) : unit;
+        const lineDirectDiscount = itemDiscountPerUnit * effectiveDiscountQty;
 
         // productTotal represents base amount ONLY to prevent double-counting when aggregated into Globals
         const productTotal = lineBaseValue;
@@ -214,6 +217,11 @@ export default function Purchase_entry () {
             setCurrentProduct((prev) => ({ ...prev, calcVatWithBonus: checked }));
             return;
         }
+        
+        if (id === "calc-discount-bonus") {
+            setCurrentProduct((prev) => ({ ...prev, calcDiscountWithBonus: checked }));
+            return;
+        }
 
         const keyMap = {
             "item-name": "itemName",
@@ -256,7 +264,8 @@ export default function Purchase_entry () {
             unitPrice: "", 
             vat: "", 
             discount: "",
-            calcVatWithBonus: false 
+            calcVatWithBonus: false,
+            calcDiscountWithBonus: false 
         });
         setIsModalOpen(false);
     };
@@ -288,7 +297,8 @@ export default function Purchase_entry () {
             unitPrice: "", 
             vat: "", 
             discount: "",
-            calcVatWithBonus: false
+            calcVatWithBonus: false,
+            calcDiscountWithBonus: false
         });
     };
 
@@ -539,8 +549,8 @@ export default function Purchase_entry () {
                 <Table className="w-full table-fixed min-w-[900px]">
                     <TableHeader className="bg-muted">
                         <TableRow>
-                            <TableHead className="w-[4%] text-center"></TableHead>
-                            <TableHead className="text-center w-[4%]">#</TableHead>
+                            {/* <TableHead className="w-[4%] text-center"></TableHead> */}
+                            <TableHead className="text-center w-[4%]" colSpan="2">#</TableHead>
                             <TableHead className="w-[20%]">Item Description</TableHead>
                             <TableHead className="w-[8%] text-center">Unit</TableHead>
                             <TableHead className="w-[8%] text-center">Bonus</TableHead>
@@ -582,6 +592,11 @@ export default function Purchase_entry () {
                                         {item.calcVatWithBonus && (
                                             <span className="block text-[10px] text-blue-600 font-normal">
                                                 (VAT on Bonus Qty included)
+                                            </span>
+                                        )}
+                                        {item.calcDiscountWithBonus && (
+                                            <span className="block text-[10px] text-blue-600 font-normal">
+                                                (Discount on Bonus Qty included)
                                             </span>
                                         )}
                                     </TableCell>
@@ -829,17 +844,31 @@ export default function Purchase_entry () {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 pt-1 border-t mt-1">
-                                <input 
-                                    type="checkbox" 
-                                    id="calc-vat-bonus"
-                                    checked={currentProduct.calcVatWithBonus}
-                                    onChange={handleProductChange}
-                                    className="h-4 w-4 rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                />
-                                <label htmlFor="calc-vat-bonus" className="text-xs font-medium text-foreground cursor-pointer select-none">
-                                    Calculate VAT with Bonus Qty.
-                                </label>
+                            <div className="flex flex-col items-left sm:flex-row gap-2 pt-1 border-t mt-1 justify-between">
+                                <div className="flex items-center gap-1">
+                                    <input 
+                                        type="checkbox" 
+                                        id="calc-vat-bonus"
+                                        checked={currentProduct.calcVatWithBonus}
+                                        onChange={handleProductChange}
+                                        className="h-4 w-4 rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                    />
+                                    <label htmlFor="calc-vat-bonus" className="text-xs font-medium text-foreground cursor-pointer select-none">
+                                        Calculate VAT with Bonus Qty.
+                                    </label>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <input 
+                                        type="checkbox" 
+                                        id="calc-discount-bonus"
+                                        checked={currentProduct.calcDiscountWithBonus}
+                                        onChange={handleProductChange}
+                                        className="h-4 w-4 rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                    />
+                                    <label htmlFor="calc-discount-bonus" className="text-xs font-medium text-foreground cursor-pointer select-none">
+                                        Calculate Discount with Bonus Qty.
+                                    </label>
+                                </div>
                             </div>
                         </div>
                         
