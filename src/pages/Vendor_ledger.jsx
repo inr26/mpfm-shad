@@ -52,7 +52,6 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
 
   const filteredOptions = useMemo(() => {
     const query = (value || "").toLowerCase();
-    // Allow search by either the underlying ID value or the visible label
     return options.filter((option) =>
       option.label.toLowerCase().includes(query) || 
       (typeof option.value === 'string' && option.value.toLowerCase().includes(query))
@@ -72,7 +71,7 @@ function SearchableSelect({ options, value, onChange, placeholder = "Select or s
           onFocus={() => !disabled && setIsOpen(true)}
           onChange={(e) => {
             if (disabled) return;
-            onChange(e.target.value); // Temporarily hold typed string for filtering
+            onChange(e.target.value);
             setIsOpen(true);
           }}
           disabled={disabled}
@@ -175,19 +174,19 @@ export default function VendorLedgers() {
       const formattedSuppliers = (supData || []).map(s => ({ value: s.id, label: s.name }));
       setSuppliersList(formattedSuppliers);
 
-      // 2. Fetch dropdown options (specifically for Payment Methods)
-      const { data: dropData, error: dropErr } = await supabase.from('dropdown_options').select('*');
+      // 2. Fetch payment method options dynamically from dropdown_options table
+      const { data: dropData, error: dropErr } = await supabase
+        .from('dropdown_options')
+        .select('dropdown_value')
+        .eq('dropdown_category', 'payment_method');
+      
       if (dropErr) throw dropErr;
-      
-      const methods = (dropData || [])
-        .filter(d => d.dropdown_category === 'Payment Method')
-        .map(d => ({ value: d.dropdown_value, label: d.dropdown_value }));
-      
-      setPaymentMethods(methods.length > 0 ? methods : [
-        { value: 'Cash', label: 'Cash' },
-        { value: 'Bank Transfer', label: 'Bank Transfer' },
-        { value: 'Mobile Banking', label: 'Mobile Banking' }
-      ]);
+
+      const methods = (dropData || []).map(d => ({ 
+        value: d.dropdown_value, 
+        label: d.dropdown_value 
+      }));
+      setPaymentMethods(methods);
 
       // 3. MAIN INTEGRATION: Fetch view_business_ledger restricted strictly to vendors
       const { data: ledgerData, error: ledgerErr } = await supabase
@@ -214,11 +213,10 @@ export default function VendorLedgers() {
         `);
       if (payErr) throw payErr;
 
-      // Map Invoice records pulling core view data and enriching with item relations
+      // Map Invoice records
       const invoiceRows = (ledgerData || []).map(ledgerRow => {
         const invDetails = invData?.find(inv => inv.id === ledgerRow.record_id);
         
-        // Build an automated note summarising purchased items
         const itemsList = invDetails?.vendor_purchase_items
           ?.map(pi => `${pi.products?.item_name || 'Item'} (x${pi.qty_unit})`)
           .join(', ');
@@ -247,7 +245,7 @@ export default function VendorLedgers() {
         supplierName: pay.suppliers?.name || "Unknown",
         cost: 0,
         paid: Number(pay.paid_amount || 0),
-        balance: -Number(pay.paid_amount || 0), // Payment reduces balance
+        balance: -Number(pay.paid_amount || 0),
         note: pay.notes || "Vendor Payment",
       }));
 
@@ -270,7 +268,6 @@ export default function VendorLedgers() {
         if (row.id === id) {
           const updatedRow = { ...row, [field]: value };
           
-          // If supplier ID changed, find and update the display name too
           if (field === "supplierId") {
             const selectedSupplier = suppliersList.find(s => s.value === value);
             if (selectedSupplier) {
@@ -278,7 +275,6 @@ export default function VendorLedgers() {
             }
           }
           
-          // Recalculate balance for invoices and payments
           if (["cost", "paid"].includes(field)) {
             const cost = parseFloat(updatedRow.cost) || 0;
             const paid = parseFloat(updatedRow.paid) || 0;
@@ -582,7 +578,7 @@ export default function VendorLedgers() {
                         className="w-full bg-[#27272a] text-white px-2 py-1 rounded text-sm disabled:opacity-50" 
                         value={row.cost} 
                         onChange={(e) => handleRowChange(row.id, "cost", e.target.value)} 
-                        disabled={row.sourceTable === 'vendor_payments'} // Payments have no cost
+                        disabled={row.sourceTable === 'vendor_payments'}
                       />
                     ) : (
                       row.cost > 0 ? `৳${Number(row.cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : "-"
@@ -611,7 +607,7 @@ export default function VendorLedgers() {
                         value={row.note || ""} 
                         onChange={(e) => handleRowChange(row.id, "note", e.target.value)} 
                         placeholder="Add note..."
-                        disabled={row.sourceTable === 'vendor_invoices'} // Invoice notes are auto-generated from items
+                        disabled={row.sourceTable === 'vendor_invoices'}
                       />
                     ) : (
                       row.note || "-"
@@ -665,11 +661,12 @@ export default function VendorLedgers() {
                 <label className="text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)</label>
                 <input 
                   type="number" 
+                  step="0.001"
+                  min="0"
                   className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white transition-colors"
-                  placeholder="e.g. 5000" 
+                  placeholder="e.g. 5000.500" 
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm({...paymentForm, amount: e.target.value})}
-                  min="1"
                   required
                 />
               </div>
