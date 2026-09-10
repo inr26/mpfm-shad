@@ -64,7 +64,9 @@ export default function Purchase_entry () {
     const [cart, setCart] = useState([]);
     const [paidAmount, setPaidAmount] = useState('');
     const [globalVat, setGlobalVat] = useState('');
+    const [isAutoVat, setIsAutoVat] = useState(true); // Default to Auto-calculating sum
     const [globalDiscount, setGlobalDiscount] = useState('');
+    const [isAutoDiscount, setIsAutoDiscount] = useState(true); // Default to Auto-calculating sum
 
     // Modal product entry state
     const [currentProduct, setCurrentProduct] = useState({
@@ -74,7 +76,8 @@ export default function Purchase_entry () {
         bonusUnit: "",
         unitPrice: "",
         vat: "",      
-        discount: ""  
+        discount: "",
+        calcVatWithBonus: false
     });
 
     // --- FETCH DATA FROM SUPABASE ON MOUNT ---
@@ -123,9 +126,6 @@ export default function Purchase_entry () {
     }, []);
 
     // --- PRORATION ENGINE (Real-Time Calculations) ---
-    const globalVatNum = parseFloat(globalVat) || 0;
-    const globalDiscountNum = parseFloat(globalDiscount) || 0;
-
     let totalBaseValue = 0;
     let totalDirectVat = 0;
     let totalDirectDiscount = 0;
@@ -134,23 +134,44 @@ export default function Purchase_entry () {
     // Pass 1: Calculate raw Product Totals from user inputs
     const baseCart = cart.map(item => {
         const unit = parseFloat(item.unit) || 0;
+        const bonusUnit = parseFloat(item.bonusUnit) || 0;
         const price = parseFloat(item.unitPrice) || 0;
         const itemVatPerUnit = parseFloat(item.vat) || 0;
         const itemDiscountPerUnit = parseFloat(item.discount) || 0;
+        const calcVatWithBonus = item.calcVatWithBonus || false;
         
         const lineBaseValue = unit * price;
-        const lineDirectVat = itemVatPerUnit * unit;
-        const lineDirectDiscount = itemDiscountPerUnit * unit;
+        
+        // VAT calculates based on checkbox
+        const effectiveVatQty = calcVatWithBonus ? (unit + bonusUnit) : unit;
+        const lineDirectVat = itemVatPerUnit * effectiveVatQty;
+        
+        // Discount ALWAYS includes bonus qty
+        const lineDirectDiscount = itemDiscountPerUnit * (unit + bonusUnit);
 
-        const productTotal = lineBaseValue + lineDirectVat - lineDirectDiscount;
+        // productTotal represents base amount ONLY to prevent double-counting when aggregated into Globals
+        const productTotal = lineBaseValue;
 
         totalBaseValue += lineBaseValue;
         totalDirectVat += lineDirectVat;
         totalDirectDiscount += lineDirectDiscount;
         sumOfProductTotals += productTotal;
 
-        return { ...item, unit, price, lineBaseValue, lineDirectVat, lineDirectDiscount, productTotal };
+        return { 
+            ...item, 
+            unit, 
+            bonusUnit,
+            price, 
+            lineBaseValue, 
+            lineDirectVat, 
+            lineDirectDiscount, 
+            productTotal 
+        };
     });
+
+    // Determine Global Adjustments based on User Input vs Auto-Sum Mode
+    const globalVatNum = isAutoVat ? totalDirectVat : (parseFloat(globalVat) || 0);
+    const globalDiscountNum = isAutoDiscount ? totalDirectDiscount : (parseFloat(globalDiscount) || 0);
 
     // Final Invoice Summary Totals
     const grandTotal = sumOfProductTotals + globalVatNum - globalDiscountNum;
@@ -187,7 +208,13 @@ export default function Purchase_entry () {
     };
 
     const handleProductChange = (e) => {
-        const { id, value } = e.target;
+        const { id, value, type, checked } = e.target;
+
+        if (id === "calc-vat-bonus") {
+            setCurrentProduct((prev) => ({ ...prev, calcVatWithBonus: checked }));
+            return;
+        }
+
         const keyMap = {
             "item-name": "itemName",
             "item-category": "category",
@@ -221,7 +248,16 @@ export default function Purchase_entry () {
         if (!currentProduct.itemName || !currentProduct.unitPrice) return;
         
         setCart((prev) => [...prev, { ...currentProduct }]);
-        setCurrentProduct({ itemName: "", category: "", unit: "", bonusUnit: "", unitPrice: "", vat: "", discount: "" });
+        setCurrentProduct({ 
+            itemName: "", 
+            category: "", 
+            unit: "", 
+            bonusUnit: "", 
+            unitPrice: "", 
+            vat: "", 
+            discount: "",
+            calcVatWithBonus: false 
+        });
         setIsModalOpen(false);
     };
 
@@ -233,7 +269,9 @@ export default function Purchase_entry () {
         setCart([]);
         setPaidAmount('');
         setGlobalVat('');
+        setIsAutoVat(true);
         setGlobalDiscount('');
+        setIsAutoDiscount(true);
         
         setPurchaseData({
             invoiceNo: "",
@@ -249,7 +287,8 @@ export default function Purchase_entry () {
             bonusUnit: "", 
             unitPrice: "", 
             vat: "", 
-            discount: "" 
+            discount: "",
+            calcVatWithBonus: false
         });
     };
 
@@ -354,10 +393,6 @@ export default function Purchase_entry () {
             if (invoiceError) throw invoiceError;
             createdInvoiceId = invoiceData.id;
 
-            // Note: We intentionally do NOT insert the upfront payment into `vendor_payments` here.
-            // The initial payment is securely recorded in the `vendor_invoices.amount_paid` column, 
-            // preventing the ledger view from deducting the amount twice.
-
             // 4. Insert Line Items into `vendor_purchase_items`
             const itemsToInsert = calculatedCart.map(item => ({
                 invoice_id: createdInvoiceId,
@@ -382,7 +417,6 @@ export default function Purchase_entry () {
 
         } catch (error) {
             console.error("Database save failed:", error.message);
-            // Rollback on error
             if (createdInvoiceId) {
                 await supabase.from('vendor_invoices').delete().eq('id', createdInvoiceId);
             }
@@ -543,7 +577,14 @@ export default function Purchase_entry () {
                                         />
                                     </TableCell>
                                     <TableCell className="text-center">{index + 1}</TableCell>
-                                    <TableCell className="font-medium">{item.itemName}</TableCell>
+                                    <TableCell className="font-medium">
+                                        {item.itemName}
+                                        {item.calcVatWithBonus && (
+                                            <span className="block text-[10px] text-blue-600 font-normal">
+                                                (VAT on Bonus Qty included)
+                                            </span>
+                                        )}
+                                    </TableCell>
                                     <TableCell className="text-center">{item.unit}</TableCell>
                                     <TableCell className="text-center">{item.bonusUnit || 0}</TableCell>
                                     <TableCell className="text-right">{item.unitPrice}</TableCell>
@@ -560,28 +601,80 @@ export default function Purchase_entry () {
                     <TableFooter className="py-2 px-4 border-t-2">
                         <TableRow>
                             <TableCell colSpan={7}></TableCell>
-                            <TableCell colSpan={2} className="text-right text-sm">Global Inv. VAT:</TableCell>
+                            <TableCell colSpan={2} className="text-right text-sm">
+                                <div className="flex items-center justify-end gap-1">
+                                    <span>Global Inv. VAT:</span>
+                                    <button 
+                                        type="button" 
+                                        onClick={() => {
+                                            if (!isAutoVat) {
+                                                setIsAutoVat(true);
+                                            } else {
+                                                setIsAutoVat(false);
+                                                setGlobalVat(totalDirectVat ? totalDirectVat.toFixed(2) : '');
+                                            }
+                                        }}
+                                        className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                                            isAutoVat 
+                                                ? "bg-blue-600 text-white border-blue-600" 
+                                                : "bg-muted text-muted-foreground border-input hover:bg-accent"
+                                        }`}
+                                        title={isAutoVat ? "Auto-calculating sum of item VATs. Click to switch to manual." : "Click to auto-calculate sum of item VATs"}
+                                    >
+                                        {isAutoVat ? "Auto" : "Calc"}
+                                    </button>
+                                </div>
+                            </TableCell>
                             <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     type="number" 
                                     id="global-vat" 
-                                    value={globalVat}
-                                    onChange={(e) => setGlobalVat(e.target.value)}
+                                    value={isAutoVat ? (totalDirectVat ? totalDirectVat.toFixed(2) : '') : globalVat}
+                                    onChange={(e) => {
+                                        setIsAutoVat(false);
+                                        setGlobalVat(e.target.value);
+                                    }}
                                     placeholder="0.00" 
                                 />
                             </TableCell>
                         </TableRow>
                         <TableRow>
                             <TableCell colSpan={7}></TableCell>
-                            <TableCell colSpan={2} className="text-right text-sm">Global Inv. Discount:</TableCell>
+                            <TableCell colSpan={2} className="text-right text-sm">
+                                <div className="flex items-center justify-end gap-1">
+                                    <span>Global Inv. Discount:</span>
+                                    <button 
+                                        type="button" 
+                                        onClick={() => {
+                                            if (!isAutoDiscount) {
+                                                setIsAutoDiscount(true);
+                                            } else {
+                                                setIsAutoDiscount(false);
+                                                setGlobalDiscount(totalDirectDiscount ? totalDirectDiscount.toFixed(2) : '');
+                                            }
+                                        }}
+                                        className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${
+                                            isAutoDiscount 
+                                                ? "bg-blue-600 text-white border-blue-600" 
+                                                : "bg-muted text-muted-foreground border-input hover:bg-accent"
+                                        }`}
+                                        title={isAutoDiscount ? "Auto-calculating sum of item Discounts. Click to switch to manual." : "Click to auto-calculate sum of item Discounts"}
+                                    >
+                                        {isAutoDiscount ? "Auto" : "Calc"}
+                                    </button>
+                                </div>
+                            </TableCell>
                             <TableCell className="py-0">
                                 <input 
                                     className="rounded p-1 w-full border border-input bg-background text-foreground text-right focus:outline-none focus:ring-1 focus:ring-blue-500" 
                                     type="number" 
                                     id="global-discount" 
-                                    value={globalDiscount}
-                                    onChange={(e) => setGlobalDiscount(e.target.value)}
+                                    value={isAutoDiscount ? (totalDirectDiscount ? totalDirectDiscount.toFixed(2) : '') : globalDiscount}
+                                    onChange={(e) => {
+                                        setIsAutoDiscount(false);
+                                        setGlobalDiscount(e.target.value);
+                                    }}
                                     placeholder="0.00" 
                                 />
                             </TableCell>
@@ -634,7 +727,7 @@ export default function Purchase_entry () {
 
             {/* Purchase Modal */}
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="sm:max-w-sm">
+                <DialogContent className="sm:max-w-md">
                     <form onSubmit={handleAddProduct}>
                         <DialogHeader>
                             <DialogTitle>Add Purchase Items</DialogTitle>
@@ -734,6 +827,19 @@ export default function Purchase_entry () {
                                         className="w-full rounded p-2 text-sm border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-blue-500"
                                     />
                                 </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 pt-1 border-t mt-1">
+                                <input 
+                                    type="checkbox" 
+                                    id="calc-vat-bonus"
+                                    checked={currentProduct.calcVatWithBonus}
+                                    onChange={handleProductChange}
+                                    className="h-4 w-4 rounded border-input text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                />
+                                <label htmlFor="calc-vat-bonus" className="text-xs font-medium text-foreground cursor-pointer select-none">
+                                    Calculate VAT with Bonus Qty.
+                                </label>
                             </div>
                         </div>
                         

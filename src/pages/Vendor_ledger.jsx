@@ -697,13 +697,13 @@ export default function VendorLedgers() {
               <Button 
                 type="button" 
                 onClick={() => setIsMakePaymentOpen(false)}
-                className="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
+                className="bg-cancelBtn hover:bg-cancelHoverBtn text-white px-4 py-2 rounded-md transition-colors"
               >
                 Cancel
               </Button>
               <Button 
                 type="submit" 
-                className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-md transition-colors"
+                className="bg-okBtn hover:bg-okHoverBtn text-white px-4 py-2 rounded-md transition-colors"
                 disabled={!paymentForm.supplierId}
               >
                 Save Payment
