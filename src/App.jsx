@@ -19,6 +19,7 @@ import ReturnsRefunds from "./pages/Returns_refunds"
 import VendorReturns from "./pages/Vendor_returns"
 import VendorReturnsLedger from "./pages/Vendor_return_ledger"
 import FarmerReturnsLedger from "./pages/Farmer_returns_ledger"
+import CustomerPurchase from "./pages/Customer_purchase"
 
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="sales_records" element={<SalesRecords/>}></Route>
           <Route path="expense" element={<Expense/>}></Route>
           <Route path="vendor_purchase" element={<VendorPurchase/>}></Route>
+          <Route path="customer_purchase" element={<CustomerPurchase/>}></Route>
           <Route path="farmer_list" element={<FarmerDirectory/>}></Route>
           <Route path="farmer_collection" element={<FarmerCollectionLog/>}></Route>
           <Route path="farmer_pl" element={<FarmerCycleP_L/>}></Route>
