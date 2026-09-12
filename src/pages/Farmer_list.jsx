@@ -34,6 +34,9 @@ const FarmerCycleManager = ({ farmer, cycles, onRefresh }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [showActionColumn, setShowActionColumn] = useState(false);
   const [localCycles, setLocalCycles] = useState(cycles);
+  
+
+  
 
   useEffect(() => { 
     setLocalCycles(cycles); 
@@ -364,13 +367,27 @@ export default function FarmerDirectory() {
           <span className="text-sm text-gray-500">Updated: {formatDateToDdMmmYyyy(getCurrentDate())}</span>
         </div>
         <div className="flex gap-2">
-          <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-blue-600 text-white" onClick={fetchDatabase} />
-          <AnimatedIconButton icon={AddIcon} title="Add New Farmer" className="bg-okBtn text-white" onClick={() => setIsModalOpen(true)} />
           <AnimatedIconButton 
-            icon={showActionColumn ? SaveIcon : RemoveIcon} 
+            icon={SyncIcon} 
+            title="Sync Database"
+            animationClass="anim-spin-once"
+            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+            onClick={fetchDatabase}
+          />
+          <AnimatedIconButton 
+            icon={AddIcon} 
+            title="Add New Entry"
+            variant="secondary"
+            className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+            animationClass="anim-pop"
+            animationDuration={300}
+            onClick={() => setIsModalOpen(true)}
+          />
+          <AnimatedIconButton 
+            icon={showActionColumn ? SaveIcon : EditIcon} 
             title={showActionColumn ? "Save Changes" : "Edit / Remove Farmers"}
-            variant={showActionColumn ? "default" : "destructive"} 
-            className={showActionColumn ? "bg-okBtn text-white" : "!bg-cancelBtn text-white"} 
+            variant="default"
+            className={showActionColumn ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"} 
             onClick={handleToggleFarmerEditMode} 
           />
         </div>

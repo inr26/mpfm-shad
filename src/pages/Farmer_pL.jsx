@@ -280,7 +280,15 @@ export default function FarmerCycleP_L() {
           </div>
           <div className="flex flex-col sm:flex-row gap-1">
             <div className="flex items-end gap-1">
-              <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-blue-600 hover:bg-blue-500 text-white" onClick={fetchData} />
+              <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-blue-600 hover:bg-blue-500 text-white" 
+              onClick={fetchData} />
+              <AnimatedIconButton 
+                icon={SyncIcon} 
+                title="Sync Database"
+                animationClass="anim-spin-once"
+                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                onClick={fetchData}
+              />
               <AnimatedIconButton 
                 icon={CollectPaymentIcon} 
                 title="Collect Payment"
