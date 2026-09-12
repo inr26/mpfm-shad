@@ -7,6 +7,7 @@ create table public.dropdown_options (
   constraint dropdown_options_cat_val_key unique (dropdown_category, dropdown_value)
 ) TABLESPACE pg_default;
 
+
 create table public.expenses (
   id uuid not null default gen_random_uuid (),
   date date not null default CURRENT_DATE,
@@ -25,6 +26,7 @@ create index IF not exists idx_expenses_date on public.expenses using btree (dat
 create index IF not exists idx_expenses_farmer_id on public.expenses using btree (farmer_id) TABLESPACE pg_default;
 
 create index IF not exists idx_expenses_category on public.expenses using btree (category) TABLESPACE pg_default;
+
 
 create table public.farmer_cycles (
   id uuid not null default gen_random_uuid (),
@@ -100,6 +102,7 @@ create table public.farmer_returns (
 create index IF not exists idx_farmer_returns_invoice_id on public.farmer_returns using btree (invoice_id) TABLESPACE pg_default;
 
 
+
 create table public.farmer_returns (
   id uuid not null default gen_random_uuid (),
   invoice_id uuid not null,
@@ -133,6 +136,7 @@ create table public.farmers (
 create index IF not exists idx_farmers_name on public.farmers using btree (name) TABLESPACE pg_default;
 
 
+
 create table public.products (
   id uuid not null default gen_random_uuid (),
   item_name text not null,
@@ -145,6 +149,7 @@ create table public.products (
 ) TABLESPACE pg_default;
 
 create index IF not exists idx_products_category on public.products using btree (category) TABLESPACE pg_default;
+
 
 
 create table public.sales_invoices (
@@ -168,6 +173,7 @@ create table public.sales_invoices (
 create index IF not exists idx_sales_invoices_date on public.sales_invoices using btree (date) TABLESPACE pg_default;
 
 
+
 create table public.sales_items (
   id uuid not null default gen_random_uuid (),
   invoice_id uuid not null,
@@ -187,6 +193,7 @@ create table public.sales_items (
 create index IF not exists idx_sales_items_invoice_id on public.sales_items using btree (invoice_id) TABLESPACE pg_default;
 
 create index IF not exists idx_sales_items_product_id on public.sales_items using btree (product_id) TABLESPACE pg_default;
+
 
 
 create table public.suppliers (
@@ -253,23 +260,28 @@ create index IF not exists idx_vendor_payments_invoice_id on public.vendor_payme
 
 
 
-create table public.vendor_payments (
+create table public.vendor_purchase_items (
   id uuid not null default gen_random_uuid (),
-  supplier_id uuid not null,
-  invoice_id uuid null,
-  date date not null default CURRENT_DATE,
-  paid_amount numeric not null default 0,
-  notes text null,
+  invoice_id uuid not null,
+  product_id uuid not null,
+  qty_unit numeric not null,
+  bonus_unit numeric null default 0,
+  wholesale_price numeric not null,
+  allocated_vat numeric null default 0,
+  allocated_discount numeric null default 0,
+  line_total numeric not null,
+  purchase_cost_per_unit numeric not null,
+  landed_cost_per_unit numeric null,
   created_at timestamp with time zone null default now(),
-  constraint vendor_payments_pkey primary key (id),
-  constraint vendor_payments_invoice_id_fkey foreign KEY (invoice_id) references vendor_invoices (id) on delete set null,
-  constraint vendor_payments_supplier_id_fkey foreign KEY (supplier_id) references suppliers (id) on delete CASCADE
+  constraint vendor_purchase_items_pkey primary key (id),
+  constraint vendor_purchase_items_invoice_id_fkey foreign KEY (invoice_id) references vendor_invoices (id) on delete CASCADE,
+  constraint vendor_purchase_items_product_id_fkey foreign KEY (product_id) references products (id) on delete RESTRICT,
+  constraint vendor_purchase_items_qty_unit_check check ((qty_unit > (0)::numeric))
 ) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_payments_supplier_id on public.vendor_payments using btree (supplier_id) TABLESPACE pg_default;
+create index IF not exists idx_vendor_purchase_items_invoice_id on public.vendor_purchase_items using btree (invoice_id) TABLESPACE pg_default;
 
-create index IF not exists idx_vendor_payments_invoice_id on public.vendor_payments using btree (invoice_id) TABLESPACE pg_default;
-
+create index IF not exists idx_vendor_purchase_items_product_id on public.vendor_purchase_items using btree (product_id) TABLESPACE pg_default;
 
 
 
@@ -296,6 +308,7 @@ create index IF not exists idx_vendor_return_items_product_id on public.vendor_r
 
 
 
+
 create table public.vendor_returns (
   id uuid not null default gen_random_uuid (),
   invoice_id uuid not null,
@@ -309,6 +322,7 @@ create table public.vendor_returns (
 ) TABLESPACE pg_default;
 
 create index IF not exists idx_vendor_returns_invoice_id on public.vendor_returns using btree (invoice_id) TABLESPACE pg_default;
+
 
 
 create view public.view_business_ledger
@@ -327,7 +341,6 @@ select
 from
   vendor_invoices vi
   join suppliers s on vi.supplier_id = s.id;
-
 
 
 
@@ -408,6 +421,7 @@ from
   join farmers f on fc.farmer_id = f.id
   left join sales_agg sa on fc.id = sa.cycle_id
   left join payments_agg pa on fc.id = pa.cycle_id;
+
 
 
 
@@ -535,37 +549,100 @@ from
 
 
 
-create view public.view_sales_ledger
+create view public.view_inventory_summary
 with
   (security_invoker = on) as
+with
+  purchases_agg as (
+    select
+      vendor_purchase_items.product_id,
+      sum(
+        vendor_purchase_items.qty_unit + COALESCE(vendor_purchase_items.bonus_unit, 0::numeric)
+      ) as total_in
+    from
+      vendor_purchase_items
+    group by
+      vendor_purchase_items.product_id
+  ),
+  returns_agg as (
+    select
+      vendor_return_items.product_id,
+      sum(
+        vendor_return_items.qty_returned + vendor_return_items.bonus_qty_returned
+      ) as total_returned
+    from
+      vendor_return_items
+    group by
+      vendor_return_items.product_id
+  ),
+  sales_agg as (
+    select
+      sales_items.product_id,
+      sum(sales_items.qty) as total_out
+    from
+      sales_items
+    group by
+      sales_items.product_id
+  ),
+  latest_purchases as (
+    select
+      vpi.product_id,
+      s.name as supplier_name,
+      vpi.landed_cost_per_unit,
+      vpi.purchase_cost_per_unit,
+      vpi.wholesale_price,
+      row_number() over (
+        partition by
+          vpi.product_id
+        order by
+          vi.date desc,
+          vpi.created_at desc
+      ) as rn
+    from
+      vendor_purchase_items vpi
+      join vendor_invoices vi on vpi.invoice_id = vi.id
+      join suppliers s on vi.supplier_id = s.id
+  )
 select
-  si.id as sales_item_id,
-  inv.id as invoice_id,
-  inv.invoice_no as "Invoice Number",
-  inv.date as "Date",
-  f.id as farmer_id,
-  COALESCE(f.name, 'Walk-in Customer'::text) as "Farmer",
   p.id as product_id,
-  p.item_name as "Item Name",
-  p.category as "Category",
-  si.qty as "Quantity",
-  si.unit_price as "Rate",
-  si.line_total as "Sub-Total",
-  inv.discount as "Discount",
-  inv.grand_total as "Total",
-  inv.amount_paid as "Payment",
+  p.item_name,
+  COALESCE(p.category, 'Uncategorized'::text) as category,
+  COALESCE(lp.supplier_name, 'N/A'::text) as supplier,
+  COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) as total_purchased,
+  COALESCE(sa.total_out, 0::numeric) as total_sold,
+  COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) - COALESCE(sa.total_out, 0::numeric) as closing_stock,
+  p.reorder_level,
+  case
+    when (
+      COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) - COALESCE(sa.total_out, 0::numeric)
+    ) <= 0::numeric then 'Out'::text
+    when (
+      COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) - COALESCE(sa.total_out, 0::numeric)
+    ) <= p.reorder_level then 'Low'::text
+    else 'OK'::text
+  end as status,
   COALESCE(
-    inv.balance_owed,
-    inv.grand_total - inv.amount_paid
-  ) as "Balance",
-  COALESCE(inv_sum.status, 'OK'::text) as "Stock Status"
+    lp.landed_cost_per_unit,
+    lp.purchase_cost_per_unit,
+    lp.wholesale_price,
+    0::numeric
+  ) as cost_per_unit,
+  COALESCE(lp.wholesale_price, 0::numeric) as wholesale_rate,
+  (
+    COALESCE(pa.total_in, 0::numeric) - COALESCE(ra.total_returned, 0::numeric) - COALESCE(sa.total_out, 0::numeric)
+  ) * COALESCE(
+    lp.landed_cost_per_unit,
+    lp.purchase_cost_per_unit,
+    lp.wholesale_price,
+    0::numeric
+  ) as stock_value
 from
-  sales_items si
-  join sales_invoices inv on si.invoice_id = inv.id
-  left join farmers f on inv.farmer_id = f.id
-  join products p on si.product_id = p.id
-  left join view_inventory_summary inv_sum on p.id = inv_sum.product_id;
-
+  products p
+  left join purchases_agg pa on p.id = pa.product_id
+  left join returns_agg ra on p.id = ra.product_id
+  left join sales_agg sa on p.id = sa.product_id
+  left join latest_purchases lp on p.id = lp.product_id
+  and lp.rn = 1;
 
 
 
@@ -595,3 +672,17 @@ from
   join vendor_invoices vi on vr.invoice_id = vi.id
   join suppliers s on vi.supplier_id = s.id
   join products p on vri.product_id = p.id;
+
+
+
+  
+
+
+create table public.inventory_balances (
+  product_id uuid not null,
+  total_purchased numeric null default 0,
+  total_sold numeric null default 0,
+  closing_stock numeric GENERATED ALWAYS as ((total_purchased - total_sold)) STORED null,
+  constraint inventory_balances_pkey primary key (product_id),
+  constraint inventory_balances_product_id_fkey foreign KEY (product_id) references products (id) on delete CASCADE
+) TABLESPACE pg_default;

@@ -163,7 +163,7 @@ const useDashboardData = (dateRange) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const calculateKpis = (salesData, vendorData, expenseData) => {
+  const calculateKpis = (salesData, vendorData, expenseData, vendorPaymentsData) => {
     let rev = 0, purch = 0, genExp = 0, rec = 0, pay = 0;
     
     salesData?.forEach(s => {
@@ -173,7 +173,13 @@ const useDashboardData = (dateRange) => {
     
     vendorData?.forEach(v => {
       purch += Number(v.grand_total || 0);
-      pay += Number(v.balance_owed || 0);
+      // Calculate payables using grand_total minus amount_paid on the invoice
+      pay += Number(v.grand_total || 0) - Number(v.amount_paid || 0);
+    });
+
+    // Subtract additional payments made via vendor_payments
+    vendorPaymentsData?.forEach(vp => {
+      pay -= Number(vp.paid_amount || 0);
     });
 
     expenseData?.forEach(e => {
@@ -245,7 +251,7 @@ const useDashboardData = (dateRange) => {
           .lte('date', end),
         supabase
           .from('vendor_invoices')
-          .select('date, grand_total, balance_owed')
+          .select('date, grand_total, balance_owed, amount_paid')
           .gte('date', start)
           .lte('date', end),
         supabase
@@ -277,6 +283,11 @@ const useDashboardData = (dateRange) => {
           .select('"ProductName", "ReturnedQuantity", "Date"')
           .gte('Date', start)
           .lte('Date', end),
+        supabase
+          .from('vendor_payments')
+          .select('date, paid_amount')
+          .gte('date', start)
+          .lte('date', end),
       ];
 
       // Parallel fetch for PREVIOUS period (trend indicators)
@@ -288,7 +299,7 @@ const useDashboardData = (dateRange) => {
           .lte('date', prevEnd),
         supabase
           .from('vendor_invoices')
-          .select('grand_total')
+          .select('grand_total, amount_paid')
           .gte('date', prevStart)
           .lte('date', prevEnd),
         supabase
@@ -296,11 +307,16 @@ const useDashboardData = (dateRange) => {
           .select('amount')
           .gte('date', prevStart)
           .lte('date', prevEnd),
+        supabase
+          .from('vendor_payments')
+          .select('paid_amount')
+          .gte('date', prevStart)
+          .lte('date', prevEnd),
       ];
 
       const [
-        [salesRes, vendorRes, expenseRes, ledgerRes, invRes, farmersRes, farmerReturnsRes, vendorReturnsRes],
-        [prevSalesRes, prevVendorRes, prevExpenseRes]
+        [salesRes, vendorRes, expenseRes, ledgerRes, invRes, farmersRes, farmerReturnsRes, vendorReturnsRes, vendorPaymentsRes],
+        [prevSalesRes, prevVendorRes, prevExpenseRes, prevVendorPaymentsRes]
       ] = await Promise.all([
         Promise.all(currentPromises),
         Promise.all(prevPromises)
@@ -309,6 +325,7 @@ const useDashboardData = (dateRange) => {
       if (salesRes.error) throw new Error(`Sales: ${salesRes.error.message}`);
       if (vendorRes.error) throw new Error(`Vendor: ${vendorRes.error.message}`);
       if (expenseRes.error) console.warn('General Expenses fetch warning:', expenseRes.error);
+      if (vendorPaymentsRes.error) console.warn('Vendor Payments fetch warning:', vendorPaymentsRes.error);
       if (ledgerRes.error) console.warn('Ledger fetch warning:', ledgerRes.error);
       if (invRes.error) console.warn('Inventory fetch warning:', invRes.error);
       if (farmersRes.error) console.warn('Farmers count warning:', farmersRes.error);
@@ -316,8 +333,8 @@ const useDashboardData = (dateRange) => {
       if (vendorReturnsRes.error) console.warn('Vendor returns fetch warning:', vendorReturnsRes.error);
 
       // Calculate Current KPIs
-      const currentKpis = calculateKpis(salesRes.data, vendorRes.data, expenseRes.data || []);
-      const prevKpis = calculateKpis(prevSalesRes.data, prevVendorRes.data, prevExpenseRes.data || []);
+      const currentKpis = calculateKpis(salesRes.data, vendorRes.data, expenseRes.data || [], vendorPaymentsRes.data || []);
+      const prevKpis = calculateKpis(prevSalesRes.data, prevVendorRes.data, prevExpenseRes.data || [], prevVendorPaymentsRes.data || []);
 
       setKpis({
         ...currentKpis,

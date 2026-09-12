@@ -550,7 +550,7 @@ export default function Purchase_entry () {
                     <TableHeader className="bg-muted">
                         <TableRow>
                             {/* <TableHead className="w-[4%] text-center"></TableHead> */}
-                            <TableHead className="text-center w-[8%]" colSpan="2">#</TableHead>
+                            <TableHead className="text-center w-[10%]" colSpan="2">#</TableHead>
                             <TableHead className="w-[20%]">Item Description</TableHead>
                             <TableHead className="w-[8%] text-center">Unit</TableHead>
                             <TableHead className="w-[8%] text-center">Bonus</TableHead>
