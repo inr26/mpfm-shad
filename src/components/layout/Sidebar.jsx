@@ -51,7 +51,6 @@ const navItems = [
       { label: "Farmer Directory & Cycle", href: "/farmer_list" },
       { label: "Farmer Cycle P&L", href: "/farmer_pl"},
       { label: "Farmer Account Ledgers", href: "/farmer_ledgers" },
-      { label: "Customer Purchase List", href: "/customer_purchase" },
       { label: "Customer Returns Ledger", href: "/farmer_returns_ledger" },
     ],
   },
