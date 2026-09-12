@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { AnimatedIconButton } from "../components/layout/AnimatedIconButton";
 import { ReceivePaymentModal, PayFarmerModal } from "@/components/layout/Payment_farmer_modal";
 
+
 import { 
   SyncIcon, 
   EditIcon, 
@@ -476,37 +477,46 @@ export default function FarmerLedgers() {
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-1">
           <div className="flex items-center gap-1">
+            
             <AnimatedIconButton 
               icon={SyncIcon} 
               title="Sync Database"
-              className="bg-blue-600 hover:bg-blue-500 text-white"
+              animationClass="anim-spin-once"
+              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
               onClick={fetchDatabase}
             />
+            
             <AnimatedIconButton 
               icon={CollectPaymentIcon} 
               title="Collect Payment"
               variant="default"
-              className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+              className="bg-cartBtn hover:bg-cartHoverBtn hover:text-white text-black"
               animationClass="anim-bounce-click"
               animationDuration={300}
               onClick={() => setIsCollectPaymentOpen(true)}
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1">            
             <AnimatedIconButton 
               icon={PaymentIcon} 
               title="Make Payment"
-              className="bg-okBtn hover:bg-okHoverBtn text-white"
-              onClick={() => setIsMakePaymentOpen(true)}
+              variant="default"
+              className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => setIsMakePaymentOpen(true)} 
             />
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 
-              title={isEditing ? "Save Ledger Data" : "Edit Ledger Data"}
+              title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+              variant="default"
               className={
                 isEditing 
-                  ? "bg-green-600 hover:bg-green-500 text-white" 
-                  : "bg-amber-600 hover:bg-amber-500 text-white"
+                  ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                  : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
               }
+              animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+              animationDuration={isEditing ? 300 : 400}
               onClick={() => {
                 if (isEditing) handleSave();
                 else setIsEditing(true);
