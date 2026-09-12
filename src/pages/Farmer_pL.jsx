@@ -280,8 +280,6 @@ export default function FarmerCycleP_L() {
           </div>
           <div className="flex flex-col sm:flex-row gap-1">
             <div className="flex items-end gap-1">
-              <AnimatedIconButton icon={SyncIcon} title="Sync Database" className="bg-blue-600 hover:bg-blue-500 text-white" 
-              onClick={fetchData} />
               <AnimatedIconButton 
                 icon={SyncIcon} 
                 title="Sync Database"
@@ -293,7 +291,7 @@ export default function FarmerCycleP_L() {
                 icon={CollectPaymentIcon} 
                 title="Collect Payment"
                 variant="default"
-                className="bg-cartBtn hover:bg-cartHoverBtn text-white"
+                className="bg-cartBtn hover:bg-cartHoverBtn hover:text-white text-black"
                 animationClass="anim-bounce-click"
                 animationDuration={300}
                 onClick={() => setIsReceiveModalOpen(true)}
@@ -302,14 +300,24 @@ export default function FarmerCycleP_L() {
             <div className="flex items-center gap-1">
               <AnimatedIconButton 
                 icon={PaymentIcon} 
-                title="Make Payment" 
-                className="bg-okBtn hover:bg-okHoverBtn text-white" 
+                title="Make Payment"
+                variant="default"
+                className="bg-okBtn hover:bg-okHoverBtn hover:text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
                 onClick={() => setIsPayModalOpen(true)} 
               />
               <AnimatedIconButton 
                 icon={isEditing ? SaveIcon : EditIcon} 
                 title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
-                className={isEditing ? "bg-green-600 hover:bg-green-500 text-white" : "bg-amber-600 hover:bg-amber-500 text-white"}
+                variant="default"
+                className={
+                  isEditing 
+                    ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                    : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
+                }
+                animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+                animationDuration={isEditing ? 300 : 400}
                 onClick={handleToggleEditSave}
               />
             </div>
