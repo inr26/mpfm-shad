@@ -411,26 +411,38 @@ export default function VendorLedgers() {
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-1">
           <div className="flex items-center gap-1">
+            
             <AnimatedIconButton 
               icon={SyncIcon} 
               title="Sync Database"
-              className="bg-blue-600 hover:bg-blue-500 text-white"
+              animationClass="anim-spin-once"
+              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
               onClick={fetchDatabase}
+
             />
+            
             <AnimatedIconButton 
               icon={PaymentIcon} 
               title="Make Payment"
-              className="bg-okBtn hover:bg-okHoverBtn text-white"
+              variant="default"
+              className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
               onClick={() => setIsMakePaymentOpen(true)}
             />
+            
+
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 
-              title={isEditing ? "Save Ledger Data" : "Edit Ledger Data"}
+              title={isEditing ? "Save Cycle Data" : "Edit Cycle Data"}
+              variant="default"
               className={
                 isEditing 
-                  ? "bg-green-600 hover:bg-green-500 text-white" 
-                  : "bg-amber-600 hover:bg-amber-500 text-white"
+                  ? "bg-okBtn hover:bg-okHoverBtn hover:text-white" 
+                  : "bg-icnEditBtn hover:bg-icnEditHoverBtn hover:text-white"
               }
+              animationClass={isEditing ? "anim-bounce-click" : "anim-wiggle"}
+              animationDuration={isEditing ? 300 : 400}
               onClick={() => {
                 if (isEditing) handleSave();
                 else setIsEditing(true);
