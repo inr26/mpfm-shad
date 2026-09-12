@@ -244,7 +244,7 @@ export default function FarmerReturnsLedger() {
                             icon={GoToIcon} 
                             title="Go to Return Page"
                             variant="default"
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            className="bg-blue-600 hover:bg-blue-700 hover:text-white text-black"
                             animationClass="anim-pop"
                             animationDuration={300}
                             onClick={() => navigate("/returns_refunds")}

@@ -649,7 +649,7 @@ export default function VendorLedgers() {
             <div className="flex flex-col gap-4 py-6">
               
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-semibold uppercase">Payment Date</label>
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">Payment Date<span className="text-red-500">*</span></label>
                 <input 
                   type="date" 
                   className="w-full p-2.5 text-sm bg-[#27272a] border border-gray-700 rounded-md focus:outline-none focus:border-blue-500 text-white [color-scheme:dark] transition-colors"
@@ -660,17 +660,18 @@ export default function VendorLedgers() {
               </div>
               
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-semibold uppercase">Supplier Name</label>
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">Supplier Name<span className="text-red-500">*</span></label>
                 <SearchableSelect 
                   options={suppliersList}
                   value={paymentForm.supplierId}
                   onChange={(val) => setPaymentForm({...paymentForm, supplierId: val})}
                   placeholder="Enter or select supplier..."
+                  required
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)</label>
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">Payment Amount (৳)<span className="text-red-500">*</span></label>
                 <input 
                   type="number" 
                   step="0.001"
@@ -684,12 +685,13 @@ export default function VendorLedgers() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-semibold uppercase">Payment Method</label>
+                <label className="flex gap-1 text-xs text-gray-400 font-semibold uppercase">Payment Method<span className="text-red-500">*</span></label>
                 <SearchableSelect 
                   options={paymentMethods}
                   value={paymentForm.method}
                   onChange={(val) => setPaymentForm({...paymentForm, method: val})}
                   placeholder="Select payment method..."
+                  required
                 />
               </div>
 
