@@ -169,7 +169,7 @@ export default function VendorReturnsLedger() {
             {/* Header Actions */}
             <div className="relative flex items-center justify-between pb-1">
                 <span className="text-xl font-bold">Products Returned to Suppliers/Vendors</span>
-                <div className="flex gap-1 flex-col sm:flex-row">
+                <div className="flex flex-col sm:flex-row justify-end items-end sm:items-center gap-2 w-full">
                     <div className="flex flex-row sm:flex-row gap-1">
                         <AnimatedIconButton 
                             icon={SyncIcon} 
@@ -189,7 +189,7 @@ export default function VendorReturnsLedger() {
                             onClick={() => navigate("/vendor_returns")}
                         />
                     </div>
-                    <div className="flex justify-end items-center w-full">
+                    <div className="flex flex-row items-center gap-2">
                         <AnimatedIconButton 
                             icon={isEditing ? SaveIcon : EditIcon} 
                             title={isEditing ? (isUpdating ? "Saving..." : "Save Data") : "Edit Data"}
