@@ -366,23 +366,25 @@ export default function FarmerDirectory() {
           <span className="text-xl font-bold">Farmer Directory & Cycle Ledger</span>
           <span className="text-sm text-gray-500">Updated: {formatDateToDdMmmYyyy(getCurrentDate())}</span>
         </div>
-        <div className="flex gap-2">
-          <AnimatedIconButton 
-            icon={SyncIcon} 
-            title="Sync Database"
-            animationClass="anim-spin-once"
-            className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-            onClick={fetchDatabase}
-          />
-          <AnimatedIconButton 
-            icon={AddIcon} 
-            title="Add New Entry"
-            variant="secondary"
-            className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
-            animationClass="anim-pop"
-            animationDuration={300}
-            onClick={() => setIsModalOpen(true)}
-          />
+        <div className="flex flex-col gap-2 sm:flex-row justify-end items-end sm:items-center w-full">
+          <div className="flex flex-row  gap-2 sm:flex-row">
+            <AnimatedIconButton 
+              icon={SyncIcon} 
+              title="Sync Database"
+              animationClass="anim-spin-once"
+              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+              onClick={fetchDatabase}
+            />
+            <AnimatedIconButton 
+              icon={AddIcon} 
+              title="Add New Entry"
+              variant="secondary"
+              className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => setIsModalOpen(true)}
+            />
+          </div>
           <AnimatedIconButton 
             icon={showActionColumn ? SaveIcon : EditIcon} 
             title={showActionColumn ? "Save Changes" : "Edit / Remove Farmers"}
