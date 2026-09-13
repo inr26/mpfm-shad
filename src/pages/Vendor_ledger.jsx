@@ -410,26 +410,28 @@ export default function VendorLedgers() {
           </span>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-1">
-          <div className="flex items-center gap-1">
+          <div className="flex flex-col sm:flex-row gap-2 justify-end items-end sm:items-center w-full">
             
-            <AnimatedIconButton 
-              icon={SyncIcon} 
-              title="Sync Database"
-              animationClass="anim-spin-once"
-              className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-              onClick={fetchDatabase}
+            <div className="flex gap-2">
+              <AnimatedIconButton 
+                icon={SyncIcon} 
+                title="Sync Database"
+                animationClass="anim-spin-once"
+                className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                onClick={fetchDatabase}
 
-            />
-            
-            <AnimatedIconButton 
-              icon={PaymentIcon} 
-              title="Make Payment"
-              variant="default"
-              className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => setIsMakePaymentOpen(true)}
-            />
+              />
+              
+              <AnimatedIconButton 
+                icon={PaymentIcon} 
+                title="Make Payment"
+                variant="default"
+                className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => setIsMakePaymentOpen(true)}
+              />
+            </div>
             
 
             <AnimatedIconButton 
@@ -517,12 +519,15 @@ export default function VendorLedgers() {
               />
             </div>
 
-            <AnimatedIconButton 
-              icon={SearchIcon} 
-              title="Search"
-              className="bg-blue-600 hover:bg-blue-500 text-white"
-              onClick={() => setActiveSearch(searchParams)}
-            />
+            <div className="flex  items-center justify-end">
+              <AnimatedIconButton 
+                icon={SearchIcon} 
+                title="Search"
+                className="bg-blue-600 hover:bg-blue-500 text-white"
+                onClick={() => setActiveSearch(searchParams)}
+                size="icon"
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
