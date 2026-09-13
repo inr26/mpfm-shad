@@ -362,7 +362,7 @@ export default function FarmerDirectory() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <div className="flex flex-col">
+        <div className="flex flex-col w-full">
           <span className="text-xl font-bold">Farmer Directory & Cycle Ledger</span>
           <span className="text-sm text-gray-500">Updated: {formatDateToDdMmmYyyy(getCurrentDate())}</span>
         </div>

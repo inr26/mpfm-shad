@@ -74,7 +74,7 @@ export default function Inventory() {
     <div className="space-y-4 max-w-[98%] mx-auto">
       <div className="inventory-header">
         <div className="flex justify-between items-center w-full px-2">
-          <div className="flex flex-col text-xl font-bold text-foreground">
+          <div className="flex flex-col text-xl font-bold text-foreground w-full">
             <span>Shop Inventory</span>
             <span className="text-sm text-gray-500">Updated: {lastUpdated}</span>
           </div>

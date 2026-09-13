@@ -242,13 +242,13 @@ export default function VendorPurchase() {
 
             <div>
                 <div className="flex justify-between items-center w-full px-2">
-                    <div className="flex flex-col text-xl font-bold text-foreground">
+                    <div className="flex flex-col text-xl font-bold text-foreground w-full">
                         <span>Vendor Purchases</span>
                         <span className="text-sm text-gray-500 select-none">
                             Updated: {lastUpdated}
                         </span>
                     </div>
-                    <div className="flex flex-col sm:flex-row items-center gap-1">
+                    <div className="flex flex-col gap-2 sm:flex-row justify-end items-end sm:items-center w-full">
                         <div className="flex flex-row sm:flex-row gap-1">
                             <AnimatedIconButton 
                                 icon={SyncIcon} 

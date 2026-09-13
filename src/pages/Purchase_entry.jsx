@@ -437,8 +437,8 @@ export default function Purchase_entry () {
     return (
         <div className="space-y-4 max-w-5xl mx-auto">
             <Card className="p-2">
-                <CardHeader className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
-                    <CardTitle className="text-xl">Vendor Purchase Entry</CardTitle>
+                <CardHeader className="flex w-full flex-col sm:flex-row sm:justify-between sm:items-center pb-2">
+                    <CardTitle className="text-xl w-full">Vendor Purchase Entry</CardTitle>
                     <div className="flex flex-col gap-1 w-full items-center justify-center sm:flex-row sm:justify-end">
                         <div className="flex gap-1 justify-evenly">
                             <AnimatedIconButton 
