@@ -30,7 +30,8 @@ import {
 } from "@/components/ui/dialog";
 import { 
   RemoveIcon, 
-  GoToIcon 
+  GoToIcon,
+  SyncIcon 
 } from "../components/layout/Icons";
 
 export default function POS() {
@@ -343,7 +344,14 @@ export default function POS() {
       <Card className="p-2">
         <CardHeader className="flex justify-between">
           <CardTitle className="text-xl pb-2">POS</CardTitle>
-          <div className='flex gap-1'>
+          <div className='flex flex-col sm:flex-row gap-1'>
+            <AnimatedIconButton 
+                    icon={SyncIcon} 
+                    title="Sync Database"
+                    animationClass="anim-spin-once"
+                    className="p-2 bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
+                    onClick={() => console.log("Syncing...")}
+                  />
             <AnimatedIconButton 
               icon={GoToIcon} 
               title="Go to Page"
