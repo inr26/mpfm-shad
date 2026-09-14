@@ -67,9 +67,8 @@ const navItems = [
     label: "Settings",
     icon: Settings,
     children: [
-      { label: "Profile", href: "/settings/profile" },
+      { label: "Profile", href: "/add_user" },
       { label: "Security", href: "/settings/security" },
-      { label: "Add User", href: "/add_user" },
     ],
   },
   { label: "Database", icon: Database, href: "/database" },

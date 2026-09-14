@@ -299,10 +299,8 @@ export default function AdminAddUser() {
 
   return (
     <div className="w-full max-w-7xl">
-      {/* Full-Width User List Section */}
-      <div className="w-full border rounded-lg bg-card text-card-foreground shadow-sm">
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <span className="font-semibold text-lg text-foreground">User List</span>
+      <div className="flex items-center justify-between p-2 border-border">
+          <span className="font-semibold text-2xl text-foreground">User List</span>
           <div className="flex gap-2">
             <AnimatedIconButton 
               icon={SyncIcon} 
@@ -342,6 +340,9 @@ export default function AdminAddUser() {
             />
           </div>
         </div>
+      {/* Full-Width User List Section */}
+      <div className="w-full border rounded-lg bg-card text-card-foreground shadow-sm">
+        
 
         <Table className="w-full">
           <TableHeader className="bg-muted/50">
