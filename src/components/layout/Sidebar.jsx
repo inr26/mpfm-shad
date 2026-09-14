@@ -69,6 +69,7 @@ const navItems = [
     children: [
       { label: "Profile", href: "/settings/profile" },
       { label: "Security", href: "/settings/security" },
+      { label: "Add User", href: "/add_user" },
     ],
   },
   { label: "Database", icon: Database, href: "/database" },

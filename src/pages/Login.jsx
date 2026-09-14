@@ -45,7 +45,7 @@ export default function Login() {
           </div>
         </div>
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md pt-2">
         <CardHeader className="space-y-1 text-center">
           <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
           <CardDescription>Enter your credentials to access your account</CardDescription>
