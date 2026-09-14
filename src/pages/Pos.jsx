@@ -353,7 +353,7 @@ export default function POS() {
                     onClick={fetchInitialData}
                     size="icon"
                   />
-            <div className='flex gap-1'>
+            <div className='flex gap'>
               <AnimatedIconButton 
                 icon={GoToIcon} 
                 title="Go to Page"
@@ -497,9 +497,9 @@ export default function POS() {
         <Table className="w-full table-fixed">
           <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead className="w-[5%] text-center"></TableHead>
-              <TableHead className="w-[8%] text-center">#</TableHead>
-              <TableHead className="w-[37%] font-bangla text-sm font-medium text-foreground ">পণ্যের বিবরণ</TableHead>
+              {/* <TableHead className="w-[5%] text-center"></TableHead> */}
+              <TableHead className="w-[20%] text-center" colSpan="2">#</TableHead>
+              <TableHead className="w-[37%] font-bangla text-sm font-medium text-foreground">পণ্যের বিবরণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">পরিমাণ</TableHead>
               <TableHead className="w-[15%] font-bangla text-sm font-medium text-foreground text-center">দর</TableHead>
               <TableHead className="w-[20%] font-bangla text-sm font-medium text-foreground text-center">টাকা</TableHead>
@@ -524,7 +524,7 @@ export default function POS() {
                 <TableCell className="text-center">
                   {String(index + 1).padStart(2, '0')}
                 </TableCell>
-                <TableCell>{item.name}</TableCell>
+                <TableCell className="text-left text-wrap">{item.name}</TableCell>
                 <TableCell className="text-center">{item.quantity}</TableCell>
                 <TableCell className="text-right">{item.price}</TableCell>
                 <TableCell className="text-right">{item.total.toFixed(2)}</TableCell>
