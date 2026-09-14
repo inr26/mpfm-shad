@@ -344,36 +344,39 @@ export default function POS() {
       <Card className="p-2">
         <CardHeader className="flex justify-between">
           <CardTitle className="text-xl pb-2">POS</CardTitle>
-          <div className='flex flex-col sm:flex-row gap-1'>
+          <div className='flex flex-col sm:flex-row gap-1 justify-end items-end'>
             <AnimatedIconButton 
                     icon={SyncIcon} 
                     title="Sync Database"
                     animationClass="anim-spin-once"
                     className="p-2 bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
-                    onClick={() => console.log("Syncing...")}
+                    onClick={fetchInitialData}
+                    size="icon"
                   />
-            <AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Go to Page"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/sales_records")}
-            >
-              Sales Records
-            </AnimatedIconButton>
-            <AnimatedIconButton 
-              icon={GoToIcon} 
-              title="Process Product Return"
-              variant="default"
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-              animationClass="anim-pop"
-              animationDuration={300}
-              onClick={() => navigate("/returns_refunds")}
-            >
-              Process Return
-            </AnimatedIconButton>
+            <div className='flex gap-1'>
+              <AnimatedIconButton 
+                icon={GoToIcon} 
+                title="Go to Page"
+                variant="default"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => navigate("/sales_records")}
+              >
+                Sales Records
+              </AnimatedIconButton>
+              <AnimatedIconButton 
+                icon={GoToIcon} 
+                title="Process Product Return"
+                variant="default"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                animationClass="anim-pop"
+                animationDuration={300}
+                onClick={() => navigate("/returns_refunds")}
+              >
+                Process Return
+              </AnimatedIconButton>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
