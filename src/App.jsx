@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom"
+import { useEffect } from "react"
+import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom"
 import AppLayout from "@/components/layout/AppLayout"
 import Login from "@/pages/Login"
+import { supabase } from "@/lib/supabase"
 
-// 1. Import your newly separated page components
 import DashboardOverview from "@/pages/Dashboard"
 import POS from "@/pages/Pos"
 import Purchase_entry from "./pages/Purchase_entry"
@@ -21,10 +22,36 @@ import VendorReturnsLedger from "./pages/Vendor_return_ledger"
 import FarmerReturnsLedger from "./pages/Farmer_returns_ledger"
 import AdminAddUser from "./pages/Add_user"
 
+// Auth listener to globally kick out inactive users if they refresh or hold an active session
+function AuthListener() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("status")
+          .eq("id", session.user.id)
+          .single()
+
+        if (profile?.status === "inactive") {
+          await supabase.auth.signOut()
+          navigate("/login")
+        }
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [navigate])
+
+  return null
+}
 
 export default function App() {
   return (
     <BrowserRouter>
+      <AuthListener />
       <Routes>
         <Route path="/login" element={<Login />} />
         
