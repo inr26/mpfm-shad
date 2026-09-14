@@ -126,6 +126,7 @@ export default function FarmerLedgers() {
   const [farmersList, setFarmersList] = useState([]);
   const [cyclesList, setCyclesList] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
+  const [dateSortOrder, setDateSortOrder] = useState('desc');
   
   // Modal states
   const [isMakePaymentOpen, setIsMakePaymentOpen] = useState(false);
@@ -321,9 +322,6 @@ export default function FarmerLedgers() {
         }
       });
 
-      // Sort all combined entries by date (newest first)
-      combinedLedger.sort((a, b) => new Date(b.date) - new Date(a.date));
-
       setData(combinedLedger);
       updateTimestamp();
     } catch (err) {
@@ -436,7 +434,7 @@ export default function FarmerLedgers() {
   };
 
   const filteredData = useMemo(() => {
-    return data.filter((item) => {
+    const filtered = data.filter((item) => {
       let matchFarmer = true;
       let matchCycle = true;
       let matchFrom = true;
@@ -449,7 +447,13 @@ export default function FarmerLedgers() {
 
       return matchFarmer && matchCycle && matchFrom && matchTo;
     });
-  }, [data, activeSearch]);
+
+    return filtered.sort((a, b) => {
+        const dateA = new Date(a.date || 0).getTime() || 0;
+        const dateB = new Date(b.date || 0).getTime() || 0;
+        return dateSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
+  }, [data, activeSearch, dateSortOrder]);
 
   const summary = useMemo(() => {
     return filteredData.reduce(
@@ -626,7 +630,12 @@ export default function FarmerLedgers() {
             <TableRow>
               {isEditing && <TableHead className="w-[50px] text-center">Action</TableHead>}
               <TableHead>Invoice #</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead 
+                onClick={() => setDateSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} 
+                className="cursor-pointer hover:bg-muted/80 select-none"
+              >
+                Date {dateSortOrder === 'asc' ? '↑' : '↓'}
+              </TableHead>
               <TableHead>Farmer Name</TableHead>
               <TableHead>Total (৳)</TableHead>
               <TableHead>Payment Received (৳)</TableHead>

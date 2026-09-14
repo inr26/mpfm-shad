@@ -134,6 +134,7 @@ export default function VendorLedgers() {
   const [suppliersList, setSuppliersList] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
+  const [dateSortOrder, setDateSortOrder] = useState('desc');
   
   // Modal states
   const [isMakePaymentOpen, setIsMakePaymentOpen] = useState(false);
@@ -373,7 +374,7 @@ export default function VendorLedgers() {
   };
 
   const filteredData = useMemo(() => {
-    return data.filter((item) => {
+    const filtered = data.filter((item) => {
       let matchSupplier = true;
       let matchFrom = true;
       let matchTo = true;
@@ -384,7 +385,13 @@ export default function VendorLedgers() {
 
       return matchSupplier && matchFrom && matchTo;
     });
-  }, [data, activeSearch]);
+
+    return filtered.sort((a, b) => {
+        const dateA = new Date(a.date || 0).getTime() || 0;
+        const dateB = new Date(b.date || 0).getTime() || 0;
+        return dateSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
+  }, [data, activeSearch, dateSortOrder]);
 
   const summary = useMemo(() => {
     return filteredData.reduce(
@@ -539,7 +546,12 @@ export default function VendorLedgers() {
             <TableRow>
               {isEditing && <TableHead className="w-[50px] text-center">Action</TableHead>}
               <TableHead>Invoice / Ref #</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead 
+                onClick={() => setDateSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} 
+                className="cursor-pointer hover:bg-muted/80 select-none"
+              >
+                Date {dateSortOrder === 'asc' ? '↑' : '↓'}
+              </TableHead>
               <TableHead>Supplier Name</TableHead>
               <TableHead>Cost (৳)</TableHead>
               <TableHead>Paid (৳)</TableHead>
@@ -716,14 +728,13 @@ export default function VendorLedgers() {
               <Button 
                 type="button" 
                 onClick={() => setIsMakePaymentOpen(false)}
-                className="bg-cancelBtn hover:bg-cancelHoverBtn text-white px-4 py-2 rounded-md transition-colors"
+                className="bg-gray-700 hover:bg-gray-600 text-white border-0"
               >
                 Cancel
               </Button>
               <Button 
                 type="submit" 
-                className="bg-okBtn hover:bg-okHoverBtn text-white px-4 py-2 rounded-md transition-colors"
-                disabled={!paymentForm.supplierId}
+                className="bg-blue-600 hover:bg-blue-500 text-white"
               >
                 Save Payment
               </Button>

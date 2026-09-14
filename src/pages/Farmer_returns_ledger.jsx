@@ -30,6 +30,7 @@ export default function FarmerReturnsLedger() {
     const [isEditing, setIsEditing] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
     const [isUpdating, setIsUpdating] = useState(false);
+    const [dateSortOrder, setDateSortOrder] = useState('desc');
     
     // Data States
     const [records, setRecords] = useState([]);
@@ -222,6 +223,13 @@ export default function FarmerReturnsLedger() {
             alert("Error deleting record: " + err.message);
         }
     };
+    
+    // Sort logic prior to render
+    const sortedRecords = [...records].sort((a, b) => {
+        const dateA = new Date(a.Date || 0).getTime() || 0;
+        const dateB = new Date(b.Date || 0).getTime() || 0;
+        return dateSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
 
     return (
         <div className="relative w-full min-w-[140px] space-y-4">
@@ -382,7 +390,12 @@ export default function FarmerReturnsLedger() {
                     <TableHeader className="bg-muted/30">
                         <TableRow>
                             {isEditing && <TableHead className="w-[50px] text-center">Act</TableHead>}
-                            <TableHead>Date</TableHead>
+                            <TableHead 
+                                onClick={() => setDateSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} 
+                                className="cursor-pointer hover:bg-muted/80 select-none"
+                            >
+                                Date {dateSortOrder === 'asc' ? '↑' : '↓'}
+                            </TableHead>
                             <TableHead>Invoice #</TableHead>
                             <TableHead>Customer / Farmer</TableHead>
                             <TableHead>Product Name</TableHead>
@@ -397,14 +410,14 @@ export default function FarmerReturnsLedger() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {records.length === 0 ? (
+                        {sortedRecords.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={isEditing ? 13 : 12} className="text-center py-6 text-muted-foreground font-medium">
                                     No matching return records found.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            records.map((row) => {
+                            sortedRecords.map((row) => {
                                 const editState = editedRows[row.ReturnItemID] || {};
                                 
                                 // Map variables accurately to the SQL view aliases

@@ -58,6 +58,9 @@ export default function Expense() {
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [editedExpenses, setEditedExpenses] = useState([]);
+    
+    // Sort State
+    const [dateSortOrder, setDateSortOrder] = useState('desc');
 
     // Master Dropdown States
     const [categories, setCategories] = useState([]);
@@ -268,6 +271,14 @@ export default function Expense() {
         const [dd, mm, yyyy] = displayDateStr.split("/");
         return `${yyyy}-${mm}-${dd}`;
     };
+    
+    // Sort logic prior to render
+    const dataToRender = isEditing ? editedExpenses : expenses;
+    const sortedData = [...dataToRender].sort((a, b) => {
+        const dateA = new Date(a.date || 0).getTime() || 0;
+        const dateB = new Date(b.date || 0).getTime() || 0;
+        return dateSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
 
     return (
         <div className="space-y-4 max-w-[98%] mx-auto">
@@ -395,7 +406,12 @@ export default function Expense() {
                     <TableHeader className="bg-muted">
                         <TableRow>
                             {isEditing && <TableHead style={{ width: '50px' }}>Action</TableHead>}
-                            <TableHead>Date</TableHead>
+                            <TableHead 
+                                onClick={() => setDateSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} 
+                                className="cursor-pointer hover:bg-muted/80 select-none"
+                            >
+                                Date {dateSortOrder === 'asc' ? '↑' : '↓'}
+                            </TableHead>
                             <TableHead>Category</TableHead>
                             <TableHead>Farmer (if specific)</TableHead>
                             <TableHead>Description</TableHead>
@@ -404,14 +420,14 @@ export default function Expense() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {(isEditing ? editedExpenses : expenses).length === 0 ? (
+                        {sortedData.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={isEditing ? 7 : 6} className="text-center py-8 text-gray-500">
                                     No expenses found matching the selected filters.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            (isEditing ? editedExpenses : expenses).map((row) => (
+                            sortedData.map((row) => (
                                 <TableRow key={row.id}>
                                     {isEditing && (
                                         <TableCell style={{ textAlign: 'center' }}>

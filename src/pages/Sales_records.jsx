@@ -27,6 +27,7 @@ export default function SalesRecords() {
     const [searchFarmer, setSearchFarmer] = useState("");
     const [searchFromDate, setSearchFromDate] = useState("");
     const [searchToDate, setSearchToDate] = useState("");
+    const [dateSortOrder, setDateSortOrder] = useState('desc');
     
     // Dropdowns
     const [categories, setCategories] = useState([]);
@@ -190,6 +191,13 @@ export default function SalesRecords() {
         if (status === 'Out') return <span className="text-red-500 font-bold">❌ Out of Stock</span>;
         return <span>{status}</span>;
     };
+    
+    // Sort logic prior to render
+    const sortedSalesData = [...salesData].sort((a, b) => {
+        const dateA = new Date(a['Date'] || 0).getTime() || 0;
+        const dateB = new Date(b['Date'] || 0).getTime() || 0;
+        return dateSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
 
     return (
         <div className="space-y-4 max-w-[98%] mx-auto">
@@ -282,7 +290,12 @@ export default function SalesRecords() {
                         <TableRow>
                             {isEditing && <TableHead className="w-12 text-center">Action</TableHead>}
                             <TableHead>Invoice #</TableHead>
-                            <TableHead>Date</TableHead>
+                            <TableHead 
+                                onClick={() => setDateSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')} 
+                                className="cursor-pointer hover:bg-muted/80 select-none"
+                            >
+                                Date {dateSortOrder === 'asc' ? '↑' : '↓'}
+                            </TableHead>
                             <TableHead>Farmer</TableHead>
                             <TableHead>Item Name</TableHead>
                             <TableHead className="text-right">Qty</TableHead>
@@ -297,91 +310,94 @@ export default function SalesRecords() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {salesData.map((row, i) => (
-                            <TableRow key={row.sales_item_id}>
-                                {isEditing && (
-                                    <TableCell className="text-center">
-                                        <AnimatedIconButton 
-                                            icon={RemoveIcon} 
-                                            title="Remove Entry" 
-                                            variant="secondary" 
-                                            className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white" 
-                                            size="icon" 
-                                            animationClass="anim-shake" 
-                                            animationDuration={300} 
-                                            onClick={() => handleDeleteRow(row.sales_item_id)} 
-                                            aria-label="Remove Entry"
-                                        />
-                                    </TableCell>
-                                )}
+                        {sortedSalesData.map((row) => {
+                            const originalIndex = salesData.indexOf(row);
+                            return (
+                                <TableRow key={row.sales_item_id}>
+                                    {isEditing && (
+                                        <TableCell className="text-center">
+                                            <AnimatedIconButton 
+                                                icon={RemoveIcon} 
+                                                title="Remove Entry" 
+                                                variant="secondary" 
+                                                className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white" 
+                                                size="icon" 
+                                                animationClass="anim-shake" 
+                                                animationDuration={300} 
+                                                onClick={() => handleDeleteRow(row.sales_item_id)} 
+                                                aria-label="Remove Entry"
+                                            />
+                                        </TableCell>
+                                    )}
 
-                                {/* Invoice No */}
-                                <TableCell>
-                                    {isEditing ? (
-                                        <input className="w-24 border rounded p-1" value={row['Invoice Number'] || ''} onChange={(e) => handleCellChange(i, 'Invoice Number', e.target.value)} />
-                                    ) : row['Invoice Number']}
-                                </TableCell>
-                                
-                                {/* Date */}
-                                <TableCell>
-                                    {isEditing ? (
-                                        <input type="date" className="w-32 border rounded p-1" value={row['Date'] || ''} onChange={(e) => handleCellChange(i, 'Date', e.target.value)} />
-                                    ) : row['Date']}
-                                </TableCell>
-                                
-                                {/* Farmer */}
-                                <TableCell>
-                                    {isEditing ? (
-                                        <select 
-                                            className="w-36 border rounded p-1" 
-                                            value={row.farmer_id || ''} 
-                                            onChange={(e) => handleCellChange(i, 'farmer_id', e.target.value)}
-                                        >
-                                            <option value="">Walk-in Customer</option>
-                                            {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                                        </select>
-                                    ) : row['Farmer']}
-                                </TableCell>
-                                
-                                {/* Item Name */}
-                                <TableCell>
-                                    {row['Item Name']}
-                                </TableCell>
-                                
-                                {/* Quantity */}
-                                <TableCell className="text-right">
-                                    {isEditing ? (
-                                        <input type="number" className="w-16 border rounded p-1 text-right" value={row['Quantity'] || 0} onChange={(e) => handleCellChange(i, 'Quantity', e.target.value)} />
-                                    ) : row['Quantity']}
-                                </TableCell>
-                                
-                                {/* Rate & Sub-Total (Read Only) */}
-                                <TableCell className="text-right">{row['Rate']}</TableCell>
-                                <TableCell className="text-right font-bold">{row['Sub-Total']}</TableCell>
-                                
-                                {/* Discount */}
-                                <TableCell className="text-right">
-                                    {isEditing ? (
-                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Discount'] || 0} onChange={(e) => handleCellChange(i, 'Discount', e.target.value)} />
-                                    ) : row['Discount']}
-                                </TableCell>
-                                
-                                {/* Total (Read Only) */}
-                                <TableCell className="text-right">{row['Total']}</TableCell>
-                                
-                                {/* Payment */}
-                                <TableCell className="text-right">
-                                    {isEditing ? (
-                                        <input type="number" className="w-20 border rounded p-1 text-right" value={row['Payment'] || 0} onChange={(e) => handleCellChange(i, 'Payment', e.target.value)} />
-                                    ) : row['Payment']}
-                                </TableCell>
-                                
-                                {/* Balance, Stock Status, Category (Read Only) */}
-                                <TableCell className="text-right font-semibold text-red-600">{row['Balance']}</TableCell>
-                                <TableCell className="text-center">{renderStockCheck(row['Stock Status'])}</TableCell>
-                                <TableCell>{row['Category']}</TableCell>
-                            </TableRow>
-                        ))}
+                                    {/* Invoice No */}
+                                    <TableCell>
+                                        {isEditing ? (
+                                            <input className="w-24 border rounded p-1" value={row['Invoice Number'] || ''} onChange={(e) => handleCellChange(originalIndex, 'Invoice Number', e.target.value)} />
+                                        ) : row['Invoice Number']}
+                                    </TableCell>
+                                    
+                                    {/* Date */}
+                                    <TableCell>
+                                        {isEditing ? (
+                                            <input type="date" className="w-32 border rounded p-1" value={row['Date'] || ''} onChange={(e) => handleCellChange(originalIndex, 'Date', e.target.value)} />
+                                        ) : row['Date']}
+                                    </TableCell>
+                                    
+                                    {/* Farmer */}
+                                    <TableCell>
+                                        {isEditing ? (
+                                            <select 
+                                                className="w-36 border rounded p-1" 
+                                                value={row.farmer_id || ''} 
+                                                onChange={(e) => handleCellChange(originalIndex, 'farmer_id', e.target.value)}
+                                            >
+                                                <option value="">Walk-in Customer</option>
+                                                {farmers.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                                            </select>
+                                        ) : row['Farmer']}
+                                    </TableCell>
+                                    
+                                    {/* Item Name */}
+                                    <TableCell>
+                                        {row['Item Name']}
+                                    </TableCell>
+                                    
+                                    {/* Quantity */}
+                                    <TableCell className="text-right">
+                                        {isEditing ? (
+                                            <input type="number" className="w-16 border rounded p-1 text-right" value={row['Quantity'] || 0} onChange={(e) => handleCellChange(originalIndex, 'Quantity', e.target.value)} />
+                                        ) : row['Quantity']}
+                                    </TableCell>
+                                    
+                                    {/* Rate & Sub-Total (Read Only) */}
+                                    <TableCell className="text-right">{row['Rate']}</TableCell>
+                                    <TableCell className="text-right font-bold">{row['Sub-Total']}</TableCell>
+                                    
+                                    {/* Discount */}
+                                    <TableCell className="text-right">
+                                        {isEditing ? (
+                                            <input type="number" className="w-20 border rounded p-1 text-right" value={row['Discount'] || 0} onChange={(e) => handleCellChange(originalIndex, 'Discount', e.target.value)} />
+                                        ) : row['Discount']}
+                                    </TableCell>
+                                    
+                                    {/* Total (Read Only) */}
+                                    <TableCell className="text-right">{row['Total']}</TableCell>
+                                    
+                                    {/* Payment */}
+                                    <TableCell className="text-right">
+                                        {isEditing ? (
+                                            <input type="number" className="w-20 border rounded p-1 text-right" value={row['Payment'] || 0} onChange={(e) => handleCellChange(originalIndex, 'Payment', e.target.value)} />
+                                        ) : row['Payment']}
+                                    </TableCell>
+                                    
+                                    {/* Balance, Stock Status, Category (Read Only) */}
+                                    <TableCell className="text-right font-semibold text-red-600">{row['Balance']}</TableCell>
+                                    <TableCell className="text-center">{renderStockCheck(row['Stock Status'])}</TableCell>
+                                    <TableCell>{row['Category']}</TableCell>
+                                </TableRow>
+                            )
+                        })}
                     </TableBody>
                 </Table>
             </div>
