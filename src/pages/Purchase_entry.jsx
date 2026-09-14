@@ -591,10 +591,10 @@ export default function Purchase_entry () {
                                         />
                                     </TableCell>
                                     <TableCell className="text-center w-[10px]">{index + 1}</TableCell>
-                                    <TableCell className="font-medium">
+                                    <TableCell className="font-medium  text-wrap">
                                         {item.itemName}
                                         {item.calcVatWithBonus && (
-                                            <span className="block text-[10px] text-blue-600 font-normal">
+                                            <span className="block text-[10px] text-blue-600 font-normal  text-wrap">
                                                 (VAT on Bonus Qty included)
                                             </span>
                                         )}
