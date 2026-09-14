@@ -565,7 +565,7 @@ const TrendBadge = ({ current, previous, label, inverse = false }) => {
 };
 
 const DateRangePicker = ({ value, onChange }) => (
-  <div className="flex items-center gap-2 bg-[#18181b] rounded-lg px-2 py-1.5 border border-gray-700/80 shadow-sm hover:border-gray-600 transition-colors">
+  <div className="flex items-center gap-2 bg-[#18181b] rounded-lg px-2 py-1 border border-gray-700/80 shadow-sm hover:border-gray-600 transition-colors">
     <CalendarDays className="h-4 w-4 text-blue-400 shrink-0" />
     <select
       value={value}
@@ -680,14 +680,14 @@ export default function Dashboard() {
         <div className="flex justify-end flex-wrap items-center gap-2">
           <button 
             onClick={() => navigate('/pos')}
-            className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+            className="flex items-center gap-2 px-2 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
           >
             <Plus className="h-4 w-4" />
             POS
           </button>
           <button 
             onClick={() => navigate('/purchase_entry')}
-            className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+            className="flex items-center gap-2 px-2 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
           >
             <ShoppingCart className="h-4 w-4" />
             Add Purchase
