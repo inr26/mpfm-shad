@@ -19,17 +19,45 @@ export default function Login() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.signInWithPassword({
+    // 1. Authenticate with Supabase Auth
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     })
 
-    if (error) {
-      setError(error.message)
+    if (authError) {
+      setError(authError.message)
       setLoading(false)
-    } else {
-      navigate("/")
+      return
     }
+
+    const user = data.user
+
+    if (user) {
+      // 2. Fetch account status from public profiles table
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("status")
+        .eq("id", user.id)
+        .single()
+
+      if (profileError) {
+        await supabase.auth.signOut()
+        setError("Failed to verify user account status.")
+        setLoading(false)
+        return
+      }
+
+      // 3. Block login if account is inactive
+      if (profile?.status === "inactive") {
+        await supabase.auth.signOut()
+        setError("Your account is inactive. Please contact an administrator.")
+        setLoading(false)
+        return
+      }
+    }
+
+    navigate("/")
   }
 
   return (
