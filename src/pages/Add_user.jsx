@@ -16,8 +16,18 @@ import {
   SyncIcon, 
   EditIcon, 
   SaveIcon, 
-  RemoveIcon
+  RemoveIcon,
+  AddIcon,
 } from "../components/layout/Icons";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 const DESIGNATED_ADMIN_EMAILS = [
   'istiaknoor26@gmail.com',
@@ -34,6 +44,7 @@ export default function AdminAddUser() {
 
   // Page Editing & Sync States
   const [isEditing, setIsEditing] = useState(false);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   // Access & Loading States
   const [isAdmin, setIsAdmin] = useState(false);
@@ -44,7 +55,7 @@ export default function AdminAddUser() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState('user');
+  const [role, setRole] = useState('0'); // Default role option
 
   // User List State
   const [users, setUsers] = useState([]);
@@ -147,6 +158,11 @@ export default function AdminAddUser() {
       return false;
     }
 
+    if (role === '0') {
+      setErrorMsg('Please select a user role.');
+      return false;
+    }
+
     return true;
   };
 
@@ -179,11 +195,14 @@ export default function AdminAddUser() {
       setEmail('');
       setPassword('');
       setConfirmPassword('');
-      setRole('user');
+      setRole('0');
       
+      // Auto-close dialog and refresh table after success
       setTimeout(() => {
         fetchUsers();
-      }, 500);
+        setIsAddDialogOpen(false);
+        setSuccessMsg(''); // clear for next time
+      }, 1500);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to create user. Please try again.');
     } finally {
@@ -279,113 +298,7 @@ export default function AdminAddUser() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto my-8 px-4 space-y-8">
-      {/* Create User Card Form */}
-      <Card className="max-w-xl mx-auto shadow-md border border-border">
-        <CardHeader className="border-b border-border bg-muted/30 p-4">
-          <CardTitle className="text-xl font-semibold text-foreground">
-            Add New System User
-          </CardTitle>
-        </CardHeader>
-
-        <form onSubmit={handleCreateUser}>
-          <CardContent className="space-y-4 pt-6 p-4">
-            {errorMsg && (
-              <div className="p-3 text-sm rounded bg-destructive/10 border border-destructive/30 text-destructive">
-                {errorMsg}
-              </div>
-            )}
-            {successMsg && (
-              <div className="p-3 text-sm rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
-                {successMsg}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="user-email" className="text-sm font-medium text-foreground">
-                Email Address <span className="text-destructive">*</span>
-              </label>
-              <input
-                id="user-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="user@example.com"
-                className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="user-password" className="text-sm font-medium text-foreground">
-                Password <span className="text-destructive">*</span>
-              </label>
-              <input
-                id="user-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 4 characters..."
-                className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="user-confirm-password" className="text-sm font-medium text-foreground">
-                Confirm Password <span className="text-destructive">*</span>
-              </label>
-              <input
-                id="user-confirm-password"
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password..."
-                className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="user-role" className="text-sm font-medium text-foreground">
-                User Role <span className="text-destructive">*</span>
-              </label>
-              <select
-                required
-                id="user-role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="0">Select User Role</option>
-                <option value="user">Standard User</option>
-                <option value="staff">Staff / Manager</option>
-                <option value="admin">Administrator</option>
-              </select>
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex justify-end gap-2 border-t border-border p-4 pt-4 mt-2">
-            <Button
-              type="button"
-              variant="default"
-              className="bg-cancelBtn hover:bg-cancelHoverBtn text-black hover:text-white"
-              onClick={() => navigate(-1)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white min-w-[120px]"
-            >
-              {submitting ? 'Creating...' : 'Create User'}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
-
+    <div className="w-full max-w-7xl">
       {/* Full-Width User List Section */}
       <div className="w-full border rounded-lg bg-card text-card-foreground shadow-sm">
         <div className="flex items-center justify-between p-4 border-b border-border">
@@ -398,6 +311,22 @@ export default function AdminAddUser() {
               className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
               onClick={fetchUsers}
             />
+
+            {/* Triggers the Add User Dialog */}
+            <AnimatedIconButton 
+              icon={AddIcon} 
+              title="Add New Entry"
+              variant="secondary"
+              className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white"
+              animationClass="anim-pop"
+              animationDuration={300}
+              onClick={() => {
+                setErrorMsg('');
+                setSuccessMsg('');
+                setIsAddDialogOpen(true);
+              }}
+            />
+            
             <AnimatedIconButton 
               icon={isEditing ? SaveIcon : EditIcon} 
               title={isEditing ? "Save User Data" : "Edit User Data"}
@@ -461,12 +390,12 @@ export default function AdminAddUser() {
                   )}
 
                   {/* User ID / Email Column */}
-                  <TableCell className="font-medium text-left">
+                  <TableCell className="text-left text-wrap w-[50%]">
                     {u.email}
                   </TableCell>
 
                   {/* User Role Column - Displayed as static text */}
-                  <TableCell className="text-center text-sm font-medium">
+                  <TableCell className="text-center text-sm">
                     {ROLE_LABELS[u.role] || u.role}
                   </TableCell>
 
@@ -476,10 +405,18 @@ export default function AdminAddUser() {
                       value={u.status}
                       disabled={!isEditing}
                       onChange={(e) => handleUserChange(u.id, 'status', e.target.value)}
-                      className="px-2 py-1 text-sm border rounded-md bg-background disabled:opacity-80 disabled:bg-muted/30 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-90 ${
+                        u.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                          : 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                      }`}
                     >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
+                      <option value="active" className="bg-background text-foreground">
+                        Active
+                      </option>
+                      <option value="inactive" className="bg-background text-foreground">
+                        Inactive
+                      </option>
                     </select>
                   </TableCell>
                 </TableRow>
@@ -488,6 +425,114 @@ export default function AdminAddUser() {
           </TableBody>
         </Table>
       </div>
+
+      {/* Controlled Add User Modal */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New System User</DialogTitle>
+            <DialogDescription>
+              Enter the credentials below to authorize a new user.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateUser}>
+            <div className="space-y-4 py-2">
+              {errorMsg && (
+                <div className="p-3 text-sm rounded bg-destructive/10 border border-destructive/30 text-destructive">
+                  {errorMsg}
+                </div>
+              )}
+              {successMsg && (
+                <div className="p-3 text-sm rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
+                  {successMsg}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="user-email" className="text-sm font-medium text-foreground">
+                  Email Address <span className="text-destructive">*</span>
+                </label>
+                <input
+                  id="user-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="user@example.com"
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="user-password" className="text-sm font-medium text-foreground">
+                  Password <span className="text-destructive">*</span>
+                </label>
+                <input
+                  id="user-password"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 4 characters..."
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="user-confirm-password" className="text-sm font-medium text-foreground">
+                  Confirm Password <span className="text-destructive">*</span>
+                </label>
+                <input
+                  id="user-confirm-password"
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password..."
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="user-role" className="text-sm font-medium text-foreground">
+                  User Role <span className="text-destructive">*</span>
+                </label>
+                <select
+                  required
+                  id="user-role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background p-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="0" disabled>Select User Role</option>
+                  <option value="user">Standard User</option>
+                  <option value="staff">Staff / Manager</option>
+                  <option value="admin">Administrator</option>
+                </select>
+              </div>
+            </div>
+
+            <DialogFooter className="mt-6 flex sm:justify-end gap-2">
+              <Button
+                type="button"
+                variant="default"
+                className="bg-cancelBtn hover:text-white hover:bg-cancelHoverBtn"
+                onClick={() => setIsAddDialogOpen(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="bg-okBtn hover:bg-okHoverBtn text-black hover:text-white min-w-[120px]"
+              >
+                {submitting ? 'Creating...' : 'Create User'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
