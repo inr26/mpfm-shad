@@ -23,6 +23,20 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+// Reusable Helper Component for Operational Status (handles both OK and Not OK states)
+const StatusIndicator = ({ isOk, label }) => (
+  <div className="flex items-center justify-start gap-2">
+    <span 
+      className={`h-2.5 w-2.5 rounded-full ${isOk ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}
+    ></span>
+    <span 
+      className={`text-sm font-medium ${isOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+    >
+      {label}
+    </span>
+  </div>
+);
+
 export default function ServiceManager() {
   const [uptime, setUptime] = useState(0);
 
@@ -84,9 +98,9 @@ export default function ServiceManager() {
             <CardDescription>System connectivity & environment status</CardDescription>
           </CardHeader>
           
-          <CardContent className="flex-1 space-y-6 p-2 h-full">
-            <div className="flex flex-col text-center justify-center p-1 rounded-lg bg-muted/30 border border-border">
-              <div className="flex text-center gap-4">
+          <CardContent className="flex-1 space-y-4 p-2 h-full">
+            <div className="flex flex-col text-center justify-center p-2 rounded-lg bg-muted/30 border border-border">
+              <div className="flex text-center gap-4 justify-center items-center">
                 <AnimatedIconButton 
                   icon={SyncIcon} 
                   title="Restart Services"
@@ -94,16 +108,33 @@ export default function ServiceManager() {
                   className="bg-icnSyncBtn hover:bg-icnSyncHoverBtn hover:text-white"
                   onClick={() => console.log("Restarting Services...")}
                 />
-                <span className="text-lg font-medium text-center">Refresh All Connections</span>
+                <span className="text-base font-medium text-center">Refresh Connections</span>
               </div>
-              <div className="flex gap-4 w-full font-bold mt-2">
-                <span>Total Users:</span>
-                <span>5</span>
+            </div>
+
+            {/* User Metrics Section */}
+            <div className="flex flex-col gap-2 w-full mt-2 px-1">
+              {/* Total Users */}
+              <div className="flex items-center justify-between p-2 rounded-md bg-background border border-border shadow-sm">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <span className="text-sm font-semibold">Total Users</span>
+                </div>
+                <span className="font-bold text-foreground">5</span>
+              </div>
+              
+              {/* Current/Active Users */}
+              <div className="flex items-center justify-between p-2 rounded-md bg-background border border-border shadow-sm">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span className="text-sm font-semibold">Active Users</span>
+                </div>
+                <span className="font-bold text-emerald-600">2</span>
               </div>
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col items-start p-4 bg-muted/20 border-t border-border">
+          <CardFooter className="flex flex-col items-start bg-muted/20 border-t border-border p-2">
             <span className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">Active Run Time</span>
             <span className="font-mono text-lg font-bold text-foreground mt-1">
               {formatUptime(uptime)}
@@ -131,13 +162,13 @@ export default function ServiceManager() {
               </div>
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-0 overflow-auto">
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead className="w-[35%] font-semibold">System Module</TableHead>
                   <TableHead className="w-[40%] font-semibold">Connection Endpoint</TableHead>
-                  <TableHead className="w-[25%] font-semibold text-center">Operational Status</TableHead>
+                  <TableHead className="w-[25%] font-semibold">Operational Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -146,22 +177,17 @@ export default function ServiceManager() {
                   <TableCell className="font-medium text-foreground">Cloud Sync Engine (Supabase)</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">wss://db.supabase.co:443</TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Connected</span>
-                    </div>
+                    <StatusIndicator isOk={true} label="Connected" />
                   </TableCell>
                 </TableRow>
 
-                {/* Service Row 2 */}
+                {/* Service Row 2: Simulated "Not OK" State */}
                 <TableRow className="hover:bg-muted/20 transition-colors">
                   <TableCell className="font-medium text-foreground">Local Database Instance</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">127.0.0.1:5432</TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-                      <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Healthy</span>
-                    </div>
+                    {/* Passing false turns the indicator red and pauses the pulse */}
+                    <StatusIndicator isOk={false} label="Offline" />
                   </TableCell>
                 </TableRow>
 
@@ -170,10 +196,7 @@ export default function ServiceManager() {
                   <TableCell className="font-medium text-foreground">Mobile API Gateway</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">192.168.1.100:8080</TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-                      <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Operational</span>
-                    </div>
+                    <StatusIndicator isOk={true} label="Operational" />
                   </TableCell>
                 </TableRow>
 
@@ -181,10 +204,9 @@ export default function ServiceManager() {
                 <TableRow className="bg-blue-50/50 dark:bg-blue-950/20 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
                   <TableCell className="font-medium text-foreground">Local UI Client (Browser)</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">http://localhost:5173</TableCell>
-                  <TableCell className="flex items-center justify-center gap-3 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
-                      <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400 mr-2">Online</span>
+                  <TableCell className="flex items-center justify-start gap-3 py-3">
+                    <div className="mr-2">
+                      <StatusIndicator isOk={true} label="Online" />
                     </div>
                     <AnimatedIconButton 
                       icon={GoToIcon} 
@@ -201,7 +223,7 @@ export default function ServiceManager() {
             </Table>
           </CardContent>
           <CardFooter className="p-3">
-            <CardDescription>All services online & running</CardDescription>
+            <CardDescription>System diagnostics updated dynamically</CardDescription>
           </CardFooter>
         </Card>
       </div>
