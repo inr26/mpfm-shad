@@ -21,7 +21,7 @@ import VendorReturns from "./pages/Vendor_returns"
 import VendorReturnsLedger from "./pages/Vendor_return_ledger"
 import FarmerReturnsLedger from "./pages/Farmer_returns_ledger"
 import AdminAddUser from "./pages/Add_user"
-import ServiceManager from "./pages/Service_manager"
+import ServiceManager from "./pages/Desktop_manager"
 
 // Auth listener to globally kick out inactive users if they refresh or hold an active session
 function AuthListener() {
