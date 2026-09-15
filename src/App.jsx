@@ -21,6 +21,7 @@ import VendorReturns from "./pages/Vendor_returns"
 import VendorReturnsLedger from "./pages/Vendor_return_ledger"
 import FarmerReturnsLedger from "./pages/Farmer_returns_ledger"
 import AdminAddUser from "./pages/Add_user"
+import ServiceManager from "./pages/Service_manager"
 
 // Auth listener to globally kick out inactive users if they refresh or hold an active session
 function AuthListener() {
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="vendor_returns_ledger" element={<VendorReturnsLedger/>}></Route>
           <Route path="farmer_returns_ledger" element={<FarmerReturnsLedger/>}></Route>
           <Route path="add_user" element={<AdminAddUser/>}></Route>
+          <Route path="service_manager" element={<ServiceManager/>}></Route>
         </Route>
       </Routes>
     </BrowserRouter>
