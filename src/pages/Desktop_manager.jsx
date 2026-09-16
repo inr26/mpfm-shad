@@ -223,7 +223,7 @@ export default function ServiceManager() {
             </Table>
           </CardContent>
           <CardFooter className="p-3">
-            <CardDescription>System diagnostics updated dynamically</CardDescription>
+            <CardDescription>System diagnostics have been updated and are operating correctly</CardDescription>
           </CardFooter>
         </Card>
       </div>
