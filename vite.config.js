@@ -12,6 +12,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      cn: path.resolve(__dirname, './src/lib/utils.js'),
     },
   },
 })
